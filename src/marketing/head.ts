@@ -4,7 +4,7 @@ import type { FaqItem } from './components/Sections';
 import { LANDING_FAQ, LANDING_WHY } from './landingQa';
 import { plainText } from './plainText';
 import type { MarketingRoute } from './routes';
-import { LEGAL_CONTACT_EMAIL } from '@/lib/content/legal';
+import { INSTAGRAM_URL, LEGAL_CONTACT_EMAIL } from '@/lib/content/legal';
 import { absoluteUrl, SITE_ALTERNATE_NAMES, SITE_DEFINITION, SITE_DESCRIPTOR, SITE_HOST, SITE_MAKER, SITE_NAME, SITE_URL } from './site';
 
 /** The built CSS/JS a page loads (from dist/.vite/manifest.json; the dev server passes its own). */
@@ -144,7 +144,8 @@ export function structuredData(route: MarketingRoute): object | null {
           url: `${SITE_URL}/`,
           logo: `${SITE_URL}/android-chrome-512x512.png`,
           email: LEGAL_CONTACT_EMAIL,
-          // Nested, not a graph node. sameAs only once real profile URLs exist.
+          sameAs: [INSTAGRAM_URL],
+          // Nested, not a graph node.
           founder: { '@type': 'Person', name: SITE_MAKER },
         },
         {

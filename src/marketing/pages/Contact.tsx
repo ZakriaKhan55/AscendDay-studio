@@ -3,7 +3,7 @@ import { Check } from 'lucide-react';
 import { cx, FOCUS_RING } from '@/components/ui/primitives/shared';
 import { FieldErrorBubble, Input, Textarea } from '@/components/ui/primitives/Field';
 import { FEEDBACK_KINDS } from '@/lib/app/feedbackPayload';
-import { LEGAL_CONTACT_EMAIL } from '@/lib/content/legal';
+import { INSTAGRAM_URL, LEGAL_CONTACT_EMAIL } from '@/lib/content/legal';
 import { Breadcrumb } from '../components/Breadcrumb';
 import { LINK_CLASS, MarketingLayout } from '../components/MarketingLayout';
 import { Section } from '../components/Sections';
@@ -159,6 +159,13 @@ export function Contact() {
                   Email{' '}
                   <a href={`mailto:${LEGAL_CONTACT_EMAIL}`} className={cx(LINK_CLASS, 'break-words')}>
                     {LEGAL_CONTACT_EMAIL}
+                  </a>
+                  .
+                </li>
+                <li>
+                  Follow AscendDay on{' '}
+                  <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className={LINK_CLASS}>
+                    Instagram
                   </a>
                   .
                 </li>

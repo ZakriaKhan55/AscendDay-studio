@@ -3,7 +3,7 @@ import { Bug, Lightbulb, MessageSquare } from 'lucide-react';
 import type { View } from '@/lib/app/views';
 import { FEEDBACK_KINDS, setPendingFeedbackStart, type FeedbackKind } from '@/lib/app/feedback';
 import { cx, FOCUS_RING } from '@/components/ui/primitives';
-import { LEGAL_CONTACT_EMAIL } from '@/lib/content/legal';
+import { INSTAGRAM_URL, LEGAL_CONTACT_EMAIL } from '@/lib/content/legal';
 import { pageLinkProps } from '@/lib/ui/pageLink';
 import { SettingsCard } from './SettingRow';
 import { FUEL_MENU, fuelMailto, MAKER_INTRO, MAKER_LEAD, MAKER_STORY, SUPPORT_INTRO } from './makerContent';
@@ -58,6 +58,13 @@ export function AboutUsSection({ onNavigate }: { onNavigate: (view: View) => voi
             AscendDay grows from what the people using it tell me. If something breaks, you wish it did something, or
             you just want to say how it’s going, use <PageLink view="feedback" label="Send feedback" onNavigate={onNavigate} />.
             You can also email me at <Email />.
+          </p>
+          <p>
+            For tips and updates, follow AscendDay on{' '}
+            <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className={LINK_CLASS}>
+              Instagram
+            </a>
+            .
           </p>
         </Part>
       </div>

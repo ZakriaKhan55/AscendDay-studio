@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
-import { ChevronDown, Menu, Moon, Sun } from 'lucide-react';
+import { ChevronDown, Instagram, Menu, Moon, Sun } from 'lucide-react';
 import { AppLockup, AppLogo } from '@/components/ui/AppLogo';
 import { cx, FOCUS_RING } from '@/components/ui/primitives/shared';
+import { INSTAGRAM_URL } from '@/lib/content/legal';
 import { FEATURE_GROUPS, featurePath, featuresInGroup } from '../features/catalog';
 import { SITE_DESCRIPTOR, SITE_MAKER, SITE_NAME, SITE_TAGLINE } from '../site';
 
@@ -117,6 +118,16 @@ function Footer() {
               <AppLockup className="h-5 w-auto text-content-primary" />
             </a>
             <p className="mt-3 text-sm text-content-muted">{SITE_DESCRIPTOR}. {SITE_TAGLINE}</p>
+            <a
+              href={INSTAGRAM_URL}
+              target="_blank"
+              rel="noopener noreferrer me"
+              aria-label={`${SITE_NAME} on Instagram (opens in a new tab)`}
+              className={cx('mt-3 inline-flex min-h-9 items-center gap-2 rounded text-sm text-content-muted hover:text-content-primary', FOCUS_RING)}
+            >
+              <Instagram size={18} aria-hidden="true" />
+              Instagram
+            </a>
           </div>
           {FEATURE_GROUPS.map((group) => (
             <div key={group.id}>
