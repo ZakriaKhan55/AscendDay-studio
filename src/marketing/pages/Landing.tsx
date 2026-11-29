@@ -27,7 +27,7 @@ import { Cards } from '../features/blocks';
 import { LANDING_FAQ, LANDING_FITS, LANDING_NOT_FOR, LANDING_WHY } from '../landingQa';
 import { fmt, pts, range } from '../features/format';
 import { penaltyBand } from '../features/penaltyBands';
-import { FEATURE_GROUPS, FEATURE_SLUGS, featurePath, featuresInGroup } from '../features/catalog';
+import { APP_SECTION_COUNT, FEATURE_GROUPS, featurePath, featuresInGroup } from '../features/catalog';
 import { SITE_DESCRIPTOR, SITE_FORMER_NAME, SITE_HOST, SITE_MAKER, SITE_NAME, SITE_TAGLINE } from '../site';
 
 /*
@@ -253,8 +253,8 @@ function Features() {
     <Section labelledBy="features-title">
       <SectionHeading id="features-title" kicker="Features" title="Everything you work on, in one app">
         Habits, journal, time tracking, goals, reading and more: things you would usually need a separate app for, in
-        one place. {FEATURE_SLUGS.length} parts, grouped the way the app groups them. Each one has its own page with
-        the exact rules.
+        one place. {APP_SECTION_COUNT} sections, grouped the way the app groups them. Each one is explained on a
+        feature page with the exact rules.
       </SectionHeading>
       <div className="mt-10 space-y-12">
         {FEATURE_GROUPS.map((group) => (

@@ -267,6 +267,9 @@ export const FEATURES: Record<FeatureSlug, FeatureMeta> = {
   },
 };
 
+/** How many app sections (nav entries) the feature pages cover; one page can explain several sections. */
+export const APP_SECTION_COUNT = new Set(FEATURE_SLUGS.flatMap((slug) => FEATURES[slug].appViews)).size;
+
 export const featurePath = (slug: FeatureSlug): string => `/features/${slug}`;
 
 export const featuresInGroup = (group: FeatureGroup): FeatureMeta[] =>

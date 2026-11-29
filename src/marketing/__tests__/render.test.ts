@@ -1,4 +1,5 @@
-import { FEATURES, FEATURE_SLUGS, featurePath } from '../features/catalog';
+import { APP_SECTION_COUNT, FEATURES, FEATURE_SLUGS, featurePath } from '../features/catalog';
+import { NAV_GROUPS } from '@/components/nav/navConfig';
 import { FEATURE_CONTENT } from '../features/content';
 import { MARKETING_ROUTES } from '../routes';
 import { isRenderedRoute, renderMarketingPage } from '../render';
@@ -150,6 +151,10 @@ for (const route of MARKETING_ROUTES.filter((r) => r.kind === 'feature' && r.slu
   featureTexts.push(textOf(html));
 }
 assert(featureTexts.length === FEATURE_SLUGS.length, 'every feature page is checked');
+assert(
+  APP_SECTION_COUNT === NAV_GROUPS.flatMap((group) => group.items).length,
+  'the section count on the site matches the app menu',
+);
 
 // The ranks page's ladder is the app's own (lib/tiers.ts), rank for rank.
 const ranksPage = renderMarketingPage(MARKETING_ROUTES.find((r) => r.slug === 'ranks')!, assets);

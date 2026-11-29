@@ -6,7 +6,7 @@ import { Breadcrumb } from '../components/Breadcrumb';
 import { LINK_CLASS, MarketingLayout } from '../components/MarketingLayout';
 import { Screenshot } from '../components/Screenshot';
 import { CtaBand, Section, SectionHeading } from '../components/Sections';
-import { FEATURE_GROUPS, FEATURE_SLUGS, featurePath, featuresInGroup, type FeatureSlug } from '../features/catalog';
+import { APP_SECTION_COUNT, FEATURE_GROUPS, featurePath, featuresInGroup, type FeatureSlug } from '../features/catalog';
 
 /** Hero entrance order (marketing.css .m-enter staggers by --i). */
 const enter = (i: number) => ({ '--i': i }) as CSSProperties;
@@ -44,7 +44,7 @@ export function FeaturesHub() {
           </h1>
           <div className="m-enter mt-6 space-y-4 text-base leading-relaxed text-content-tertiary sm:text-lg" style={enter(2)}>
             <p>
-              AscendDay is a free, all-in-one gamified self-improvement app with {FEATURE_SLUGS.length} parts, grouped the way the app
+              AscendDay is a free, all-in-one gamified self-improvement app with {APP_SECTION_COUNT} sections, grouped the way the app
               groups them: Track, Mind, Plan and Play. What you log in one part earns points, the points build your rank
               across {TIERS.length} ranks, and the leagues show how your week compares with everyone else’s.
             </p>
