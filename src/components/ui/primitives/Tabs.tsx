@@ -120,7 +120,12 @@ export const Tabs: React.FC<TabsProps> = ({
         'relative isolate',
         isSegmented
           ? 'inline-flex items-center gap-1 p-1 rounded-xl bg-bg-700'
-          : 'flex items-center gap-4 border-b border-overlay-subtle',
+          : cx(
+              // Small underline strips are the phone page strip and Settings tabs: a tighter gap so
+              // four labels with status dots fit a 390px screen (each tab keeps its own padding).
+              'flex items-center border-b border-overlay-subtle',
+              isSm ? 'gap-1' : 'gap-4'
+            ),
         scrollable &&
           'scroll-fade max-w-full overflow-x-auto [&::-webkit-scrollbar]:hidden [scrollbar-width:none]',
         className
