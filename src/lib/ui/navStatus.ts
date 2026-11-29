@@ -103,6 +103,15 @@ export function getNavStatuses(state: AppState, isHabitDone: (habit: Habit) => b
     statuses.skills = { tone: 'pending', label: 'not practised today' };
   }
 
+  // Focus / PFC: a focus session saved today (any length, points or not); open once any session is
+  // in state. Never risk, like Exercise. Decision and emotion logs do not count (Zakria 2026-11-29).
+  const focusLogs = state.focusLogs ?? [];
+  if (focusLogs.some((l) => l.date === today)) {
+    statuses.prefrontal = { tone: 'done', label: 'focus session today' };
+  } else if (focusLogs.length > 0) {
+    statuses.prefrontal = { tone: 'pending', label: 'no focus session today' };
+  }
+
   // Recovery: today's check-in saved (its id is the local day key); open only while a tracker exists
   // and today can take a check-in. On the first day and on the day the streak restarted (a slip or a
   // reset) there is no Clean today button, so no status (Zakria 2026-11-16).

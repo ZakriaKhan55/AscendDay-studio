@@ -89,10 +89,10 @@ export const NAV_GROUPS: NavGroup[] = [
     label: 'Mind',
     icon: Brain,
     items: [
-      { id: 'recovery', label: 'Recovery', icon: HeartPulse },
-      { id: 'prefrontal', label: 'PFC / Focus', icon: BrainCircuit },
-      { id: 'neuroplasticity', label: 'Neuro', icon: Brain },
+      { id: 'prefrontal', label: 'Focus / PFC', icon: BrainCircuit },
       { id: 'journal', label: 'Journal', icon: BookOpen },
+      { id: 'recovery', label: 'Recovery', icon: HeartPulse },
+      { id: 'neuroplasticity', label: 'Neuro', icon: Brain },
     ],
   },
   {

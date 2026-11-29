@@ -5,7 +5,7 @@
 // 2026-11-13: all done shows the tick, not a count. Habits all done and Time tracker with every
 // block done/skipped carry no meta (Nav/ZoneSheet render meta text instead of the tick); while
 // open they keep "N left" / "done/total".
-import type { AddictionTracker, AppState, Habit, RecoveryCheckin, TimeTrackerBlock, WorkoutLog } from '@/types';
+import type { AddictionTracker, AppState, FocusSessionLog, Habit, RecoveryCheckin, TimeTrackerBlock, WorkoutLog } from '@/types';
 import { DEFAULT_STATE, DEFAULT_TIME_TRACKER_STATE } from '@/types';
 import { addDays, todayKey } from '../../time/dates';
 import { getNavStatuses } from '../navStatus';
@@ -206,4 +206,19 @@ const tt = (blocks: TimeTrackerBlock[], now: Date = MORNING) =>
 }
 eq(tt([]), undefined, 'no blocks today: no status');
 
-console.log('navStatus recovery + exercise + habits + time tracker: all assertions passed');
+// 16. Focus / PFC (2026-11-29): no sessions -> no status; one today (any length) -> done; only older
+// ones -> pending, never risk; decision/emotion logs alone give no status.
+{
+  const focus = (id: string, date: string, durationMinutes = 10): FocusSessionLog => ({
+    id, date, taskName: 'Study', durationMinutes, pointsAwarded: 0, createdAt: 'Thu 2026-11-12 9:00 AM PKT (UTC+05:00)',
+  });
+  const pfc = (logs: FocusSessionLog[], now: Date = MORNING) => getNavStatuses(stateWith({ focusLogs: logs }), () => false, now).prefrontal;
+  eq(pfc([]), undefined, 'pfc: no sessions, no status');
+  eq(pfc([focus('f1', TODAY, 5)])?.tone, 'done', 'pfc: short session today, done');
+  eq(pfc([focus('f1', YESTERDAY), focus('f2', TODAY)], AT_RISK)?.tone, 'done', 'pfc: today among older, done');
+  eq(pfc([focus('f1', YESTERDAY)])?.tone, 'pending', 'pfc: only older, pending');
+  eq(pfc([focus('f1', YESTERDAY)], AT_RISK)?.tone, 'pending', 'pfc: never risk');
+  eq(pfc([focus('f1', YESTERDAY)])?.meta, undefined, 'pfc: no meta');
+}
+
+console.log('navStatus recovery + exercise + habits + time tracker + pfc: all assertions passed');
