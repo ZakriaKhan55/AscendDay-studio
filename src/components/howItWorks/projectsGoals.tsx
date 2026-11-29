@@ -47,6 +47,6 @@ export const projectsGoalsGuide: HowItWorksGuide = {
   ],
   points: [
     'Projects & Goals earns no points and can’t cost any.',
-    'A focus session started from a task earns on Prefrontal Cortex.',
+    'A focus session started from a task earns on Focus.',
   ],
 };

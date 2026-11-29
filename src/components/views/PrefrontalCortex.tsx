@@ -92,8 +92,8 @@ export function PrefrontalCortex({ store, onNavigate }: { store: AppStore; onNav
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="page-title">Prefrontal Cortex</h1>
-        <p className="page-subtitle">Deep focus, a decision journal and emotion labeling.</p>
+        <h1 className="page-title">Focus</h1>
+        <p className="page-subtitle">Train your prefrontal cortex (PFC): deep focus, a decision journal and emotion labeling.</p>
         <HowItWorksButton onClick={guide.show} />
       </div>
 

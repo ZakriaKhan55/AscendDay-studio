@@ -23,7 +23,7 @@ import {
 const capMinutes = PFC_POINTS.focus.dailyCap * FOCUS_MINUTES_PER_POINT;
 
 export const prefrontalCortexGuide: HowItWorksGuide = {
-  title: 'How Prefrontal Cortex works',
+  title: 'How Focus works',
   intro: 'Focus sessions, your schedule, decisions and emotions, in four tabs.',
   steps: [
     {

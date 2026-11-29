@@ -28,7 +28,7 @@ export const timeTrackerGuide: HowItWorksGuide = {
       title: 'Categories',
       text: 'Each block has a category with a colour and icon. Link a category to a section, like Reading, and its blocks get a button that opens it.',
     },
-    { title: 'Schedule', text: 'Prefrontal Cortex › Schedule runs a timer through today’s blocks. Done and Skip there tick them here.' },
+    { title: 'Schedule', text: 'Focus › Schedule runs a timer through today’s blocks. Done and Skip there tick them here.' },
   ],
   notes: [
     <>
