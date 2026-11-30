@@ -65,9 +65,86 @@ Some code identifiers keep the old name on purpose (`ascend` package name, `asce
 
 ## 4. How data flows
 
+### System map
+
+```mermaid
+flowchart TB
+  U([User]) --> SITE[Public site<br/>src/marketing, prerendered]
+  U --> APP[App in the browser or installed PWA<br/>main.tsx → App.tsx]
+
+  subgraph Client [Browser]
+    APP --> ROUTES[Routing<br/>lib/app/routes.ts]
+    APP --> AUTHUI[Sign-in<br/>components/auth/AuthPage.tsx]
+    ROUTES --> VIEWS[Pages<br/>components/views/*]
+    VIEWS --> ACTIONS[State changes<br/>lib/actions/use*Actions]
+    ACTIONS --> STORE[App state<br/>lib/store/store.ts]
+    ACTIONS -. point previews .-> AWARDS[lib/points/*Awards.ts]
+    STORE --> SYNC[Sync<br/>lib/sync: outbox, pull, realtime]
+    STORE --> CLOCK[Trusted time<br/>lib/time/clock.ts, dates.ts]
+    APP --> PUSHC[Push subscription<br/>lib/app/push.ts]
+    SW[Service worker<br/>public/sw.js]
+  end
+
+  subgraph Vercel
+    SITE
+    FEED[api/feedback.ts<br/>Turnstile check]
+  end
+
+  subgraph Supabase
+    AUTH[(Auth)]
+    TABLES[(Per-module tables<br/>habits, reading, workouts, focus_logs, ...)]
+    TRIG[Award triggers +<br/>ascend_recompute_* functions]
+    PE[(point_entries<br/>server-only)]
+    PROF[(profiles<br/>season points)]
+    CRON[pg_cron jobs<br/>penalties, league archives,<br/>season rollover, reminders, purge]
+    NOTIF[create_notification_atomic]
+    EF1[Edge fn send-push]
+    EF2[Edge fn sign-in-username]
+    SNOW[server_now]
+  end
+
+  AUTHUI --> AUTH
+  AUTHUI --> EF2
+  SYNC <--> TABLES
+  CLOCK --> SNOW
+  TABLES --> TRIG --> PE --> PROF
+  CRON --> PE
+  CRON --> NOTIF
+  NOTIF --> EF1 -- Web Push --> SW
+  PUSHC -- save_push_subscription --> TABLES
+  VIEWS -- feedback form --> FEED -- GitHub issue --> GH[(Feedback repo)]
+  PROF --> VIEWS
+```
+
+### Write, read and points
+
+```mermaid
+sequenceDiagram
+  participant UI as Page (components/views)
+  participant A as use*Actions
+  participant S as Store (local state + cache)
+  participant O as sync/outbox
+  participant DB as Supabase table
+  participant T as Award trigger (SQL)
+  participant P as point_entries / profiles
+
+  UI->>A: user logs something
+  A->>S: update state (optimistic)
+  S->>O: changed rows
+  O->>DB: upsert (user_id, id), updated_at wins
+  DB->>T: insert/update fires trigger
+  T->>P: recompute that day's award
+  P-->>S: pull by cursor + realtime → merge (never replace)
+  S-->>UI: new totals, rank, league place
+```
+
+### Where things are, in words
+
 1. **Write:** UI → `lib/actions/use<Module>Actions` → state update → `lib/sync/outbox.ts` upserts that module's rows to its own Supabase table. A small settings document is saved separately.
 2. **Read:** on sign-in, profile + settings + every synced table are pulled and **merged** into local state. After that, deltas arrive by cursor and realtime.
 3. **Points:** database triggers on each module table recompute awards into `point_entries`. **The server is the source of truth for points**; the client's `*Awards.ts` files only preview and must mirror the SQL.
+4. **Scheduled work:** pg_cron runs penalties, league archives, season rollover, reminders, pact expiry and cleanups **(list changes — check `select jobname from cron.job`)**.
+5. **Notifications:** SQL creates them through `create_notification_atomic`; the `send-push` Edge Function delivers Web Push to `public/sw.js`.
 
 Per-module table pattern: primary key `(user_id, id)`, `updated_at` last-write-wins, soft delete via `deleted_at`, `server_updated_at` cursor, owner-only RLS, realtime on. Soft-deleted rows are purged after a retention window **(changes — check `PURGE_AFTER_DAYS` in `src/lib/sync/pull.ts`)**.
 
