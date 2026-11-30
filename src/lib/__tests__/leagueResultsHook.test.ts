@@ -14,6 +14,8 @@ const { createRoot } = await import('react-dom/client');
 const { flushSync } = await import('react-dom');
 const { useLeagueResults } = await import('../leagues/useLeagueResults');
 const { mergeLeagueResultsSeen } = await import('../leagues/leagueResults');
+const { getWeekPeriodId } = await import('../time/leagueTime');
+const { trustedNowMs } = await import('../time/clock');
 
 function assert(condition: unknown, msg: string): void {
   if (!condition) throw new Error(`Assertion failed: ${msg}`);
@@ -40,10 +42,15 @@ function archive(id: string, type: LeagueArchive['type'], userRank: number): Lea
     final: false,
   };
 }
-// Both periods ended before this test can run (W47 = Nov 16-22 2026, October 2026).
-const ARCHIVES = [archive('W:2026-W46', 'weekly', 2), archive('W:2026-W47', 'weekly', 1), archive('M:2026-10', 'monthly', 2)];
-const OLD: LeagueResultsSeen = { weekly: 'W:2026-W46', monthly: 'M:2026-10', ninetyDay: null };
-const NEW: LeagueResultsSeen = { weekly: 'W:2026-W47', monthly: 'M:2026-10', ninetyDay: null };
+// Weeks are taken relative to today: the hook shows only a period that ended since the current one
+// began, so fixed week ids stop showing once their next week is over. LAST_WEEK = the week that just
+// ended, WEEK_BEFORE = the one before it. October 2026 has ended for good.
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+const LAST_WEEK = getWeekPeriodId(new Date(trustedNowMs() - WEEK_MS));
+const WEEK_BEFORE = getWeekPeriodId(new Date(trustedNowMs() - 2 * WEEK_MS));
+const ARCHIVES = [archive(WEEK_BEFORE, 'weekly', 2), archive(LAST_WEEK, 'weekly', 1), archive('M:2026-10', 'monthly', 2)];
+const OLD: LeagueResultsSeen = { weekly: WEEK_BEFORE, monthly: 'M:2026-10', ninetyDay: null };
+const NEW: LeagueResultsSeen = { weekly: LAST_WEEK, monthly: 'M:2026-10', ninetyDay: null };
 
 interface Device {
   saves: LeagueResultsSeen[];
@@ -115,7 +122,7 @@ function device(initial: LeagueResultsSeen | null): Device {
   await wait(SHOW_DELAY_MS - 400);
   eq(d.cards(), null, 'H3: not before the delay');
   await wait(700);
-  eq(d.cards()?.map((c) => c.periodId), ['W:2026-W47'], 'H3: the new week shows');
+  eq(d.cards()?.map((c) => c.periodId), [LAST_WEEK], 'H3: the new week shows');
   eq(d.saves, [NEW], 'H3: memory saved once, for the shown week');
   eq(d.log, ['save', 'open'], 'H3: saved before the overlay opened');
   d.close();
