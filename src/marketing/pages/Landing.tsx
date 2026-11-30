@@ -151,7 +151,7 @@ function Hero() {
           </a>
         </div>
         <p className="m-enter mt-4 text-sm text-content-muted" style={enter(4)}>
-          Free · In beta · On your phone and PC · No download needed
+          Free · In beta · On your phone and PC · Web or app
         </p>
         <p className="m-enter mt-2 text-sm text-content-muted min-[480px]:hidden" style={enter(4)}>
           Already have an account?{' '}
@@ -228,7 +228,7 @@ const REASONS = [
   },
   {
     title: 'Free, on phone and PC',
-    text: 'No download and no payment. Open it in the browser or install it like an app.',
+    text: 'No payment. Use it in your browser, or install it as an app for the best daily use.',
   },
 ];
 
@@ -425,8 +425,8 @@ function Platforms() {
       <div className="grid items-center gap-10 grid-cols-1 lg:grid-cols-2">
         <div>
           <SectionHeading id="where-title" kicker="Free, in beta" title="On your phone and your PC">
-            AscendDay runs in the browser, so there is nothing to download and it works on Android, iPhone, Windows, Mac and
-            Linux. Add it to your home screen or install it from the browser and it opens like an app. Sign in on another
+            AscendDay works in any browser on Android, iPhone, Windows, Mac and Linux. For the best daily use, add it to
+            your home screen or install it from the browser and it opens like an app. Sign in on another
             device and your progress is there.
           </SectionHeading>
           <ul className="scroll-rise mt-6 space-y-2 text-sm text-content-secondary">

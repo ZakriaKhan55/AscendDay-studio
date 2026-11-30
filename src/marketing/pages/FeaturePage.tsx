@@ -55,7 +55,7 @@ export function FeaturePage({ slug }: { slug: FeatureSlug }) {
               </a>
             </div>
             <p className="m-enter mt-4 text-sm text-content-muted" style={enter(4)}>
-              Free · In beta · Phone and PC · No download needed
+              Free · In beta · Phone and PC · Web or app
             </p>
           </div>
           <div className="m-enter lg:col-span-5" style={enter(3)}>
