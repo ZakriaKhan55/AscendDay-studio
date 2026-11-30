@@ -53,6 +53,7 @@ src/
     leagues/, partners/, reading/, focus/, timeTracker/, content/ (lessons, legal)
     app/                  routes, push, install (PWA), analytics, error reporting
   marketing/              public site: pages, feature catalog, SEO checks, llms.txt, prerender
+  dev/                    UI Gallery (dev only, see section 6)
 api/                      Vercel functions (feedback form, missing-asset)
 supabase/migrations/      all SQL (tables, RLS, triggers, award functions, cron). archive/ = old
 supabase/functions/       Edge Functions: send-push, sign-in-username
@@ -171,6 +172,14 @@ npm run dev
 Client env (public values): `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_TURNSTILE_SITE_KEY`, `VITE_SENTRY_DSN` (optional).
 Server/build env (secrets, Vercel only): `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `TURNSTILE_SECRET_KEY`, `GITHUB_FEEDBACK_REPO`, `GITHUB_FEEDBACK_TOKEN`, `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT`.
 Without Supabase env the app runs in local-only guest mode, which is enough for UI work. Never commit secrets.
+
+### UI Gallery (dev only)
+
+Run `npm run dev` and open `http://localhost:5173/?gallery`. It shows the real UI components (buttons, forms, dialogs, lists, charts, league cards, dashboard parts, auth screens) with fake data, in light and dark theme, with no store and no Supabase. Use it to check a component's look before testing the real pages.
+
+- Code: `src/dev/Gallery.tsx` and `src/dev/gallery/*` (one file per group; `registry.ts` lists the groups).
+- Loaded only behind `import.meta.env.DEV`, so it is never in a production build. Never import `src/dev` from app code.
+- When you add a shared component, add a sample to the matching gallery group so it can be checked here. Groups and contents **(change often — check `registry.ts`)**.
 
 ## 7. Checks
 
