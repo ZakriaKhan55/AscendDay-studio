@@ -76,6 +76,30 @@ export const SYNC_BEHIND_EVENT = 'ascend-sync-behind';
  * had before the save (a broadcast goes out before the save's diff).
  */
 export const SYNC_VERSIONS_EVENT = 'ascend-sync-versions';
+/**
+ * Fired (window event, detail { userId }) after a flush sent ops for a table whose rows earn points
+ * (an award trigger on the server writes point_entries in the same transaction): the store re-reads
+ * today's ledger once nothing is waiting (ledgerSettle.ts), so a preview the server never wrote goes.
+ */
+export const LEDGER_SETTLE_EVENT = 'ascend-ledger-settle';
+/** Tables with a points award trigger (ascend_recompute_* / *_award_points). */
+const POINT_TABLES = new Set([
+  'addiction_trackers',
+  'bad_habit_logs',
+  'bad_habits',
+  'focus_logs',
+  'habits',
+  'journal_entries',
+  'lesson_reads',
+  'reading_books',
+  'reading_logs',
+  'recovery_checkins',
+  'skill_logs',
+  'skills',
+  'time_tracker_days',
+  'weekly_goals',
+  'workouts',
+]);
 
 function readJson<T>(key: string): T | null {
   try {
@@ -541,20 +565,27 @@ async function sendDeletes(userId: string, table: string, ops: DeleteOp[]): Prom
   return true;
 }
 
-async function flushOnce(userId: string): Promise<void> {
-  if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+/** Sends pending ops; true when the ops of a table that earns points were sent. */
+async function flushOnce(userId: string): Promise<boolean> {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return false;
   const { data } = await supabase.auth.getSession();
   // Never send one account's ops with another account's session.
-  if (data.session?.user.id !== userId) return;
+  if (data.session?.user.id !== userId) return false;
 
   const ops = Object.values(readJson<Outbox>(outboxKey(userId)) || {});
+  let sentPoints = false;
   for (const table of new Set(ops.map((op) => op.table))) {
     const forTable = ops.filter((op) => op.table === table);
     const upserts = forTable.filter((op): op is UpsertOp => op.kind === 'upsert');
     const deletes = forTable.filter((op): op is DeleteOp => op.kind === 'delete');
-    if (upserts.length > 0 && !(await sendUpserts(userId, table, upserts))) return;
-    if (deletes.length > 0 && !(await sendDeletes(userId, table, deletes))) return;
+    // Deletes first: an undo and a new log in one flush reach the server in the order they were
+    // made (one op per row id, so no row's own ops are reordered). Sent the other way, the server
+    // recomputed the new log while the undone one was still alive and gave points elsewhere.
+    if (deletes.length > 0 && !(await sendDeletes(userId, table, deletes))) return sentPoints;
+    if (upserts.length > 0 && !(await sendUpserts(userId, table, upserts))) return sentPoints;
+    if (POINT_TABLES.has(table)) sentPoints = true;
   }
+  return sentPoints;
 }
 
 let flushing: Promise<void> | null = null;
@@ -575,17 +606,19 @@ export function flushOutbox(userId: string): Promise<void> {
 }
 
 async function runFlush(userId: string): Promise<void> {
+  let sentPoints = false;
   try {
     do {
       flushAgain = false;
       if (navigator.locks) {
         await navigator.locks.request(`ascend_outbox_flush_${userId}`, { ifAvailable: true }, async (lock) => {
-          if (lock) await flushOnce(userId);
+          if (lock && (await flushOnce(userId))) sentPoints = true;
         });
-      } else {
-        await flushOnce(userId);
+      } else if (await flushOnce(userId)) {
+        sentPoints = true;
       }
     } while (flushAgain);
+    if (sentPoints) window.dispatchEvent(new CustomEvent(LEDGER_SETTLE_EVENT, { detail: { userId } }));
   } catch (err) {
     console.error('[SYNC OUTBOX] Flush failed, will retry:', err);
   } finally {

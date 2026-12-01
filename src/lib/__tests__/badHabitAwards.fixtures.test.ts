@@ -194,4 +194,25 @@ const before = (days: number) => {
   assert(reason.startsWith('Bad habit occurred (0.5x penalty)'), `effective multiplier in the reason, as the server: ${reason}`);
 }
 
+// 10. Resist -> undo -> resist again near the cap (2026-12-01, mode-a-habit-toggle-ledger): the server
+// recomputes once per write, so the order of the undo and the re-log decides who keeps the points.
+{
+  const habits = [bh('d', 'Doomscrolling', 1, true), bh('ph', 'phone first hour', 2), bh('lt', 'late screen', 3), bh('jf', 'junk', 4), bh('p', 'Porn', 5, true)];
+  const earned = (id: string, amount: number): PointsEntry => ({
+    id: badHabitResistId(id, DAY), amount, reason: '', source: 'bad_habit_resisted', timestamp: at(1), metadata: { badHabitId: id, date: DAY },
+  });
+  const others = [earned('ph', 2), earned('lt', 1), earned('jf', 1)];
+  const reLogged = [log('lph', 'ph', 1), log('llt', 'lt', 2), log('ljf', 'jf', 3), log('lp', 'p', 4), log('lB', 'd', 6)];
+  // Undo first (what the device computes, and the server since the outbox sends deletes first):
+  // Doomscrolling's row went with the undo, so Porn takes the 2 left under the cap and the re-log 0.
+  const undoFirst = computeBadHabitAwards(habits, reLogged, others, DAY, START, NOW, FULL);
+  const u = resists(undoFirst.entries);
+  assert(u.p === 2 && !('d' in u) && u.ph === 2 && u.lt === 1 && u.jf === 1, `undo first: Porn 2, re-log 0 (got ${JSON.stringify(u)})`);
+  assert(undoFirst.logPoints.get('lp') === 2 && undoFirst.logPoints.get('lB') === 0, 'undo first: the log stamps match the rows');
+  // Re-log first (the old upsert-before-delete order): Doomscrolling still had its earned row, so it
+  // kept 2 and Porn got 0, a different allocation from the device's.
+  const reLogFirst = resists(computeBadHabitAwards(habits, reLogged, [...others, earned('d', 2)], DAY, START, NOW, FULL).entries);
+  assert(reLogFirst.d === 2 && !('p' in reLogFirst), `re-log first: Doomscrolling keeps 2 (got ${JSON.stringify(reLogFirst)})`);
+}
+
 console.log('badHabitAwards fixtures: all passed');
