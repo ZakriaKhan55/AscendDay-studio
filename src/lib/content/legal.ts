@@ -9,6 +9,9 @@ export const LEGAL_CONTACT_EMAIL = 'hello@ascendday.com';
 /** AscendDay's Instagram profile (marketing footer, Contact, schema sameAs, llms.txt, Settings > About the maker). */
 export const INSTAGRAM_URL = 'https://www.instagram.com/ascendday/';
 
+/** The maker's LinkedIn profile (schema founder sameAs, llms.txt). */
+export const MAKER_LINKEDIN_URL = 'https://www.linkedin.com/in/zakria-khan-dev/';
+
 /** Who runs AscendDay. The old name stays in brackets so the Terms people agreed to as "Ascend" clearly carry on. */
 export const LEGAL_OPERATOR = 'AscendDay (formerly Ascend), run by Zakria Khan, Pakistan';
 

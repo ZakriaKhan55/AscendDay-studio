@@ -1,4 +1,4 @@
-import { INSTAGRAM_URL, MIN_AGE, LEGAL_CONTACT_EMAIL } from '@/lib/content/legal';
+import { INSTAGRAM_URL, MAKER_LINKEDIN_URL, MIN_AGE, LEGAL_CONTACT_EMAIL } from '@/lib/content/legal';
 import { FEATURE_GROUPS, FEATURE_SLUGS, featurePath, featuresInGroup } from './features/catalog';
 import { FEATURE_CONTENT } from './features/content';
 import { LANDING_FITS, LANDING_NOT_FOR, LANDING_WHY } from './landingQa';
@@ -40,6 +40,7 @@ export function llmsTxt(): string {
     '- Privacy: journal, moods, cravings and the recovery tracker are visible only to the user. League tables show username, avatar, rank and points.',
     '- Not medical: the recovery tracker, focus tools and lessons are self-help and motivation, not treatment, therapy or medical advice.',
     `- Made by: ${SITE_MAKER}, a computer science student in Peshawar, Pakistan.`,
+    `- Maker's LinkedIn: ${MAKER_LINKEDIN_URL}`,
     `- Contact: ${LEGAL_CONTACT_EMAIL}`,
     `- Instagram: ${INSTAGRAM_URL}`,
     `- Not affiliated with other apps named ${SITE_FORMER_NAME}.`,

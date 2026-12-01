@@ -16,6 +16,7 @@ import { LANDING_WHY } from '../landingQa';
 import { isLlmsFullRoute, llmsFullTxt, llmsTxt } from '../llms';
 import { decodeEntities } from '../plainText';
 import { SITE_DEFINITION } from '../site';
+import { MAKER_LINKEDIN_URL } from '@/lib/content/legal';
 
 /**
  * Every public page renders in plain Node (no window/document/localStorage: an app module that
@@ -114,6 +115,8 @@ for (const type of ['WebSite', 'Organization', 'WebApplication']) {
 }
 assert(names(nodeOf('WebSite').alternateName).includes('Ascend Day'), 'WebSite.alternateName includes Ascend Day');
 assert(typeof (nodeOf('Organization').founder as { name?: string })?.name === 'string', 'Organization has a nested founder');
+assert(names((nodeOf('Organization').founder as { sameAs?: unknown }).sameAs).includes(MAKER_LINKEDIN_URL), 'founder sameAs includes the maker LinkedIn');
+assert(llmsTxt().includes(MAKER_LINKEDIN_URL), 'llms.txt names the maker LinkedIn');
 assert(landing.indexOf('<script>') < landing.indexOf('<meta name="viewport"'), 'landing redirect runs first');
 // The landing page is a real page: its text in the HTML, and plain links to every feature, sign-up and sign-in.
 const landingText = landing.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, ' ').replace(/<[^>]+>/g, ' ');
