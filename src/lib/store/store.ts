@@ -72,12 +72,13 @@ import {
   hasSessionFor,
 } from '../auth/supabase';
 import { GuardBlockedError, SessionLostError } from './errors';
-import { SYNC_BEHIND_EVENT, SYNC_VERSIONS_EVENT, flushOutbox, hasPendingSyncOps, readBaseline, recordSyncedChanges } from '../sync/outbox';
+import { LEDGER_SETTLE_EVENT, SYNC_BEHIND_EVENT, SYNC_VERSIONS_EVENT, flushOutbox, hasPendingSyncOps, readBaseline, recordSyncedChanges } from '../sync/outbox';
+import { LEDGER_SETTLE_DELAY_MS, LEDGER_SETTLE_TRIES, applyTodayLedger, dayLedgerIds, ledgerSettleBlocked } from '../sync/ledgerSettle';
 import { setTabSyncedHashes, tabSyncedHashes, writeDeviceCache, type Baseline } from '../sync/tabVersions';
 import { noteEditTimes } from '../sync/editTimes';
 import { clearDirtyAfterSave, dirtyMark, markDirty } from '../sync/dirtyFlag';
 import { isStaleOwnEcho } from '../sync/ownWrites';
-import { adoptTabState, applyRemoteChanges, isOlderRowEvent, prepareRemoteRows, pullSyncedRows, takePeerVersions, type RemoteChange } from '../sync/pull';
+import { adoptTabState, applyRemoteChanges, isOlderRowEvent, prepareRemoteRows, pullSyncedRows, pullTodayLedger, takePeerVersions, type RemoteChange } from '../sync/pull';
 import { SYNCED_COLLECTIONS, cacheWithHydratedCollections, itemsOf, rowIdOf, syncKeyOf, withHydratedPartnerData, withLivePartnerData } from '../sync/syncedCollections';
 import { mergeAppState, mergeAppStateWithGuardResult, signInMergeBase } from './stateMerger';
 import { toUserMessage } from '../app/userMessage';
@@ -693,6 +694,69 @@ export function useAppState() {
     window.addEventListener(SYNC_BEHIND_EVENT, onBehind);
     return () => window.removeEventListener(SYNC_BEHIND_EVENT, onBehind);
   }, [syncTables]);
+
+  // A flush sent rows that earn points: once nothing is waiting, re-read today's ledger, so a preview
+  // the server never wrote (it allocated a cap differently) goes now instead of at the next reload.
+  // Offline or a failed read changes nothing (ledgerSettle.ts).
+  useEffect(() => {
+    if (typeof window === 'undefined' || !isSupabaseConfigured) return;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    let tries = 0;
+    let running = false;
+    let again = false;
+    const schedule = () => {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(settle, LEDGER_SETTLE_DELAY_MS);
+    };
+    const settle = async () => {
+      timer = null;
+      const userId = currentUserRef.current?.id;
+      if (!userId || !isHydrated.current) return;
+      if (running) {
+        again = true;
+        return;
+      }
+      const day = todayKey();
+      if (ledgerSettleBlocked(userId, day)) {
+        if (++tries < LEDGER_SETTLE_TRIES) schedule();
+        return;
+      }
+      running = true;
+      let retry = false;
+      try {
+        const heldAtStart = dayLedgerIds(stateRef.current, day);
+        const changes = await pullTodayLedger(userId, day);
+        if (changes && changes.length > 0) {
+          // A change made or saved during the read: merge the server's rows, drop nothing, try again.
+          const blocked = ledgerSettleBlocked(userId, day) || todayKey() !== day;
+          if (blocked) retry = ++tries < LEDGER_SETTLE_TRIES;
+          setState((prev) => (prev.currentUser?.id === userId ? applyTodayLedger(prev, changes, heldAtStart, blocked, userId) : prev));
+        }
+      } catch (e) {
+        console.error('[SYNC] Today ledger settle failed:', e);
+      } finally {
+        running = false;
+        if (again) {
+          again = false;
+          tries = 0;
+          schedule();
+        } else if (retry) {
+          schedule();
+        }
+      }
+    };
+    const onSent = (event: Event) => {
+      const userId = (event as CustomEvent<{ userId?: string }>).detail?.userId;
+      if (!userId || userId !== currentUserRef.current?.id) return;
+      tries = 0;
+      schedule();
+    };
+    window.addEventListener(LEDGER_SETTLE_EVENT, onSent);
+    return () => {
+      window.removeEventListener(LEDGER_SETTLE_EVENT, onSent);
+      if (timer) clearTimeout(timer);
+    };
+  }, [setState]);
 
   // Live updates from the user's other devices.
   const syncedUserId = state.currentUser?.id;

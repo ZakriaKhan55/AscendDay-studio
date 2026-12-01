@@ -35,6 +35,11 @@ export interface RemoteChange {
   baseHash?: string;
   /** Full pull only: every live server-owned id, so local copies the server never wrote are dropped. */
   serverOwnedLive?: string[];
+  /**
+   * With serverOwnedLive: the list covers only ids of this local day (`<prefix>_<day>`, see
+   * pullTodayLedger), so only those local copies can be dropped; every other id is left alone.
+   */
+  scopeDay?: string;
   /** A local op for this row is still waiting to be sent (only collections that merge conflicts get these rows). */
   pending?: boolean;
   /**
@@ -229,9 +234,10 @@ export function applyRemoteChanges(prev: AppState, changes: RemoteChange[], user
       if (change.serverOwnedLive) {
         const live = new Set(change.serverOwnedLive);
         const owned = collection.serverOwnedId;
+        const inScope = (id: string) => change.scopeDay === undefined || isDayRowId(id, change.scopeDay);
         const kept = items.filter((item) => {
           const id = rowIdOf(collection, item);
-          return !owned?.(id) || live.has(id);
+          return !owned?.(id) || !inScope(id) || live.has(id);
         });
         if (kept.length !== items.length) items = kept;
         continue;
@@ -267,6 +273,15 @@ export function applyRemoteChanges(prev: AppState, changes: RemoteChange[], user
 }
 
 const hashOf = (collection: SyncedCollection, item: unknown): string => hashRow(collection.toRow(item as never));
+
+/**
+ * A point row of one local day: every day module's id ends with `_<YYYY-MM-DD>` (habit_award,
+ * bad_habit_resist/occurred, workout/skill/focus/journal/reading_award, time_tracker, recovery_day).
+ * Weekly (`_<YYYY>-W<nn>`), lesson (`_s<n>`) and book bonus ids never do.
+ */
+export function isDayRowId(id: string, day: string): boolean {
+  return id.endsWith(`_${day}`);
+}
 
 /** A local copy still at this tab's older version of a row the baseline already holds newer. */
 function isBehindCopy(collection: SyncedCollection, local: unknown, change: RemoteChange): boolean {
@@ -459,6 +474,34 @@ async function fetchRowsById(
     rows.push(...data);
   }
   return rows;
+}
+
+/**
+ * Today's ledger as the server holds it (ledgerSettle.ts): the point rows of `day`, live and deleted,
+ * merged like a full pull (rows this device lacks come back) plus one change that drops this day's
+ * local point rows the server does not hold live. Earlier days and weekly, lesson and book rows are
+ * never touched. null when the read fails or another account is signed in: nothing changes then.
+ */
+export async function pullTodayLedger(userId: string, day: string): Promise<RemoteChange[] | null> {
+  const { data } = await supabase.auth.getSession();
+  if (data.session?.user.id !== userId) return null;
+  const collection = SYNCED_COLLECTIONS.find((c) => c.table === 'point_entries');
+  if (!collection) return null;
+  try {
+    // like '%<day>' (no '_' in the pattern: it is a LIKE wildcard); the exact suffix is checked below.
+    const { data: rows, error } = await supabase.from('point_entries').select('*').eq('user_id', userId).like('id', `%${day}`);
+    if (error || !rows) {
+      console.error('[SYNC PULL] point_entries (today) failed, keeping local data:', error?.message);
+      return null;
+    }
+    const dayRows = (rows as Array<Record<string, unknown>>).filter((row) => typeof row.id === 'string' && isDayRowId(row.id, day));
+    return prepareRemoteRows(userId, collection, dayRows, true).map((change) =>
+      change.serverOwnedLive ? { ...change, scopeDay: day } : change
+    );
+  } catch (err) {
+    console.error('[SYNC PULL] point_entries (today) failed, keeping local data:', err);
+    return null;
+  }
 }
 
 export interface PullResult {
