@@ -3,6 +3,7 @@ import { formatDateLong, todayKey } from '@/lib/time/dates';
 import { PAGES_PER_CHAPTER, chapterTenths, isChapterBook, readingBonusId, snapReadingAmount } from '@/lib/points/readingAwards';
 import { trustedNow } from '@/lib/time/clock';
 import { sameName } from '@/lib/items/uniqueNames';
+import { percentOf } from '@/lib/items/linkedGoalMetrics';
 
 export type BookUnit = 'pages' | 'chapters';
 
@@ -48,7 +49,7 @@ export interface BookProgress {
   left: number;
 }
 
-/** Progress as shown: the current amount never reads above the length. */
+/** Progress as shown: the current amount never reads above the length; 100% only once it reaches it (percentOf). */
 export function bookProgress(book: UserBook): BookProgress {
   const unit = bookUnit(book);
   const total = Math.max(1, book.totalAmount ?? book.totalPages ?? DEFAULT_BOOK_LENGTH);
@@ -57,7 +58,7 @@ export function bookProgress(book: UserBook): BookProgress {
     current,
     total,
     unit,
-    percent: Math.min(100, Math.round((current / total) * 100)),
+    percent: percentOf(current, total),
     left: snapReadingAmount(total - current, unit),
   };
 }

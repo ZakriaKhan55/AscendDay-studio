@@ -4,6 +4,7 @@ import { Badge, ProgressBar } from '@/components/ui/primitives';
 import { TAP_TARGET } from '@/components/ui/primitives/shared';
 import { UpdateProgressButton } from '@/components/ui/ProgressUpdateDialog';
 import { formatDateShort } from '@/lib/time/dates';
+import { percentOf } from '@/lib/items/linkedGoalMetrics';
 import { ReflectionNotes } from './ReflectionNotes';
 import {
   type AnyPlan,
@@ -162,7 +163,7 @@ export function PlanBody({ plan, actions, expanded }: { plan: AnyPlan; actions?:
     );
   } else if (type === 'target_goal') {
     const { current, target, reached } = targetProgress(plan);
-    const pct = Math.min(100, Math.round((current / target) * 100));
+    const pct = percentOf(current, target);
     body = (
       <div className="space-y-3">
         <div className="flex items-baseline justify-between gap-3">
