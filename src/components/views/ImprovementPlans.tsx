@@ -23,7 +23,7 @@ import { CreatePlanDialog } from '@/components/plans/CreatePlanDialog';
 import { EditPlanDialog } from '@/components/plans/EditPlanDialog';
 import { DiscoverPanel } from '@/components/plans/DiscoverPanel';
 import { useDiscoverPlans } from '@/components/plans/useDiscoverPlans';
-import { type AnyPlan, copiesLabel, finishLineShare, isReviewDue, journeyState, ownPlans, planTypeOf, targetProgress } from '@/components/plans/planMeta';
+import { type AnyPlan, averageFinishPercent, copiesLabel, isReviewDue, journeyState, ownPlans, planTypeOf, targetProgress } from '@/components/plans/planMeta';
 import { useLocalDayKey } from '@/lib/time/useLocalDayKey';
 import { MasonryGrid } from '@/components/ui/MasonryGrid';
 
@@ -89,8 +89,7 @@ export function ImprovementPlans({ store }: { store: AppStore }) {
   const journeys = allPlans.filter((p) => planTypeOf(p) === 'habit_journey').map(journeyState).filter((j) => j.phase === 'active');
   const journeysDone = journeys.filter((j) => j.doneThisPeriod).length;
   const reviewsDue = allPlans.filter(isReviewDue).length;
-  const shares = allPlans.map(finishLineShare).filter((s): s is number => s !== null);
-  const averagePct = shares.length > 0 ? Math.round((shares.reduce((a, b) => a + b, 0) / shares.length) * 100) : null;
+  const averagePct = averageFinishPercent(allPlans);
 
   // ---- Actions for one card ----
   const actionsFor = (owner: Owner, plan: AnyPlan): PlanActions => {

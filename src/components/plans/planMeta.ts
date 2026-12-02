@@ -4,6 +4,7 @@ import type { ProgressTone } from '@/components/ui/primitives';
 import type { ImprovementPlan, PlanType, UserPlanFollow } from '@/types';
 import { calculateActivePlanStreak, calculateElapsedDays, isPlanJourneyDoneThisPeriod, parseDate, startOfWeek, todayKey } from '@/lib/time/dates';
 import { trustedNowMs } from '@/lib/time/clock';
+import { percentOf } from '@/lib/items/linkedGoalMetrics';
 
 /** A plan the user made, or their own copy of someone else's: both render with the same card. */
 export type AnyPlan = ImprovementPlan | UserPlanFollow;
@@ -135,4 +136,15 @@ export function finishLineShare(plan: AnyPlan): number | null {
     return Math.min(1, current / target);
   }
   return null;
+}
+
+/**
+ * The Plans hero's average % of the plans with a finish line (milestones and targets), or null
+ * when there are none. percentOf over the summed shares: 100 only once every one of them is
+ * complete (one plan at 199/200 keeps it at 99, never a rounded 100).
+ */
+export function averageFinishPercent(plans: AnyPlan[]): number | null {
+  const shares = plans.map(finishLineShare).filter((s): s is number => s !== null);
+  if (shares.length === 0) return null;
+  return percentOf(shares.reduce((a, b) => a + b, 0), shares.length);
 }
