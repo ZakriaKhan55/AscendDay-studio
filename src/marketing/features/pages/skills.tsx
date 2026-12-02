@@ -100,7 +100,7 @@ export const skills: FeatureContent = {
           ))}
         </ol>
         <Note title="Hours are never lost.">
-          “Clear older logs” tidies the list by removing logs from before this week, but their minutes stay in the
+          “Clear older logs” tidies the list by removing logs older than the last 7 days, but their minutes stay in the
           skill’s total, so its level doesn’t drop. Count totals stay the same way.
         </Note>
       </Block>

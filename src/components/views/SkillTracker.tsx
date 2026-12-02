@@ -221,12 +221,15 @@ export function SkillTracker({ store, onNavigate }: { store: AppStore; onNavigat
   const practiceMinutes = sumPerDay(skillLogs, practiceDays, (l) => l.durationMinutes);
   const practiceWeekTotal = practiceMinutes.reduce((sum, m) => sum + m, 0);
 
-  // This week (Mon–Sun); "Clear older logs" removes everything before it, so weekly goals keep counting.
+  // This week (Mon–Sun).
   const weekStartKey = todayKey(startOfWeek());
   const weekLogs = skillLogs.filter((l) => l.date >= weekStartKey && l.date <= today);
   const weekMinutes = weekLogs.reduce((sum, l) => sum + minutesOf(l), 0);
   const weekActiveDays = new Set(weekLogs.map((l) => l.date)).size;
-  const olderLogCount = skillLogs.filter((l) => l.date < weekStartKey).length;
+  // "Clear older logs" keeps the Last 7 days (the chart and its total read the live logs). That
+  // window always holds this week's Monday, so this week's goals keep counting too.
+  const keepFromKey = practiceDays[0];
+  const olderLogCount = skillLogs.filter((l) => l.date < keepFromKey).length;
 
   // This week's goals (Weekly goals' week: Monday local), for each drill's "Make it a weekly goal".
   const currentWeekKey = weekKey(parseDate(today) ?? undefined);
@@ -1222,7 +1225,7 @@ export function SkillTracker({ store, onNavigate }: { store: AppStore; onNavigat
         isDeleting={isDeleting}
         onConfirm={async () => {
           await executeDelete(async () => {
-            await store.clearSkillLogsBefore(weekStartKey);
+            await store.clearSkillLogsBefore(keepFromKey);
             setClearOpen(false);
             showSuccessToast(
               'Older logs cleared',
@@ -1236,10 +1239,10 @@ export function SkillTracker({ store, onNavigate }: { store: AppStore; onNavigat
         title="Clear older logs?"
         itemName={
           olderLogCount > CLEAR_SKILL_LOGS_MAX
-            ? `${CLEAR_SKILL_LOGS_MAX} of the ${olderLogCount} practice logs before this week`
-            : `${olderLogCount} practice ${olderLogCount === 1 ? 'log' : 'logs'} before this week`
+            ? `${CLEAR_SKILL_LOGS_MAX} of the ${olderLogCount} practice logs older than the last 7 days`
+            : `${olderLogCount} practice ${olderLogCount === 1 ? 'log' : 'logs'} older than the last 7 days`
         }
-        description={`The points you earned stay, and each skill keeps its hours, level and count totals. Skill streaks can break, and your session count goes down. This week's logs are kept.${
+        description={`The points you earned stay, and each skill keeps its hours, level and count totals. Skill streaks can break, and your session count goes down. Logs from the last 7 days are kept.${
           olderLogCount > CLEAR_SKILL_LOGS_MAX ? ` Up to ${CLEAR_SKILL_LOGS_MAX} go at a time: tap again for the rest.` : ''
         }`}
         confirmText="Clear logs"

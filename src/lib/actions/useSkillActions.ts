@@ -10,6 +10,7 @@ import { CLEAR_SKILL_LOGS_MAX } from '../store/clearLimits';
 import { removeLinkedWeeklyGoals, reconcileLinkedWeeklyGoals, removeWeeklyGoalsWhere } from '../points/weeklyGoalPoints';
 import { applySkillAwardsInternal } from '../points/stateAwards';
 import { trustedNow } from '../time/clock';
+import { lastDayKeys } from '../time/weeklyActivity';
 import type { StoreSetState } from '../store/storeSetState';
 
 export function useSkillActions(setState: StoreSetState, get: () => AppState) {
@@ -236,7 +237,9 @@ export function useSkillActions(setState: StoreSetState, get: () => AppState) {
   );
 
   /**
-   * Removes practice logs dated before `beforeDate` (a local day key). Points already earned stay
+   * Removes practice logs dated before `beforeDate` (a local day key), never one inside the Last 7
+   * days window (the Skills chart's local days): its bars and total read the live logs, so the cut
+   * moves back to that window's first day when `beforeDate` is later. Points already earned stay
    * (no earlier day is recomputed), and each skill keeps the cleared minutes in clearedMinutes so
    * its hours and level do not drop. Capped per call like clearWorkoutsBefore.
    */
@@ -244,8 +247,10 @@ export function useSkillActions(setState: StoreSetState, get: () => AppState) {
     void (
       setState(
         (prev) => {
+          const keepFrom = lastDayKeys(7)[0];
+          const cutoff = beforeDate < keepFrom ? beforeDate : keepFrom;
           const toClear = prev.skillLogs
-            .filter((l) => l && l.date < beforeDate && l.date !== todayKey())
+            .filter((l) => l && l.date < cutoff && l.date !== todayKey())
             .slice(0, CLEAR_SKILL_LOGS_MAX);
           if (toClear.length === 0) return prev;
           const cleared = new Set(toClear.map((l) => l.id));
