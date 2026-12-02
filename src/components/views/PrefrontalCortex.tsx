@@ -4,7 +4,7 @@ import type { View } from '@/lib/app/views';
 import { pathForView } from '@/lib/app/routes';
 import { addDays, startOfWeek, todayKey } from '@/lib/time/dates';
 import { useLocalDayKey } from '@/lib/time/useLocalDayKey';
-import { isFocusDayEntry } from '@/lib/points/focusAwards';
+import { focusPointsOnDay } from '@/lib/points/focusAwards';
 import { PFC_POINTS } from '@/lib/points/pointsConfig';
 import { TabPanel, Tabs } from '@/components/ui/primitives';
 import { CountUp, Reveal } from '@/components/ui/Motion';
@@ -78,10 +78,7 @@ export function PrefrontalCortex({ store, onNavigate }: { store: AppStore; onNav
   const focusMinutesToday = todayFocus.reduce((sum, l) => sum + l.durationMinutes, 0);
   const focusMinutesWeek = focusLogs.filter((l) => l.date >= weekStart && l.date <= today).reduce((sum, l) => sum + l.durationMinutes, 0);
   // Points from the ledger: the server's row for today (or the app's preview of it).
-  const pointsToday = useMemo(
-    () => pointsHistory.filter((e) => isFocusDayEntry(e, today)).reduce((sum, e) => sum + (Number(e.amount) || 0), 0),
-    [pointsHistory, today]
-  );
+  const pointsToday = useMemo(() => focusPointsOnDay(pointsHistory, today), [pointsHistory, today]);
   const dueCount = useMemo(() => dueDecisions(decisionLogs, today).length, [decisionLogs, today]);
   const emotionsWeek = useMemo(() => {
     const from = addDays(today, -6);

@@ -1,6 +1,7 @@
 import { AppState } from '@/types';
 import { todayKey } from '@/lib/time/dates';
 import { isDailyHabit } from '@/lib/points/habitAwards';
+import { focusPointsOnDay } from '@/lib/points/focusAwards';
 import {
   WORKOUT_POINTS,
   READING_POINTS,
@@ -43,7 +44,8 @@ export function getCapStatus(
     | 'badHabitLogs'
     | 'habits'
     | 'journalEntries'
-  >,
+  > &
+    Partial<Pick<AppState, 'pointsHistory'>>,
   capId: CapId,
   now: Date
 ): CapStatus {
@@ -82,9 +84,9 @@ export function getCapStatus(
 
   if (capId === 'pfc') {
     const cap = PFC_POINTS.focus.dailyCap;
-    const earned = (state.focusLogs || [])
-      .filter((l) => l.date === periodKey)
-      .reduce((sum, l) => sum + (l.pointsAwarded || 0), 0);
+    // From the ledger, like the Focus hero ring: a log's pointsAwarded can sit on another day (a
+    // session crossing midnight splits its points over both days; a late session's gain).
+    const earned = focusPointsOnDay(state.pointsHistory, periodKey);
     const remaining = Math.max(0, cap - earned);
     const isCapped = earned >= cap;
     return { capId, period, periodKey, earned, cap, remaining, isCapped };

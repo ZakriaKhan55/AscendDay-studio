@@ -44,6 +44,14 @@ const appWrittenRowDay = (entry: PointsEntry): string | null =>
 export const isFocusDayEntry = (entry: PointsEntry, day: string): boolean =>
   entry.id === focusAwardId(day) || (day >= FOCUS_AWARDS_SERVER_SINCE && appWrittenRowDay(entry) === day);
 
+/**
+ * Focus points of a local day as the ledger holds them (the day's award row, or the app's preview
+ * of it). The one source for "focus points today": the Focus hero ring and its cap meter both read
+ * it, so a session that crosses midnight can't make them differ.
+ */
+export const focusPointsOnDay = (history: PointsEntry[] | undefined, day: string): number =>
+  (history || []).filter((e) => e && isFocusDayEntry(e, day)).reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+
 /** An app-written focus row on a day the server owns: the server retired every such row. */
 export const isRetiredAppFocusAward = (entry: PointsEntry): boolean => {
   const day = appWrittenRowDay(entry);
