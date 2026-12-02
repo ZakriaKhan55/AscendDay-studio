@@ -79,7 +79,8 @@ export function prepareRemoteRows(
   collection: SyncedCollection,
   rows: Array<Record<string, unknown>>,
   full = false,
-  stale = false
+  stale = false,
+  held?: HeldPull
 ): RemoteChange[] {
   const pending = pendingOpIds(userId, collection.table);
   const key = syncKeyOf(collection);
@@ -143,7 +144,16 @@ export function prepareRemoteRows(
     }
   }
 
-  if (Object.keys(hashes).length > 0) acceptServerRows(userId, key, hashes);
+  if (Object.keys(hashes).length > 0) {
+    if (held) {
+      // Kept back with the baseline hash each row had here, so the commit only writes rows no other
+      // pull has moved since (commitHeldPull).
+      const forKey = (held.rows[key] = held.rows[key] || {});
+      for (const [id, hash] of Object.entries(hashes)) forKey[id] = [known[id], hash];
+    } else {
+      acceptServerRows(userId, key, hashes);
+    }
+  }
   if (full && collection.serverOwnedId) {
     const live = rows
       .filter((row) => !row.deleted_at && typeof row.id === 'string' && collection.serverOwnedId!(row.id))
@@ -508,16 +518,81 @@ export interface PullResult {
   changes: RemoteChange[];
   /** Every table answered (false: some kept their device copy this time). */
   everyTableRead: boolean;
+  /** hold: what the pull would have written, for commitLoadedRows. */
+  held?: HeldPull;
+}
+
+/**
+ * A held pull's writes (pullSyncedRows `hold`): kept back until the state built from the pull is
+ * applied, so a load thrown away (generation guard, timeout) leaves the shared baseline, the
+ * cursors and this tab's versions as they were.
+ */
+export interface HeldPull {
+  /** collection key -> id -> [baseline hash when pulled, server hash (null = deleted)]. */
+  rows: Record<string, Record<string, [string | undefined, string | null]>>;
+  /** table -> cursor to store. */
+  cursors: Record<string, string>;
+  /** Every table was read in full at this time (lastFullPullKey). */
+  fullPullAt?: string;
+}
+
+/**
+ * Writes a held pull's rows into the shared baseline, a row only while the baseline still holds what
+ * it held when pulled (another tab's newer pull is never undone; this tab's version, noteHeldRows,
+ * then tells its copy is not an edit), and stores its cursors. One table failing (storage full) does
+ * not stop the others; its rows are read again next time.
+ */
+function commitHeldPull(userId: string, held: HeldPull): void {
+  for (const [key, rows] of Object.entries(held.rows)) {
+    try {
+      const known = knownHashes(userId, key);
+      const hashes: Record<string, string | null> = {};
+      for (const [id, [before, hash]] of Object.entries(rows)) {
+        if (known[id] === before) hashes[id] = hash;
+      }
+      if (Object.keys(hashes).length > 0) acceptServerRows(userId, key, hashes);
+    } catch (err) {
+      console.error(`[SYNC PULL] ${key} baseline not stored:`, err);
+    }
+  }
+  for (const [table, cursor] of Object.entries(held.cursors)) {
+    try {
+      localStorage.setItem(cursorKey(userId, table), cursor);
+    } catch {
+      /* storage full: the cursor stays, so these rows are read again next time */
+    }
+  }
+  if (held.fullPullAt) {
+    try {
+      localStorage.setItem(lastFullPullKey(userId), held.fullPullAt);
+    } catch {
+      /* storage full: the next full pull records it */
+    }
+  }
+}
+
+/**
+ * An account load is applied: its held pull is written (commitHeldPull), the versions it ran on
+ * become this tab's own, and the pulled rows `state` holds exactly are recorded as this tab's
+ * versions (noteHeldRows). Call it only for the state that is shown, never for a load thrown away.
+ */
+export function commitLoadedRows(userId: string, pull: PullResult, state: AppState): void {
+  if (pull.held) commitHeldPull(userId, pull.held);
+  setTabSyncedHashes(userId, tabSyncedHashes(userId));
+  noteHeldRows(userId, state, pull.changes);
 }
 
 /**
  * full: every row (app boot), so the device converges even if a delta was missed.
  * Otherwise only rows changed since the last pull (reconnect, tab focus).
+ * hold (an account load): the baseline, cursor and full-pull writes are returned in `held` instead of
+ * stored; commitLoadedRows stores them once the load's state is applied.
  */
-export async function pullSyncedRows(userId: string, full: boolean): Promise<PullResult> {
+export async function pullSyncedRows(userId: string, full: boolean, hold = false): Promise<PullResult> {
   const { data } = await supabase.auth.getSession();
   if (data.session?.user.id !== userId) return { changes: [], everyTableRead: false };
 
+  const held: HeldPull | undefined = hold ? { rows: {}, cursors: {} } : undefined;
   const stale = full && missedPurgedDeletes(userId);
   let everyTableRead = true;
   const perTable = await Promise.all(
@@ -551,7 +626,7 @@ export async function pullSyncedRows(userId: string, full: boolean): Promise<Pul
 
         // Read before prepareRemoteRows, which skips the rows these ops are waiting to replace.
         const waiting = collection.mergeConflict ? new Set<string>() : pendingOpIds(userId, collection.table);
-        const changes = prepareRemoteRows(userId, collection, rows, full, stale);
+        const changes = prepareRemoteRows(userId, collection, rows, full, stale, held);
         let latest = rows.reduce<number>(
           (max, row) => Math.max(max, Date.parse(String(row.server_updated_at)) || 0),
           cursor ? Date.parse(cursor) : 0
@@ -562,7 +637,9 @@ export async function pullSyncedRows(userId: string, full: boolean): Promise<Pul
           const at = Date.parse(String(row.server_updated_at));
           if (at && waiting.has(String(row.id))) latest = Math.min(latest, at - 1);
         }
-        if (latest > 0) {
+        if (latest > 0 && held) {
+          held.cursors[collection.table] = new Date(latest).toISOString();
+        } else if (latest > 0) {
           try {
             localStorage.setItem(cursorKey(userId, collection.table), new Date(latest).toISOString());
           } catch {
@@ -580,12 +657,14 @@ export async function pullSyncedRows(userId: string, full: boolean): Promise<Pul
       }
     })
   );
-  if (full && everyTableRead) {
+  if (full && everyTableRead && held) {
+    held.fullPullAt = new Date(trustedNowMs()).toISOString();
+  } else if (full && everyTableRead) {
     try {
       localStorage.setItem(lastFullPullKey(userId), new Date(trustedNowMs()).toISOString());
     } catch {
       /* storage full: the next full pull records it */
     }
   }
-  return { changes: perTable.flat(), everyTableRead };
+  return { changes: perTable.flat(), everyTableRead, ...(held ? { held } : {}) };
 }

@@ -74,7 +74,7 @@ function readStored(userId: string): Baseline | null {
  * it. Kept in memory (each tab has its own) and written next to the device cache, so a cold boot
  * from that cache starts from the versions the cached state was built on.
  */
-let tabSynced: { userId: string; hashes: Baseline } | null = null;
+let tabSynced: { userId: string; hashes: Baseline; adopted?: boolean } | null = null;
 
 /** The fingerprint of the cache string this tab last wrote (writeDeviceCache). */
 let lastWrittenCache: { userId: string; fingerprint: string } | null = null;
@@ -110,9 +110,12 @@ export function readDeviceCacheSnapshot(userId: string): { cache: Partial<AppSta
 /**
  * Takes a snapshot's versions as this tab's, only when the tab holds none for this user yet (a cold
  * boot); a tab already running keeps its own. No versions (none stored, or another cache's) = {}.
+ * Versions taken here stay a load's own until that load is applied (setTabSyncedHashes, see
+ * commitLoadedRows): a load thrown away before that never pins them, so the next load takes its own
+ * snapshot's versions again.
  */
 export function adoptSnapshotTabSyncedHashes(userId: string, versions: Baseline | null): void {
-  if (tabSynced?.userId !== userId) tabSynced = { userId, hashes: versions || {} };
+  if (tabSynced?.userId !== userId || tabSynced.adopted) tabSynced = { userId, hashes: versions || {}, adopted: true };
 }
 
 /**

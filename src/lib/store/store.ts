@@ -78,7 +78,7 @@ import { setTabSyncedHashes, tabSyncedHashes, writeDeviceCache, type Baseline } 
 import { noteEditTimes } from '../sync/editTimes';
 import { clearDirtyAfterSave, dirtyMark, markDirty } from '../sync/dirtyFlag';
 import { isStaleOwnEcho } from '../sync/ownWrites';
-import { adoptTabState, applyRemoteChanges, isOlderRowEvent, prepareRemoteRows, pullSyncedRows, pullTodayLedger, takePeerVersions, type RemoteChange } from '../sync/pull';
+import { adoptTabState, applyRemoteChanges, commitLoadedRows, isOlderRowEvent, prepareRemoteRows, pullSyncedRows, pullTodayLedger, takePeerVersions, type RemoteChange } from '../sync/pull';
 import { SYNCED_COLLECTIONS, cacheWithHydratedCollections, itemsOf, rowIdOf, syncKeyOf, withHydratedPartnerData, withLivePartnerData } from '../sync/syncedCollections';
 import { mergeAppState, mergeAppStateWithGuardResult, signInMergeBase } from './stateMerger';
 import { toUserMessage } from '../app/userMessage';
@@ -1215,6 +1215,28 @@ export function useAppState() {
       setStoredSessionWait('idle');
     };
 
+    /**
+     * The account load running in this tab (loadAccount: the first, a Retry, a background load). An
+     * auth event for the same account while it runs (SIGNED_IN when the tab comes back into view,
+     * TOKEN_REFRESHED during the saved sign-in wait) waits for it instead of starting a second load
+     * beside it: two loads read the same device cache at once, and the one thrown away by the
+     * generation check must not race the one that is applied. A different account starts at once.
+     */
+    let accountLoad: { userId: string; done: Promise<void> } | null = null;
+    /** The account whose load was applied last (currentUserRef follows only after the next render). */
+    let appliedUserId: string | null = null;
+    const trackAccountLoad = (userId: string, load: Promise<void>): Promise<void> => {
+      const done = load.finally(() => {
+        if (accountLoad?.done === done) accountLoad = null;
+      });
+      accountLoad = { userId, done };
+      return done;
+    };
+    const runningAccountLoad = (userId: string): Promise<void> | null => {
+      const running = accountLoad;
+      return running?.userId === userId ? running.done : null;
+    };
+
     async function initSupabaseData() {
       if (!isSupabaseConfigured) {
         if (mounted) setIsAuthChecking(false);
@@ -1257,6 +1279,7 @@ export function useAppState() {
       pactRepairedOn.current.clear();
       pactRetry.current.clear();
       isHydrated.current = false;
+      appliedUserId = null;
       setIsServerDataApplied(false);
       retryFirstLoadRef.current = null;
       recoverLoadRef.current = null;
@@ -1308,6 +1331,9 @@ export function useAppState() {
         if (!mounted) return;
 
         if (event === 'SIGNED_OUT') {
+          // A load still running is thrown away (applySignedOut moves the generation): a sign-in
+          // after this one does not wait for it.
+          accountLoad = null;
           applySignedOut();
           return;
         }
@@ -1331,7 +1357,15 @@ export function useAppState() {
           session?.user
         ) {
           endStoredSessionWait();
-          if (event !== 'USER_UPDATED' && !guestBecameMember && isHydrated.current && currentUserRef.current?.id === session.user.id) {
+          // A load of this account is running: wait for it, then decide as if this event came after it
+          // (a sign-in event then finds the account loaded; an email change or a guest that became a
+          // member loads again, after it and not beside it).
+          for (let running = runningAccountLoad(session.user.id); running; running = runningAccountLoad(session.user.id)) {
+            await running.catch(() => undefined);
+            if (!mounted) return;
+          }
+          const loaded = currentUserRef.current?.id === session.user.id || appliedUserId === session.user.id;
+          if (event !== 'USER_UPDATED' && !guestBecameMember && isHydrated.current && loaded) {
             setIsAuthChecking(false);
             return;
           }
@@ -1384,7 +1418,7 @@ export function useAppState() {
             const hydration = background?.hydration ?? hydrateUserSession(userId, email, session.user, signupDefaults);
 
             try {
-              const { user, state: hydratedState, tablesRead } = await Promise.race([hydration, timeoutPromise]);
+              const { user, state: hydratedState, tablesRead, tablePull } = await Promise.race([hydration, timeoutPromise]);
               // Penalties, streaks and season rollovers below decide days by the clock: wait for
               // the server time and the season master values (at most a few seconds each) so a
               // moved device clock cannot steer them.
@@ -1392,6 +1426,10 @@ export function useAppState() {
 
               if (mounted) {
                 if (myGeneration !== authGenerationRef.current) return;
+                // This load is the one applied: only now its pull reaches the shared baseline, the
+                // cursors and this tab's row versions (a load thrown away above leaves them as they were).
+                commitLoadedRows(userId, tablePull, hydratedState);
+                appliedUserId = userId;
                 isHydrated.current = true;
                 canPersistLocally.current = true;
                 const sanitizedState = sanitizeLoadedState(hydratedState, user);
@@ -1541,7 +1579,7 @@ export function useAppState() {
                   // and applied if it still answers.
                   const recover = () =>
                     currentUserRef.current?.id === userId && !isHydrated.current
-                      ? loadAccount(authGenerationRef.current, {})
+                      ? trackAccountLoad(userId, loadAccount(authGenerationRef.current, {}))
                       : Promise.resolve();
                   if (background) {
                     // The account is on screen already (from the copy, with any changes since).
@@ -1564,7 +1602,7 @@ export function useAppState() {
                   if (e === timeoutError) {
                     afterCommit(() => {
                       if (myGeneration !== authGenerationRef.current || isHydrated.current) return;
-                      void runRecovery(() => loadAccount(myGeneration, { hydration, hydrationSeq, partnerSeq }));
+                      void runRecovery(() => trackAccountLoad(userId, loadAccount(myGeneration, { hydration, hydrationSeq, partnerSeq })));
                     });
                   }
                 } else if (stateRef.current.currentUser?.id !== userId) {
@@ -1573,7 +1611,7 @@ export function useAppState() {
                   // up with Retry; nothing is shown or saved for the account until a load succeeds.
                   retryFirstLoadRef.current = () => {
                     setIsSessionLoading(true);
-                    void loadAccount(++authGenerationRef.current);
+                    void trackAccountLoad(userId, loadAccount(++authGenerationRef.current));
                   };
                   setFirstLoadFailed(true);
                 } else if (!hasStateData(stateRef.current)) {
@@ -1586,7 +1624,7 @@ export function useAppState() {
               if (mounted) setIsAuthChecking(false);
             }
           };
-          await loadAccount(myGeneration);
+          await trackAccountLoad(userId, loadAccount(myGeneration));
         } else if (!session?.user) {
           // No session yet, but a saved sign-in: keep the boot loader (see storedSessionWait).
           if (!holdForStoredSession() && mounted) setIsAuthChecking(false);

@@ -252,14 +252,15 @@ export function buildUserProfile(
  * Load or create the user's profile + app state from Supabase.
  * Gracefully handles missing profiles/user_data rows.
  *
- * Called exclusively from onAuthStateChange in store.ts — never from auth.ts.
+ * Called exclusively from onAuthStateChange in store.ts — never from auth.ts. The caller applies the
+ * state it returns with commitLoadedRows(userId, tablePull, appliedState), or drops both.
  */
 export async function hydrateUserSession(
   userId: string,
   email: string,
   authUser?: User | null,
   signupDefaults?: SignUpDefaults
-): Promise<{ user: UserProfile; state: AppState; tablesRead: boolean }> {
+): Promise<{ user: UserProfile; state: AppState; tablesRead: boolean; tablePull: PullResult }> {
   // The device cache and its row versions, read once, before the table pull uses the versions: the
   // cached state below and this tab's versions then come from the same cache write (a later read
   // could see another tab's newer cache). A tab already running keeps its own versions.
@@ -271,8 +272,10 @@ export async function hydrateUserSession(
     fetchProfileForUser(userId),
     fetchUserDataWithStatusFromSupabase(userId),
     // Table-backed modules are read before boot finishes, so points and streak
-    // reconciliation never runs on a state that is missing them.
-    pullSyncedRows(userId, true).catch((err): PullResult => {
+    // reconciliation never runs on a state that is missing them. Held: the baseline, cursors and
+    // this tab's versions are written only when the caller applies this load (commitLoadedRows), so
+    // a load thrown away changes none of them.
+    pullSyncedRows(userId, true, true).catch((err): PullResult => {
       console.error('[HYDRATION] Table read failed, using device cache:', err);
       return { changes: [], everyTableRead: false };
     }),
@@ -330,7 +333,7 @@ export async function hydrateUserSession(
       currentUser: user,
       username: user.username,
     };
-    state = applyRemoteChanges(state, tablePull.changes, userId);
+    state = applyRemoteChanges(state, tablePull.changes);
     const now = trustedNow();
     state = applyPresetHabitRemovalMigration(state, weekKey(now), todayKey(now));
     setUserDataWatermark(userId, state);
@@ -346,7 +349,7 @@ export async function hydrateUserSession(
       currentUser: user,
       username: user.username,
     };
-    state = applyRemoteChanges(state, tablePull.changes, userId);
+    state = applyRemoteChanges(state, tablePull.changes);
   }
 
   // Authoritative real-time fetch in parallel for partner invites, active partnerships, notifications, improvement plans, and followed plans
@@ -538,5 +541,5 @@ export async function hydrateUserSession(
   // `tablesRead` also means the settings doc came from the server, not the device cache
   // (the rank-up memory lives there; a cached copy could be older and replay a celebration).
   const settingsFromServer = !userDataRes.error && !profileRes.error;
-  return { user, state, tablesRead: tablePull.everyTableRead && settingsFromServer };
+  return { user, state, tablesRead: tablePull.everyTableRead && settingsFromServer, tablePull };
 }
