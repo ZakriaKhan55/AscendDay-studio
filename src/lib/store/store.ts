@@ -984,7 +984,7 @@ export function useAppState() {
     const scanUserId = state.currentUser?.id;
     if (scanUserId && typeof window !== 'undefined') {
       try {
-        noteEditTimes(scanUserId, editScanStateRef.current, state, trustedNow().toISOString());
+        noteEditTimes(scanUserId, editScanStateRef.current, state, trustedNow().toISOString(), () => readBaseline(scanUserId));
       } catch {
         /* storage unavailable: the save stamps the upload time, as before */
       }
