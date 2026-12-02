@@ -5,7 +5,8 @@ import { PAGES_PER_CHAPTER, READING_BONUS_COOLDOWN_DAYS, READING_BONUS_MIN_LOG_D
 /**
  * Reading Hub. Rules from lib/pointsConfig.ts READING_POINTS, lib/readingAwards.ts (finish bonus:
  * log days, span, cooldown), lib/bookUnits.ts (switch a book's unit; finished books keep theirs),
- * FinishBookDialog (key takeaway required), ReadingHub.tsx (tabs, Discover Library/Start, Daily habit switch).
+ * FinishBookDialog (key takeaway required), ReadingHub.tsx (tabs, Discover Library/Start, Daily habit switch),
+ * lib/reading/readingWeekBars.ts (Last 7 days bars: 1 chapter = PAGES_PER_CHAPTER pages).
  */
 export const readingGuide: HowItWorksGuide = {
   title: 'How the Reading Hub works',
@@ -24,6 +25,7 @@ export const readingGuide: HowItWorksGuide = {
     'Removing a book takes back its finish bonus and today’s points from it. Earlier days keep their points.',
     'The Reading habit earns no points and has no penalty.',
     'Tap Reorder to put your To read list, or the books you are reading, in your own order. A book you log goes to the top of Reading.',
+    `In the chart, 1 chapter counts as ${PAGES_PER_CHAPTER} pages.`,
   ],
   points: [
     <>
