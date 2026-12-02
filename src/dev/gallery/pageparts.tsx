@@ -203,7 +203,7 @@ function WeekActivityDemo() {
   return (
     <div className="max-w-xl">
       <WeekActivityCard
-        points={days.map((day, i) => ({ day, earned: earned[i], lost: lost[i] }))}
+        points={days.map((day, i) => ({ day, earned: earned[i], lost: lost[i], takenBack: i === 3 ? 5 : 0 }))}
         habits={days.map((day, i) => ({ day, done: done[i], total: 6 }))}
       />
     </div>

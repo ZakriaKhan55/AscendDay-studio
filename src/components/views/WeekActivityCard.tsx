@@ -29,6 +29,7 @@ export function WeekActivityCard({ points, habits }: WeekActivityCardProps) {
 
   const earned = points.reduce((sum, d) => sum + d.earned, 0);
   const lost = points.reduce((sum, d) => sum + d.lost, 0);
+  const takenBack = points.reduce((sum, d) => sum + d.takenBack, 0);
   const habitsDone = habits.reduce((sum, d) => sum + d.done, 0);
   const habitsTotal = habits.reduce((sum, d) => sum + d.total, 0);
   const habitRate = habitsTotal > 0 ? Math.round((habitsDone / habitsTotal) * 100) : 0;
@@ -55,8 +56,10 @@ export function WeekActivityCard({ points, habits }: WeekActivityCardProps) {
               <div className="flex items-baseline gap-1.5">
                 <CountUp value={earned} className="text-4xl font-medium leading-none text-content-primary tabular-nums" />
                 <span className="text-sm text-content-muted">{earned === 1 ? 'pt' : 'pts'} earned</span>
-                {lost > 0 && (
-                  <span className="figure ml-auto text-xs text-warning-text">{ptsText(-lost)} in penalties</span>
+                {(lost > 0 || takenBack > 0) && (
+                  <span className="figure ml-auto text-right text-xs text-warning-text">
+                    {[lost > 0 && `${ptsText(-lost)} in penalties`, takenBack > 0 && `${ptsText(-takenBack)} taken back`].filter(Boolean).join(' · ')}
+                  </span>
                 )}
               </div>
               <BarChart
@@ -65,7 +68,8 @@ export function WeekActivityCard({ points, habits }: WeekActivityCardProps) {
                 highlightIndex={todayIndex}
                 formatTooltip={(datum, i) => {
                   const penalty = points[i].lost > 0 ? ` · ${ptsText(-points[i].lost)} in penalties` : '';
-                  return `${fullDay(points[i].day)}: ${ptsText(datum.value, true)}${penalty}`;
+                  const back = points[i].takenBack > 0 ? ` · ${ptsText(-points[i].takenBack)} taken back` : '';
+                  return `${fullDay(points[i].day)}: ${ptsText(datum.value, true)}${penalty}${back}`;
                 }}
               />
             </>

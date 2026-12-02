@@ -10,8 +10,23 @@ export function lastDayKeys(count: number, today = todayKey()): string[] {
 export interface DayPoints {
   day: string;
   earned: number;
-  /** Penalties as a positive number. */
+  /** Penalties (a missed habit, a bad-habit slip or no report) as a positive number. */
   lost: number;
+  /** Other negative rows (a reflection take-back, an admin adjustment) as a positive number. */
+  takenBack: number;
+}
+
+/**
+ * The ledger sources that are penalties: the same set ascend_period_standings counts as a member's
+ * penalty points (league tie-break). Every other negative row is points taken back, not a penalty.
+ */
+const PENALTY_SOURCES = new Set(['habit_missed', 'bad_habit_no_report', 'bad_habit_occurred']);
+
+/** A negative ledger row that is a penalty: by its source, else by its id (`<source>_<item>_<day>`) for a row without one. */
+export function isPenaltyEntry(entry: Pick<PointsEntry, 'id' | 'source'>): boolean {
+  if (typeof entry.source === 'string' && entry.source) return PENALTY_SOURCES.has(entry.source);
+  const id = typeof entry.id === 'string' ? entry.id : '';
+  return Array.from(PENALTY_SOURCES).some((src) => id.startsWith(`${src}_`));
 }
 
 const DAY_KEY = /^\d{4}-\d{2}-\d{2}$/;
@@ -37,16 +52,17 @@ export function entryDay(entry: PointsEntry): string | null {
   return date ? todayKey(date) : null;
 }
 
-/** Points earned and lost per local day, from the points ledger. */
+/** Points earned, lost to penalties and taken back per local day, from the points ledger. */
 export function dailyPoints(history: PointsEntry[], days: string[]): DayPoints[] {
-  const byDay = new Map<string, DayPoints>(days.map((day) => [day, { day, earned: 0, lost: 0 }]));
+  const byDay = new Map<string, DayPoints>(days.map((day) => [day, { day, earned: 0, lost: 0, takenBack: 0 }]));
   for (const entry of history) {
     if (!entry || !Number.isFinite(entry.amount)) continue;
     const key = entryDay(entry);
     const bucket = key ? byDay.get(key) : undefined;
     if (!bucket) continue;
     if (entry.amount >= 0) bucket.earned += entry.amount;
-    else bucket.lost -= entry.amount;
+    else if (isPenaltyEntry(entry)) bucket.lost -= entry.amount;
+    else bucket.takenBack -= entry.amount;
   }
   return days.map((day) => byDay.get(day)!);
 }

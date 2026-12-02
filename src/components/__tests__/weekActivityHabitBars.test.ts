@@ -38,7 +38,7 @@ const habits: DayHabits[] = [
   { day: days[5], done: 3, total: 4 },
   { day: days[6], done: 1, total: 4 },
 ];
-const points: DayPoints[] = days.map((day) => ({ day, earned: 10, lost: 0 }) as DayPoints);
+const points: DayPoints[] = days.map((day) => ({ day, earned: 10, lost: 0, takenBack: 0 }));
 
 const root = createRoot(container());
 flushSync(() => root.render(React.createElement(WeekActivityCard, { points, habits })));
