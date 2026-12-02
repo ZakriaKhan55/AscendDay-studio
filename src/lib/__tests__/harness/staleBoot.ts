@@ -7,7 +7,7 @@
 //   in the cache (cache ≠ baseline and ≠ tab version, server unchanged).
 //   S1  every state after load shows V2 for h1, h2, t1; no write to habits or tasks within 4 s;
 //       the server rows keep their updated_at and content.
-//   S2  the goal's unsent edit is kept and uploaded.
+//   S2  the goal's unsent edit (with its recorded edit time) is kept and uploaded.
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { bootHook, story, until, quiet, rows, assert, pass, server, fake, UID } from './bootHook';
 import { win } from './dom';
@@ -96,6 +96,11 @@ export async function runStaleBoot(name: string, strict: boolean) {
             },
           })
         );
+        // The goal's unsent edit has its edit time, as every edit made on screen does (noteEditTimes
+        // runs before each cache write); a cached copy without one is an old copy, not an edit.
+        // eslint-disable-next-line no-restricted-syntax -- the offline edit, half a minute ago
+        const goalEditedAt = new Date(server.nowMs() - 30_000).toISOString();
+        ls.setItem(`ascend_sync_edit_times_${UID}`, JSON.stringify({ goals: { g1: [hash('goals', goalEdited), goalEditedAt] } }));
         // eslint-disable-next-line no-restricted-syntax -- the device's last full pull, an hour ago
         ls.setItem(`ascend_sync_last_full_pull_${UID}`, new Date(server.nowMs() - 3_600_000).toISOString());
         ls.setItem(`ascend_outbox_${UID}`, '{}');

@@ -14,6 +14,7 @@ import {
   refusedRowIds,
 } from './outbox';
 import { setTabSyncedHashes, tabSyncedHashes, type Baseline } from './tabVersions';
+import { editTimeOf, type EditTimes } from './editTimes';
 import { SYNCED_COLLECTIONS, itemsOf, rowIdOf, syncKeyOf, withItems, type SyncedCollection } from './syncedCollections';
 
 /**
@@ -226,8 +227,11 @@ export function isOlderRowEvent(collection: SyncedCollection, local: unknown, ro
 /**
  * Returns prev itself when nothing changes, so no save is triggered. With userId, also records the
  * rows the result now holds as this tab's versions (noteHeldRows); without it, pure.
+ * With editTimes (an account load from the device cache): a cached copy of a row the baseline
+ * already holds, that this tab has no version for, is only kept when this device recorded an edit of
+ * exactly that content (isUnrecordedCopy); any other copy is an old one and the server row replaces it.
  */
-export function applyRemoteChanges(prev: AppState, changes: RemoteChange[], userId?: string): AppState {
+export function applyRemoteChanges(prev: AppState, changes: RemoteChange[], userId?: string, editTimes?: EditTimes): AppState {
   const tombstones = new Set(prev.deletedEntityIds || []);
   const revived = new Set<string>();
   let next = prev;
@@ -269,6 +273,8 @@ export function applyRemoteChanges(prev: AppState, changes: RemoteChange[], user
           items = items.map((item, i) => (i === index ? change.item! : item));
         } else if (change.missingOnly && change.tabHash !== undefined && isBehindCopy(collection, items[index], change)) {
           items = items.map((item, i) => (i === index ? change.item! : item));
+        } else if (change.missingOnly && change.tabHash === undefined && editTimes && isUnrecordedCopy(collection, items[index], change, editTimes)) {
+          items = items.map((item, i) => (i === index ? change.item! : item));
         }
       }
     }
@@ -299,6 +305,21 @@ function isBehindCopy(collection: SyncedCollection, local: unknown, change: Remo
   if (localHash === hashOf(collection, change.item)) return false;
   // The server's own rows always take its copy (isUnsentEdit never keeps one either).
   return localHash === change.tabHash || collection.serverOwnedId?.(change.id) === true;
+}
+
+/**
+ * A local copy of a row the baseline already holds (missingOnly, no tab version) that differs from it
+ * and has no edit recorded on this device: an old cached copy, not an unsent edit. Every state the tab
+ * shows is scanned for edits before it is cached (noteEditTimes), so a real unsent edit has its edit
+ * time; collections with their own edit stamp (time tracker days) are judged by that stamp, and the
+ * server's own rows always take its copy.
+ */
+function isUnrecordedCopy(collection: SyncedCollection, local: unknown, change: RemoteChange, editTimes: EditTimes): boolean {
+  if (collection.serverOwnedId?.(change.id)) return true;
+  const localHash = hashOf(collection, local);
+  if (localHash === hashOf(collection, change.item)) return false;
+  if (collection.editTimestamp) return !collection.editTimestamp(local as never);
+  return editTimeOf(editTimes, syncKeyOf(collection), change.id, localHash) === undefined;
 }
 
 /**

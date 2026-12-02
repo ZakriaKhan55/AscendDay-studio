@@ -6,6 +6,7 @@ import { cachedSyncedCollections } from '../sync/syncedCollections';
 import { cachedDeviceLocalState } from '../store/deviceLocalState';
 import { applyRemoteChanges, pullSyncedRows, type PullResult } from '../sync/pull';
 import { adoptSnapshotTabSyncedHashes, readDeviceCacheSnapshot } from '../sync/tabVersions';
+import { readEditTimes } from '../sync/editTimes';
 import { applyPresetHabitRemovalMigration } from '../store/loadedState';
 import {
   fetchUserDataWithStatusFromSupabase,
@@ -333,7 +334,7 @@ export async function hydrateUserSession(
       currentUser: user,
       username: user.username,
     };
-    state = applyRemoteChanges(state, tablePull.changes);
+    state = applyRemoteChanges(state, tablePull.changes, undefined, readEditTimes(userId));
     const now = trustedNow();
     state = applyPresetHabitRemovalMigration(state, weekKey(now), todayKey(now));
     setUserDataWatermark(userId, state);
@@ -349,7 +350,7 @@ export async function hydrateUserSession(
       currentUser: user,
       username: user.username,
     };
-    state = applyRemoteChanges(state, tablePull.changes);
+    state = applyRemoteChanges(state, tablePull.changes, undefined, readEditTimes(userId));
   }
 
   // Authoritative real-time fetch in parallel for partner invites, active partnerships, notifications, improvement plans, and followed plans
