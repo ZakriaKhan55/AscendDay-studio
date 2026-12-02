@@ -2,7 +2,7 @@ import { useRef } from 'react';
 import { useIntroMotion, useSeen } from '@/lib/ui/motion';
 import { cx, FOCUS_RING } from '../primitives/shared';
 import { ChartTooltip } from './ChartTooltip';
-import { ChartTone, toneText, useChartHover } from './chartShared';
+import { barHeight, ChartTone, toneText, useChartHover } from './chartShared';
 
 export interface BarDatum {
   /** Axis label under the bar, e.g. "Mon". */
@@ -53,7 +53,6 @@ export function BarChart({
     <div ref={ref} role="group" aria-label={label} data-no-swipe="" className={cx('w-full', toneText[tone], className)}>
       <div className="relative flex items-end gap-1.5" style={{ height }} onPointerLeave={clear}>
         {data.map((datum, i) => {
-          const percent = Math.min(100, Math.max(0, (datum.value / (max || 1)) * 100));
           const soft = highlightIndex !== undefined && i !== highlightIndex;
           return (
             <button
@@ -66,7 +65,7 @@ export function BarChart({
               onBlur={clear}
               className={cx('relative flex h-full flex-1 items-end rounded-lg', FOCUS_RING)}
             >
-              {/* Empty days keep a sliver so the week's shape still reads. */}
+              {/* Empty days keep a sliver; any value gets a taller minimum (barHeight). */}
               <span
                 aria-hidden="true"
                 className={cx(
@@ -75,7 +74,7 @@ export function BarChart({
                   active === i && 'opacity-100'
                 )}
                 style={{
-                  height: `max(${percent}%, 3px)`,
+                  height: barHeight(datum.value, max),
                   transform: seen ? 'scaleY(1)' : 'scaleY(0)',
                   transitionDelay: seen && intro ? `${i * STAGGER_MS}ms` : undefined,
                 }}

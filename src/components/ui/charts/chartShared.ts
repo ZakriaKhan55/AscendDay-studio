@@ -21,3 +21,14 @@ export function useChartHover() {
   const clear = useCallback(() => setActive(null), []);
   return { active, setActive, clear };
 }
+
+/** Height of an empty bar (value 0), so the week's shape still reads. */
+export const EMPTY_BAR_PX = 3;
+/** Least height of a bar with any value, so a small day never looks like an empty one. */
+export const MIN_BAR_PX = 8;
+
+/** CSS height of one bar: its share of `max`, at least MIN_BAR_PX when above 0, else EMPTY_BAR_PX. */
+export function barHeight(value: number, max: number): string {
+  const percent = Math.min(100, Math.max(0, (value / (max || 1)) * 100));
+  return `max(${percent}%, ${value > 0 ? MIN_BAR_PX : EMPTY_BAR_PX}px)`;
+}
