@@ -1,7 +1,7 @@
 // habitsDueToday (lib/weeklyActivity.ts): the Dashboard's "today" (ring + "All done for today")
 // counts every daily habit, and a weekly habit only once it is done this week or on Sunday.
 import type { Habit } from '@/types';
-const { habitsDueToday, dailyHabitCompletions } = await import('../time/weeklyActivity');
+const { habitsDueToday, habitsDoneToday, dailyHabitCompletions } = await import('../time/weeklyActivity');
 const { periodKey, previousPeriodKey, calculateStreak } = await import('../time/dates');
 
 function assert(condition: boolean, msg: string) {
@@ -44,5 +44,19 @@ const wed = new Date(2026, 10, 11, 12);
 assert(periodKey(noFreq.frequency, wed) === '2026-11-11', 'missing frequency: period key is the day');
 assert(previousPeriodKey(noFreq.frequency, 1, wed) === '2026-11-10', 'missing frequency: previous period is yesterday');
 assert(calculateStreak(['2026-11-10', '2026-11-11'], noFreq.frequency, wed) === 2, 'missing frequency: streak counts days');
+
+// habitsDoneToday: the "x / y" both hero rings show (Dashboard and Habits page, audit 2026-12-02 fix 4).
+// Mutation proof: counting every habit (the Habits page's old rule) fails the midweek checks.
+{
+  const dailyDone = habit('dailyDone', 'daily');
+  const doneIds = new Set(['dailyDone']);
+  const isDoneNow = (h: Habit) => doneIds.has(h.id);
+  const rings = (list: Habit[], day: string) => JSON.stringify(habitsDoneToday(list, isDoneNow, day));
+  assert(rings([dailyDone, weeklyOpen], '2026-11-11') === '{"done":1,"due":1}', 'Wednesday: open weekly habit waits, 1/1');
+  assert(rings([dailyDone, weeklyOpen], '2026-11-15') === '{"done":1,"due":2}', 'Sunday: weekly habit due, 1/2');
+  doneIds.add('weeklyOpen');
+  assert(rings([dailyDone, weeklyOpen], '2026-11-11') === '{"done":2,"due":2}', 'weekly done midweek counts, 2/2');
+  assert(rings([], '2026-11-11') === '{"done":0,"due":0}', 'no habits, 0/0');
+}
 
 console.log('habitsDueToday: all passed');

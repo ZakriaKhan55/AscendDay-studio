@@ -72,6 +72,12 @@ export function habitsDueToday(habits: Habit[], isDone: (habit: Habit) => boolea
   return habits.filter((h) => h.frequency !== 'weekly' || lastDayOfWeek || isDone(h));
 }
 
+/** The "x / y habits done today" both hero rings show (Dashboard and Habits page): habitsDueToday, and how many of them are done. */
+export function habitsDoneToday(habits: Habit[], isDone: (habit: Habit) => boolean, today = todayKey()): { done: number; due: number } {
+  const due = habitsDueToday(habits, isDone, today);
+  return { done: due.filter(isDone).length, due: due.length };
+}
+
 /**
  * Daily habits completed per local day. Weekly habits are left out: they are done once per
  * week, so they have no per-day completion to count.

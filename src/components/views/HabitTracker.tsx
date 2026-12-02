@@ -21,7 +21,7 @@ import { PageHero } from '@/components/ui/PageHero';
 import { EmptyState, PageColumns } from '@/components/ui/primitives';
 import { BarChart } from '@/components/ui/charts';
 import { CountUp, Reveal } from '@/components/ui/Motion';
-import { dailyHabitCompletions, habitDayPercent, lastDayKeys } from '@/lib/time/weeklyActivity';
+import { dailyHabitCompletions, habitDayPercent, habitsDoneToday, lastDayKeys } from '@/lib/time/weeklyActivity';
 import { HabitRow } from '@/components/habits/HabitRow';
 import { AddHabitDialog } from '@/components/habits/AddHabitDialog';
 import { isReadingLinked } from '@/components/habits/HabitCheck';
@@ -52,6 +52,8 @@ export function HabitTracker({ store }: { store: AppStore }) {
   const isDone = (h: Habit) => store.isHabitDone(h);
   const toDo = habits.filter((h) => !isDone(h));
   const done = habits.filter(isDone);
+  // The ring counts what is due today, the same as the Dashboard ring (an open weekly habit waits until Sunday).
+  const ring = habitsDoneToday(habits, isDone, today);
   const hasDailyHabits = habits.some(isDailyHabit);
   // Read once for every row's miss cost (the same value as the season league's points).
   const seasonPoints = getEffectiveSeasonPoints(store.state, leagueNow());
@@ -145,13 +147,13 @@ export function HabitTracker({ store }: { store: AppStore }) {
         <PageHero
           ariaLabel="Today's habits"
           ring={{
-            value: done.length,
-            max: habits.length,
-            label: `Habits done: ${done.length} of ${habits.length}`,
+            value: ring.done,
+            max: Math.max(ring.due, 1),
+            label: `Habits done today: ${ring.done} of ${ring.due}`,
             center: (
               <>
-                {done.length}
-                <span className="text-sm font-medium text-content-muted">/{habits.length}</span>
+                {ring.done}
+                <span className="text-sm font-medium text-content-muted">/{ring.due}</span>
               </>
             ),
             caption: 'done',

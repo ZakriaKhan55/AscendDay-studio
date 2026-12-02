@@ -43,7 +43,7 @@ import { quoteForDay } from '@/lib/content/quoteOfDay';
 import { useMinuteTick } from '@/lib/time/useMinuteTick';
 import { useCompletionPop } from '@/lib/ui/useCompletionPop';
 import { pageLinkProps } from '@/lib/ui/pageLink';
-import { dailyHabitCompletions, dailyPoints, habitsDueToday, lastDayKeys } from '@/lib/time/weeklyActivity';
+import { dailyHabitCompletions, dailyPoints, habitsDoneToday, lastDayKeys } from '@/lib/time/weeklyActivity';
 import { HabitCheck } from '@/components/habits/HabitCheck';
 import { MoodBadge } from '@/components/journal/moods';
 import { WeekActivityCard } from './WeekActivityCard';
@@ -199,9 +199,8 @@ export function Dashboard({ store, onViewChange, onOpenAuth }: DashboardProps) {
   const todayEntry = store.getTodayJournalEntry();
   const isDone = (h: Habit) => store.isHabitDone(h);
   // The ring and "All done for today" count what is due today (an open weekly habit waits until Sunday).
-  const dueToday = habitsDueToday(habits, isDone, today);
-  const doneCount = dueToday.filter(isDone).length;
-  const allDoneToday = dueToday.length > 0 && doneCount === dueToday.length;
+  const { done: doneCount, due: dueCount } = habitsDoneToday(habits, isDone, today);
+  const allDoneToday = dueCount > 0 && doneCount === dueCount;
 
   // Today card: pending first, then done. A habit ticked or unticked here keeps its place until
   // the next visit, so it never jumps or slips out of view under the tap.
@@ -303,14 +302,14 @@ export function Dashboard({ store, onViewChange, onOpenAuth }: DashboardProps) {
             <div className="flex items-center gap-5">
               <ProgressRing
                 value={doneCount}
-                max={Math.max(dueToday.length, 1)}
-                label={`Habits done today: ${doneCount} of ${dueToday.length}`}
+                max={Math.max(dueCount, 1)}
+                label={`Habits done today: ${doneCount} of ${dueCount}`}
                 size={116}
                 thickness={9}
               >
                 <span className="text-4xl font-medium text-content-primary tabular-nums leading-none">
                   {doneCount}
-                  <span className="text-lg text-content-muted">/{dueToday.length}</span>
+                  <span className="text-lg text-content-muted">/{dueCount}</span>
                 </span>
                 <span className="mt-1 text-2xs text-content-muted">habits done</span>
               </ProgressRing>
