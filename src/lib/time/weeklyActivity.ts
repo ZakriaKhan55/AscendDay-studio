@@ -58,6 +58,9 @@ export interface DayHabits {
   total: number;
 }
 
+/** Percent of a day's daily habits done, 0..100 (0 on a day with none), the scale of both Last 7 days habit charts. */
+export const habitDayPercent = (d: DayHabits): number => (d.total > 0 ? (d.done / d.total) * 100 : 0);
+
 /**
  * The habits "today" counts on the Dashboard (its ring and "All done for today"): every daily
  * habit, and a weekly habit once it is done this week or on Sunday, the last day of its week (the

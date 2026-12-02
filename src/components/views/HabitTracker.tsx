@@ -21,7 +21,7 @@ import { PageHero } from '@/components/ui/PageHero';
 import { EmptyState, PageColumns } from '@/components/ui/primitives';
 import { BarChart } from '@/components/ui/charts';
 import { CountUp, Reveal } from '@/components/ui/Motion';
-import { dailyHabitCompletions, lastDayKeys } from '@/lib/time/weeklyActivity';
+import { dailyHabitCompletions, habitDayPercent, lastDayKeys } from '@/lib/time/weeklyActivity';
 import { HabitRow } from '@/components/habits/HabitRow';
 import { AddHabitDialog } from '@/components/habits/AddHabitDialog';
 import { isReadingLinked } from '@/components/habits/HabitCheck';
@@ -293,7 +293,7 @@ function WeekConsistencyCard({ days, activeDays }: { days: ReturnType<typeof dai
         </span>
       </div>
       <BarChart
-        data={days.map((d) => ({ label: formatWeekdayShort(d.day), value: d.total > 0 ? (d.done / d.total) * 100 : 0 }))}
+        data={days.map((d) => ({ label: formatWeekdayShort(d.day), value: habitDayPercent(d) }))}
         max={100}
         height={36}
         highlightIndex={WEEK_DAYS - 1}

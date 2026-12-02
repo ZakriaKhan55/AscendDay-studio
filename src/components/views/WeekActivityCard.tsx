@@ -3,7 +3,7 @@ import { StaticTabPanel, Tabs } from '@/components/ui/primitives';
 import { BarChart } from '@/components/ui/charts';
 import { CountUp } from '@/components/ui/Motion';
 import { formatWeekdayDate as fullDay, formatWeekdayShort as weekday } from '@/lib/time/dates';
-import type { DayHabits, DayPoints } from '@/lib/time/weeklyActivity';
+import { habitDayPercent, type DayHabits, type DayPoints } from '@/lib/time/weeklyActivity';
 import { ptsText } from '@/lib/leagues/leagues';
 
 type Metric = 'points' | 'habits';
@@ -78,12 +78,15 @@ export function WeekActivityCard({ points, habits }: WeekActivityCardProps) {
                 <span className="text-sm text-content-muted">% of daily habits done</span>
               </div>
               <BarChart
-                data={habits.map((d) => ({ label: weekday(d.day), value: d.done }))}
+                data={habits.map((d) => ({ label: weekday(d.day), value: habitDayPercent(d) }))}
                 label={`Daily habits done per day, last 7 days: ${habitRate}% overall`}
                 tone="success"
                 highlightIndex={todayIndex}
-                max={Math.max(...habits.map((d) => d.total))}
-                formatTooltip={(_, i) => `${fullDay(habits[i].day)}: ${habits[i].done}/${habits[i].total} habits`}
+                max={100}
+                formatTooltip={(_, i) => {
+                  const d = habits[i];
+                  return d.total > 0 ? `${fullDay(d.day)}: ${d.done}/${d.total} habits` : `${fullDay(d.day)}: no daily habits`;
+                }}
               />
             </>
           )}
