@@ -8,10 +8,11 @@ import { ConfirmDeleteModal } from '@/components/ui/ConfirmDeleteModal';
 import { Badge, Dialog, EmptyState, PageColumns, ProgressBar, Switch, TabPanel, Tabs, ToolbarInput, ToolbarSelect } from '@/components/ui/primitives';
 import { TAP_TARGET, cx } from '@/components/ui/primitives/shared';
 import { CURATED_BOOKS, BOOK_CATEGORIES } from '@/lib/reading/books';
-import type { BookCategory, CuratedBook, ReadingLog, UserBook } from '@/types';
+import type { BookCategory, CuratedBook, UserBook } from '@/types';
 import { formatDateLong, weekKey, formatWeekdayDate, formatWeekdayShort, calculateStreak, parseDate, todayKey } from '@/lib/time/dates';
 import { READING_POINTS } from '@/lib/points/pointsConfig';
-import { bookRemovalPoints, chapterTenths, countedReadingAmounts, isRetiredAppReadingAward, logUnit } from '@/lib/points/readingAwards';
+import { bookRemovalPoints, isRetiredAppReadingAward, PAGES_PER_CHAPTER } from '@/lib/points/readingAwards';
+import { readingWeekBars } from '@/lib/reading/readingWeekBars';
 import { getCapStatus } from '@/lib/points/capStatus';
 import { readingAmountText } from '@/lib/reading/readingAmount';
 import { ptsText } from '@/lib/leagues/leagues';
@@ -26,7 +27,7 @@ import { ProgressUpdateDialog, UpdateProgressButton } from '@/components/ui/Prog
 import { useToast } from '@/components/ui/Toast';
 import { BarChart } from '@/components/ui/charts';
 import { CountUp, Reveal } from '@/components/ui/Motion';
-import { lastDayKeys, sumPerDay } from '@/lib/time/weeklyActivity';
+import { lastDayKeys } from '@/lib/time/weeklyActivity';
 import { useLocalDayKey } from '@/lib/time/useLocalDayKey';
 import { BookCard, ClampedText } from '@/components/reading/BookCard';
 import { BookFormDialog } from '@/components/reading/BookFormDialog';
@@ -113,28 +114,16 @@ export function ReadingHub({ store }: { store: AppStore }) {
   // Rolls at local midnight like the other day-scoped pages (streak, Last 7 days, points today).
   const today = useLocalDayKey();
   const pageDays = lastDayKeys(7, today);
-  // A log counts in its own unit (logUnit: the book's unit when it was written; a log whose book is
-  // gone counts as pages), as for points and weekly goals.
-  const bookById = useMemo(() => new Map(libraryBooks.filter(Boolean).map((b) => [b.id, b])), [libraryBooks]);
-  const inChapters = (l: ReadingLog) => logUnit(l, bookById.get(l.bookId ?? '')) === 'chapters';
-  // Each log as it counts (countedReadingAmounts): the same pages logged from the same place on two
-  // devices show once, as for points; older logs count in full.
-  const firstPageDay = pageDays[0];
-  const counted = useMemo(
-    () => countedReadingAmounts(readingLogs.filter((l) => l && l.date >= firstPageDay), libraryBooks),
-    [readingLogs, libraryBooks, firstPageDay]
+  // Bars and totals (readingWeekBars): each log in its own unit, counted as for points; a Finish log
+  // is left out. Bar height puts chapters in pages at the points rate (1 chapter = 20 pages), full
+  // height = the week's biggest day, at least one chapter. The text keeps units as logged.
+  const { pagesByDay, chaptersByDay, unitsByDay, pagesThisWeek, chaptersThisWeek, max: chartMax } = useMemo(
+    () => readingWeekBars(readingLogs, libraryBooks, lastDayKeys(7, today)),
+    [readingLogs, libraryBooks, today]
   );
-  const amountOf = (l: ReadingLog) => counted.get(l) ?? 0;
-  const pagesByDay = sumPerDay(readingLogs, pageDays, (l) => (inChapters(l) ? 0 : amountOf(l)));
-  // Chapters add up in whole tenths, so 0.1 + 0.2 reads 0.3.
-  const chapterTenthsByDay = sumPerDay(readingLogs, pageDays, (l) => (inChapters(l) ? chapterTenths(amountOf(l)) : 0));
-  const chaptersByDay = chapterTenthsByDay.map((t) => t / 10);
-  const pagesThisWeek = pagesByDay.reduce((sum, p) => sum + p, 0);
-  const chaptersThisWeek = chapterTenthsByDay.reduce((sum, t) => sum + t, 0) / 10;
-  // Bars show pages, unless the week has only chapters.
-  const chartInChapters = pagesThisWeek === 0 && chaptersThisWeek > 0;
-  const chartByDay = chartInChapters ? chaptersByDay : pagesByDay;
-  const readOnDay = (i: number) => readingAmountText(pagesByDay[i], chaptersByDay[i], ', ') || formatAmount(0, chartInChapters ? 'chapters' : 'pages');
+  // A chapters-only week leaves "0 pages" out of the text.
+  const chaptersOnlyWeek = pagesThisWeek === 0 && chaptersThisWeek > 0;
+  const readOnDay = (i: number) => readingAmountText(pagesByDay[i], chaptersByDay[i], ', ') || formatAmount(0, chaptersOnlyWeek ? 'chapters' : 'pages');
   const weekTotals = readingAmountText(pagesThisWeek, chaptersThisWeek, ' and ') || formatAmount(0, 'pages');
 
   // Any logged day counts, as before (older logs carry their amount under another field).
@@ -337,14 +326,14 @@ export function ReadingHub({ store }: { store: AppStore }) {
                 <div className="flex items-baseline justify-between gap-3">
                   <h2 className="section-title">Last 7 days</h2>
                   <span className="figure text-xs text-content-muted">
-                    {!chartInChapters && (
+                    {!chaptersOnlyWeek && (
                       <>
                         <CountUp value={pagesThisWeek} /> pages
                       </>
                     )}
                     {chaptersThisWeek > 0 && (
                       <>
-                        {!chartInChapters && ' · '}
+                        {!chaptersOnlyWeek && ' · '}
                         <CountUp value={chaptersThisWeek} decimals={Number.isInteger(chaptersThisWeek) ? 0 : 1} />{' '}
                         {chaptersThisWeek === 1 ? 'chapter' : 'chapters'}
                       </>
@@ -352,8 +341,9 @@ export function ReadingHub({ store }: { store: AppStore }) {
                   </span>
                 </div>
                 <BarChart
-                  data={pageDays.map((day, i) => ({ label: formatWeekdayShort(day), value: chartByDay[i] }))}
-                  label={`${chartInChapters ? 'Chapters' : 'Pages'} read per day, last 7 days: ${weekTotals} total`}
+                  data={pageDays.map((day, i) => ({ label: formatWeekdayShort(day), value: unitsByDay[i] }))}
+                  max={chartMax}
+                  label={`Reading per day, last 7 days (1 chapter counts as ${PAGES_PER_CHAPTER} pages): ${weekTotals} total`}
                   highlightIndex={pageDays.length - 1}
                   formatTooltip={(_datum, i) => `${formatWeekdayDate(pageDays[i])}: ${readOnDay(i)}`}
                 />

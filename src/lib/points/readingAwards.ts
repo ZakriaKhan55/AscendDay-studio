@@ -157,7 +157,7 @@ export function readingLateDay(log: Pick<ReadingLog, 'date'> | null | undefined,
  * A Finish log (the unread pages Finish adds): no page points and covers nothing. Same test as the
  * server's `(data->>'finish') = 'true'`, so a string "true" counts too (the app writes a boolean).
  */
-const isFinishLog = (log: Pick<ReadingLog, 'finish'>): boolean => (log.finish as unknown) === true || (log.finish as unknown) === 'true';
+export const isFinishLog = (log: Pick<ReadingLog, 'finish'>): boolean => (log.finish as unknown) === true || (log.finish as unknown) === 'true';
 
 /** One event of a reading day: a log's pages, or a unit switch's change of the book's place (unitSwitchChange). */
 type ReadingDayEvent = { at: number; kind: 0 | 1; key: string; bookId: string; pages: number; log?: ReadingLog };
@@ -217,7 +217,8 @@ function coverReadingDayEvents(events: ReadingDayEvent[], bookById: Map<string, 
  * the log's own unit (logUnit): pages, or chapters to a tenth. Uses the page award's covered-range
  * rule (coverReadingDayEvents) per day, so two devices logging 20 -> 30 from the same place show
  * 10 pages, not 20; a log without fromAmount (older logs, app 1.4.1) and a Finish log count in
- * full, as before. Unlike the award, logs of books no longer in the library are kept (they count
+ * full, as before (the Reading chart then leaves Finish logs out, readingWeekBars). Unlike the
+ * award, logs of books no longer in the library are kept (they count
  * among themselves). Keyed by the log object. Server mirror for the member card:
  * ascend_reading_log_counted (20261118110000_member_card_reading_dedupe.sql).
  */
