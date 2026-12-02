@@ -243,7 +243,7 @@ export function GoalFormDialog({
       case 'pages_read':
       case 'chapters_read': {
         const label = linkedMetricKey === 'chapters_read' ? 'chapters' : 'pages';
-        if (!book) return `Adds ${label} from every book you count in ${label}.`;
+        if (!book) return `Adds the ${label} you log for any book this week. 20 pages count as 1 chapter.`;
         // The book now counts in the other unit: its logs count converted (linkedGoalMetrics).
         const converted = (readingMetricFor(book) === 'chapters_read') !== (label === 'chapters');
         return `Adds the ${label} you log for ${book.title} this week.${converted ? ' 20 pages count as 1 chapter.' : ''}`;

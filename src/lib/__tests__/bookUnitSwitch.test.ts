@@ -148,7 +148,7 @@ assert(PAGES_PER_CHAPTER === 20, 'config: 1 chapter = 20 pages');
   const chapterGoal = computeLinkedGoalProgress(goal('chapters_read'), state([log('p1', 15, 1, { unit: 'pages' }), log('p2', 10, 2, { unit: 'pages' }), log('c', 2, 3, { unit: 'chapters' })]), week);
   assert(chapterGoal.current === 3.2, `chapters goal: 25 pages = 1.2 chapters (0.1 per 2 pages) + 2 chapters (${chapterGoal.current})`);
   const anyPages = computeLinkedGoalProgress(goal('pages_read', ''), state(logs), week);
-  assert(anyPages.current === 60, 'any-book pages goal counts only logs written in pages');
+  assert(anyPages.current === 100, `any-book pages goal converts too (2026-12-02): 60 + 2×20 = 100 (${anyPages.current})`);
 }
 
 // 9. Bug round 1 (Zakria 2026-11-09): switch back right away. 10 pages -> 0 chapters -> back to pages

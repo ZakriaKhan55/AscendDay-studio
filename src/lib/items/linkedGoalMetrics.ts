@@ -55,29 +55,25 @@ export const linkedBook = (state: Pick<AppState, 'libraryBooks'>, bookId: string
   bookId ? (state.libraryBooks || []).find((b) => b.id === bookId || b.linkedBookId === bookId) : undefined;
 
 /**
- * Reading logs of the week for a goal, each in its own unit (logUnit). A goal on one book counts all
- * of the book's logs in the goal's unit: a book can switch units, so a log in the other unit counts
+ * Reading logs of the week for a goal, each in its own unit (logUnit). A goal counts its logs (one
+ * book's, or every book's for a goal on any book) in the goal's unit: a log in the other unit counts
  * converted (1 chapter = 20 pages; pages count in tenths of a chapter, 0.1 per 2 pages, as they add
- * up). Chapter amounts are snapped to tenths (snapReadingAmount). A goal on any book
- * counts the logs written in its metric's unit (a log whose book is gone counts in its own unit,
- * else as pages). Finish logs count (Zakria 2026-10-19). Each log adds what it counts
+ * up), as in the Last 7 days chart and points (2026-12-02). Chapter amounts are snapped to tenths
+ * (snapReadingAmount). A log whose book is gone counts in its own unit, else as pages.
+ * Finish logs count (Zakria 2026-10-19). Each log adds what it counts
  * (countedReadingAmounts): pages logged again from the same place (two devices) count once, as for
  * points; older logs count in full.
  */
 const readingEntries = (chapters: boolean) => (state: AppState, item: WeeklyGoalItem, dateStrings: string[]): MetricEntry[] => {
-  const unit = chapters ? 'chapters' : 'pages';
   const books = new Map((state.libraryBooks || []).filter(Boolean).map((b) => [b.id, b]));
   const unitOf = (l: ReadingLog) => logUnit(l, books.get(l.bookId ?? ''));
   const logs = (state.readingLogs || []).filter((l) => l && dateStrings.includes(l.date));
   const counted = countedReadingAmounts(logs, state.libraryBooks || []);
   const amountOf = (l: ReadingLog) => counted.get(l) ?? 0;
   const entry = (l: ReadingLog, value: number): MetricEntry => ({ id: l.id, at: l.createdAt || dayInstant(l.date), value });
-  if (!item.linkedItemId) {
-    return logs.filter((l) => unitOf(l) === unit).map((l) => entry(l, snapReadingAmount(amountOf(l), unit)));
-  }
-  const book = linkedBook(state, item.linkedItemId);
+  const book = item.linkedItemId ? linkedBook(state, item.linkedItemId) : undefined;
   const ids = new Set([item.linkedItemId, book?.id, book?.linkedBookId].filter(Boolean));
-  const own = logs.filter((l) => Boolean(l.bookId && ids.has(l.bookId)));
+  const own = item.linkedItemId ? logs.filter((l) => Boolean(l.bookId && ids.has(l.bookId))) : logs;
   if (!chapters) {
     return own.map((l) => entry(l, readingAmountPages(amountOf(l), unitOf(l))));
   }
