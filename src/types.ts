@@ -556,6 +556,12 @@ export interface WeeklyGoalItem {
   updatedAt?: string;
   /** Last change to what the goal counts (link, item, Count or target). It is never achieved before this. */
   linkEditedAt?: string;
+  /**
+   * Linked goals of a closed week: the most its logs added up to after the week ended (the app
+   * writes it then and raises it if more of that week's logs arrive). A past week shows at least
+   * this, so a log deleted or cleared later can't lower what the week reached.
+   */
+  closedCurrent?: number;
   /** Legacy fields kept optional for backward compatibility */
   text?: string;
   done?: boolean;

@@ -450,6 +450,7 @@ export function sanitizeLoadedState(loaded: Partial<AppState>, profile: UserProf
           createdAt: g.createdAt || trustedNow().toISOString(),
           updatedAt: g.updatedAt || undefined,
           linkEditedAt: g.linkEditedAt || undefined,
+          closedCurrent: typeof g.closedCurrent === 'number' && Number.isFinite(g.closedCurrent) ? g.closedCurrent : undefined,
         })),
     };
   });

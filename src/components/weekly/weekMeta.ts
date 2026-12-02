@@ -1,5 +1,5 @@
 import type { AppState, WeeklyGoalItem } from '@/types';
-import type { GoalProgressResult } from '@/lib/items/linkedGoalMetrics';
+import { percentOf, type GoalProgressResult } from '@/lib/items/linkedGoalMetrics';
 import { formatWeekRange, offsetWeekKey } from '@/lib/time/dates';
 import { calculateWeeklyGoalsPoints } from '@/lib/points/pointsConfig';
 import { heldCountedGoals, weeklyScoringGoals, type CountedGoalRef } from '@/lib/points/weeklyAwards';
@@ -61,12 +61,16 @@ export function formatAmount(n: number, unit: string): string {
 }
 
 /**
- * The progress a goal row shows. A past week's linked goal shows what was recorded when the week
- * closed: a ticked goal reads as complete even when today's logs say less (a log deleted later).
+ * The progress a goal row (and the Last 8 weeks trend) shows. A past week's linked goal shows what
+ * was recorded when the week closed: a ticked goal reads as complete, an unticked one at least its
+ * closedCurrent (freezeClosedWeeklyGoals), even when today's logs say less (a log deleted later).
  */
 export function recordedProgress(item: WeeklyGoalItem, prog: GoalProgressResult, isPastWeek: boolean): GoalProgressResult {
-  if (!isPastWeek || !isLinkedGoal(item) || prog.needsMetricSelection || !(item.completed || item.done)) return prog;
-  return { ...prog, current: Math.max(prog.current, prog.target), percent: 100 };
+  if (!isPastWeek || !isLinkedGoal(item) || prog.needsMetricSelection) return prog;
+  if (item.completed || item.done) return { ...prog, current: Math.max(prog.current, prog.target), percent: 100 };
+  const closed = item.closedCurrent;
+  if (typeof closed !== 'number' || !Number.isFinite(closed) || closed <= prog.current) return prog;
+  return { ...prog, current: closed, percent: percentOf(closed, prog.target) };
 }
 
 /**

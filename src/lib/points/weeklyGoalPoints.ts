@@ -367,15 +367,54 @@ export function reconcileWeeklyGoalsPointsForAllWeeks(
   return currentState;
 }
 
+const WEEK_KEY_RE = /^\d{4}-W\d{2}$/;
+
+/**
+ * Freezes what each closed week's linked goals reached, so a log deleted or cleared later can't
+ * lower a past week's row or its Last 8 weeks bar. For every week before this one, an unticked,
+ * not archived linked goal whose logs add up to more than its closedCurrent (none yet = 0) gets
+ * closedCurrent = that amount, stamped with updatedAt (goals merge one by one on it). It only
+ * rises: a device that froze before another device's logs arrived catches up, a delete never
+ * lowers it. Ticked goals already read as complete (recordedProgress). Flags, completion times
+ * and links are never touched, so no week's points change. Display only.
+ */
+export function freezeClosedWeeklyGoals(state: AppState, now: Date = trustedNow()): AppState {
+  const currentKey = weekKey(now);
+  const docs = state.weeklyGoals || [];
+  let changedAny = false;
+  const nowIso = now.toISOString();
+  const nextDocs = docs.map((doc) => {
+    if (!doc || typeof doc.weekKey !== 'string' || !WEEK_KEY_RE.test(doc.weekKey) || doc.weekKey >= currentKey) return doc;
+    let dateStrings: string[] | null = null;
+    let changed = false;
+    const goals = (doc.goals || []).map((goal) => {
+      if (!goal || goal.archived || goal.completed || goal.done || !goal.linkedModule || goal.linkedModule === 'none') return goal;
+      dateStrings ??= getWeekDates(doc.weekKey).dateStrings;
+      const prog = computeLinkedGoalProgress(goal, state, dateStrings);
+      if (prog.needsMetricSelection || !Number.isFinite(prog.current)) return goal;
+      const held = typeof goal.closedCurrent === 'number' && Number.isFinite(goal.closedCurrent) ? goal.closedCurrent : 0;
+      if (prog.current <= held) return goal;
+      changed = true;
+      return { ...goal, closedCurrent: prog.current, updatedAt: nowIso };
+    });
+    if (!changed) return doc;
+    changedAny = true;
+    return withDeletedGoalIds({ ...doc, goals });
+  });
+  return changedAny ? { ...state, weeklyGoals: nextDocs } : state;
+}
+
 /**
  * Sets the current week's linked goals' achieved flags from their live progress (the server scores
- * the flags). Runs on load, merges, the minute tick, the Weekly Goals page and inside every action
+ * the flags), after freezing closed weeks' linked goals (freezeClosedWeeklyGoals). Runs on load, merges, the minute tick, the Weekly Goals page and inside every action
  * that logs, unticks or deletes a counted log, so a log at 23:59 sets its week's flag at once.
  * A flag comes off only when the log that reached the target is on this device or was deleted
  * here (Zakria 2026-10-19): a device that has not pulled another device's log never unticks its
  * goal. Goals ticked before this rule (no completedByLogId) keep the old rule.
  */
-export function reconcileLinkedWeeklyGoals(state: AppState, now: Date = trustedNow()): AppState {
+export function reconcileLinkedWeeklyGoals(baseState: AppState, now: Date = trustedNow()): AppState {
+  // Closed weeks first (display only): their linked goals keep what they reached.
+  const state = freezeClosedWeeklyGoals(baseState, now);
   const currentKey = weekKey(now);
   const docIdx = (state.weeklyGoals || []).findIndex((w) => w.weekKey === currentKey);
   if (docIdx === -1) return state;
