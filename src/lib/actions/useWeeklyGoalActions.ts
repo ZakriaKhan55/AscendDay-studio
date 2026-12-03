@@ -3,7 +3,7 @@
 import { useCallback } from 'react';
 import type { WeeklyGoal, WeeklyGoalItem, WeeklyGoalReflection } from '@/types';
 import { uid, weekKey } from '../time/dates';
-import { linkedItemExists, linkedGoalUnit } from '../items/linkedGoalMetrics';
+import { carryGoalIntoWeek } from '../items/weeklyGoalCarryOver';
 import { isReflectionWindowOpen } from '../points/weeklyAwards';
 import { reconcileWeeklyGoalsPointsForAllWeeks, reconcileLinkedWeeklyGoals, reconcileReflectionPoints, withDeletedGoalIds, recomputeWeeklyGoalsPointsForState } from '../points/weeklyGoalPoints';
 import { trustedNow } from '../time/clock';
@@ -414,76 +414,8 @@ export function useWeeklyGoalActions(setState: StoreSetState) {
     if (targetWeekKey !== currentWeek) {
       return;
     }
-    setState((prev) => {
-      const sourceDoc = prev.weeklyGoals.find((w) => w.weekKey === sourceWeekKey);
-      if (!sourceDoc) return prev;
-
-      const targetGoal = sourceDoc.goals.find((g) => g.id === goalId);
-      if (!targetGoal) return prev;
-
-      // Check if already carried over to targetWeekKey
-      const targetDocIdx = prev.weeklyGoals.findIndex((w) => w.weekKey === targetWeekKey);
-      const targetDoc = targetDocIdx >= 0 ? prev.weeklyGoals[targetDocIdx] : null;
-
-      if (
-        targetDoc &&
-        targetDoc.goals.some(
-          (g) =>
-            g.carriedOverFromGoalId === targetGoal.id ||
-            (!g.carriedOverFromGoalId &&
-              g.title.trim().toLowerCase() === targetGoal.title.trim().toLowerCase())
-        )
-      ) {
-        return prev;
-      }
-
-      const nowIso = trustedNow().toISOString();
-      // A goal whose habit, book or skill was deleted carries over as a goal the user updates
-      // themselves, in the unit it counted.
-      const deadLink = Boolean(targetGoal.linkedModule && targetGoal.linkedModule !== 'none') && !linkedItemExists(targetGoal, prev);
-      const carriedItem: WeeklyGoalItem = {
-        ...targetGoal,
-        id: uid(),
-        ...(deadLink
-          ? { linkedModule: 'none', linkedItemId: undefined, linkedMetricKey: undefined, unit: linkedGoalUnit(targetGoal, prev) || 'times' }
-          : {}),
-        completed: false,
-        done: false,
-        completedAt: undefined,
-        completedByLogId: undefined,
-        linkEditedAt: undefined,
-        manualProgress: options?.resumeProgress ? (targetGoal.manualProgress || 0) : 0,
-        carriedOverFromWeekKey: sourceWeekKey,
-        carriedOverFromGoalId: targetGoal.id,
-        createdAt: nowIso,
-        updatedAt: nowIso,
-      };
-
-      const newGoals = targetDoc ? [...targetDoc.goals, carriedItem] : [carriedItem];
-      const newDoc: WeeklyGoal = withDeletedGoalIds({
-        id: targetDoc ? targetDoc.id : uid(),
-        weekKey: targetWeekKey,
-        goals: newGoals,
-        reflections: targetDoc?.reflections || [],
-        deletedGoalIds: targetDoc?.deletedGoalIds,
-        createdAt: targetDoc ? targetDoc.createdAt : nowIso,
-      });
-
-      let newWeeklyGoals = [...prev.weeklyGoals];
-      if (targetDocIdx >= 0) {
-        newWeeklyGoals[targetDocIdx] = newDoc;
-      } else {
-        newWeeklyGoals.unshift(newDoc);
-      }
-
-      const pointsUpdate = recomputeWeeklyGoalsPointsForState(prev, targetWeekKey, newGoals, carriedItem.id);
-
-      return {
-        ...prev,
-        weeklyGoals: newWeeklyGoals,
-        ...pointsUpdate,
-      };
-    });
+    // The shared carry (weeklyGoalCarryOver.ts): also used by the task goal auto carry-over.
+    setState((prev) => carryGoalIntoWeek(prev, sourceWeekKey, targetWeekKey, goalId, options));
     // False positive: setState/enqueuePersist/get are stable (useCallback with empty deps array)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
