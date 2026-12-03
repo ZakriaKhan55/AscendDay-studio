@@ -1,12 +1,18 @@
-// Task edit form, weekly goal unlink (Mode B option 2, 2026-12-03), rendered with react-dom in the
-// dom harness:
-//   U1  a week whose goal follows the task shows its own field with "✓ Linked: "<goal>"" preselected
-//       (no "Change it on Weekly goals" line); the other week keeps None / New goal / Link
-//   U2  picking None there saves nothing and asks nothing yet; Save then opens the unlink confirm
-//       (ticked today -> today's points line) instead of saving
+// Task add/edit form, Weekly goal field (rules v2, 2026-12-03: ONE Select; one task = one live
+// goal across this week and next week), rendered with react-dom in the dom harness:
+//   U1  a task that follows a goal: the one "Weekly goal" field opens on `✓ Linked: "<goal>" (this
+//       week)` preselected; options = ✓ Linked, None, New goal next week (none for the linked week),
+//       Link "<manual goal>" (<week>); no per-week fields
+//   U2  picking None saves and asks nothing yet; Save then opens the unlink confirm (ticked today ->
+//       today's points line) instead of saving
 //   U3  Cancel in the confirm: back to the form, nothing saved, form still open
-//   U4  "Unlink and save": one save with the unlink choice for that week (task fields as typed)
-//   U5  a task no goal follows keeps the one "Weekly goal" field (add/edit as before)
+//   U4  "Unlink and save": one save with the unlink only (task fields as typed)
+//   U5  a task no goal follows: one field, None / New goal this week / New goal next week / Link ...,
+//       None preselected; New goal saves without a confirm
+//   U6  move: "New goal next week" on a linked task -> Save asks (old goal text + where the task
+//       goes) -> one save: unlink this week's goal, then the new goal next week
+//   U7  one live goal: the task is linked next week on another device after the form opened as
+//       unlinked -> "New goal this week" is refused on the field, nothing saved
 import { body, container, find, findAll, propsOf, textOf, type El } from './domTree';
 import type { Task, WeeklyGoalItem } from '@/types';
 
@@ -76,25 +82,21 @@ const buttonIn = (scope: El, text: string) => {
 render(task);
 await wait();
 
+const field = 'pg-task-weekly-goal';
+const optionsOf = (id: string) => findAll((el) => el.tagName === 'OPTION' && byId(`${id}-native`).contains(el)).map((o) => textOf(o));
+
 // U1
-const thisField = `pg-task-weekly-goal-${curKey}`;
-const nextField = `pg-task-weekly-goal-${nextKey}`;
-eq(textOf(byId(thisField)).trim(), '✓ Linked: "Ship it"', 'U1 linked week shows the goal, ticked label, preselected');
-eq(propsOf(byId(`${thisField}-native`)).value, keepLinkValue(curKey, 'g1'), 'U1 linked value selected');
-assert(textOf(body).includes("This week's goal") && textOf(body).includes("Next week's goal"), 'U1 one field per week');
-assert(!textOf(body).includes('Change it on Weekly goals'), 'U1 old status line gone');
-eq(textOf(byId(nextField)).trim(), 'None', 'U1 other week starts at None');
-const nextOptions = findAll((el) => el.tagName === 'OPTION' && byId(`${nextField}-native`).contains(el)).map((o) => textOf(o));
-eq(nextOptions, ['None', 'New goal next week', 'Link "Plan" (next week)'], 'U1 other week keeps the usual choices');
-const thisOptions = findAll((el) => el.tagName === 'OPTION' && byId(`${thisField}-native`).contains(el)).map((o) => textOf(o));
-eq(thisOptions, ['✓ Linked: "Ship it"', 'None'], 'U1 linked week offers only the link and None');
-console.log('ok U1 linked week preselected');
+eq(textOf(byId(field)).trim(), '✓ Linked: "Ship it" (this week)', 'U1 one field opens on the linked goal');
+eq(propsOf(byId(`${field}-native`)).value, keepLinkValue(curKey, 'g1'), 'U1 linked value selected');
+eq(findAll((el) => (el.getAttribute('id') || '').startsWith(`${field}-2`)).length, 0, 'U1 no per-week fields');
+eq(optionsOf(field), ['✓ Linked: "Ship it" (this week)', 'None', 'New goal next week', 'Link "Plan" (next week)'], 'U1 options');
+console.log('ok U1 one field, linked goal preselected');
 
 // U2
 const unlinkValue = taskGoalChoiceValue({ kind: 'unlink', week: curKey, goalId: 'g1' });
-pick(thisField, unlinkValue);
+pick(field, unlinkValue);
 await wait();
-eq(textOf(byId(thisField)).trim(), 'None', 'U2 None picked');
+eq(textOf(byId(field)).trim(), 'None', 'U2 None picked');
 assert(!confirmDialog() && saves.length === 0, 'U2 picking None neither asks nor saves');
 submit();
 await wait();
@@ -110,7 +112,7 @@ click(buttonIn(confirm!, 'Cancel'));
 await wait(300);
 assert(!confirmDialog(), 'U3 confirm closed');
 eq([saves.length, closed], [0, 0], 'U3 Cancel: nothing saved, form still open');
-eq(propsOf(byId(`${thisField}-native`)).value, unlinkValue, 'U3 the form keeps the None choice');
+eq(propsOf(byId(`${field}-native`)).value, unlinkValue, 'U3 the form keeps the None choice');
 console.log('ok U3 Cancel saves nothing');
 
 // U4
@@ -121,27 +123,101 @@ await wait();
 eq(saves.length, 1, 'U4 one save');
 const [payload, goals] = saves[0] as [{ title: string }, unknown];
 eq(payload.title, 'Write intro', 'U4 task fields as typed');
-eq(goals, [{ kind: 'unlink', week: curKey, goalId: 'g1' }, { kind: 'none' }], 'U4 unlink this week, next week unchanged');
+eq(goals, [{ kind: 'unlink', week: curKey, goalId: 'g1' }], 'U4 unlink only');
 eq(closed, 1, 'U4 form closes after the save');
 console.log('ok U4 Unlink and save');
 
+const remount = (editing: Task | null, weeks = goalWeeks) => {
+  flushSync(() => root.unmount());
+  const r = createRoot(container());
+  flushSync(() =>
+    r.render(
+      React.createElement(TaskFormDialog, {
+        open: true, editing, projects: [], tasks: [task], goalWeeks: weeks,
+        onClose: () => { closed++; },
+        onSave: (p, g) => { saves.push([p, g]); },
+      })
+    )
+  );
+  return r;
+};
+
 // U5
-flushSync(() => root.unmount());
+saves.length = 0;
+let r = remount({ ...task, id: 't2', title: 'Other', completed: false, completedAt: undefined } as Task);
+await wait();
+eq(findAll((el) => el.getAttribute('id') === field).length, 1, 'U5 one "Weekly goal" field');
+eq(optionsOf(field), ['None', 'New goal this week', 'New goal next week', 'Link "Plan" (next week)'], 'U5 options');
+eq(propsOf(byId(`${field}-native`)).value, '', 'U5 None preselected');
+pick(field, taskGoalChoiceValue({ kind: 'new', week: curKey }));
+await wait();
+submit();
+await wait();
+assert(!confirmDialog(), 'U5 a new goal asks nothing');
+eq(saves.length, 1, 'U5 saved');
+eq((saves[0] as unknown[])[1], [{ kind: 'new', week: curKey }], 'U5 the new goal only');
+console.log('ok U5 unlinked task: one field as before');
+
+// U6
+saves.length = 0;
+flushSync(() => r.unmount());
 await wait(300);
-const root2 = createRoot(container());
+const root3 = createRoot(container());
 flushSync(() =>
-  root2.render(
+  root3.render(
     React.createElement(TaskFormDialog, {
-      open: true, editing: { ...task, id: 't2', title: 'Other' } as Task, projects: [], tasks: [task], goalWeeks,
-      onClose: () => undefined, onSave: () => undefined,
+      open: true, editing: { ...task, completed: false, completedAt: undefined } as Task, projects: [], tasks: [task], goalWeeks,
+      onClose: () => undefined,
+      onSave: (p, g) => { saves.push([p, g]); },
     })
   )
 );
 await wait();
-assert(findAll((el) => el.getAttribute('id') === 'pg-task-weekly-goal').length === 1, 'U5 one "Weekly goal" field');
-assert(findAll((el) => el.getAttribute('id') === thisField).length === 0, 'U5 no per-week fields');
-console.log('ok U5 no link: one field as before');
-flushSync(() => root2.unmount());
+pick(field, taskGoalChoiceValue({ kind: 'new', week: nextKey }));
+await wait();
+assert(textOf(body).includes('Moves the task when you save'), 'U6 move hint');
+submit();
+await wait();
+const moveConfirm = confirmDialog();
+assert(Boolean(moveConfirm), 'U6 a move asks first');
+assert(textOf(moveConfirm!).includes('"Ship it" stays on Weekly goals'), 'U6 confirm: old goal stays');
+assert(textOf(moveConfirm!).includes('Then "Write intro" becomes a new goal next week.'), 'U6 confirm: where the task goes');
+eq(saves.length, 0, 'U6 nothing saved before the confirm');
+click(buttonIn(moveConfirm!, 'Unlink and save'));
+await wait();
+eq(saves.length, 1, 'U6 one save');
+eq((saves[0] as unknown[])[1], [{ kind: 'unlink', week: curKey, goalId: 'g1' }, { kind: 'new', week: nextKey }], 'U6 unlink then new goal next week');
+console.log('ok U6 move to next week with confirm');
+
+// U7
+saves.length = 0;
+flushSync(() => root3.unmount());
+await wait(300);
+const t3 = { ...task, id: 't3', title: 'Third', completed: false, completedAt: undefined } as Task;
+const root4 = createRoot(container());
+const render4 = (weeks: typeof goalWeeks) =>
+  flushSync(() =>
+    root4.render(
+      React.createElement(TaskFormDialog, {
+        open: true, editing: t3, projects: [], tasks: [task, t3], goalWeeks: weeks,
+        onClose: () => undefined,
+        onSave: (p, g) => { saves.push([p, g]); },
+      })
+    )
+  );
+render4(goalWeeks);
+await wait();
+pick(field, taskGoalChoiceValue({ kind: 'new', week: curKey }));
+await wait();
+// Another device links the task next week while the form is open.
+render4([goalWeeks[0], { ...goalWeeks[1], goals: [...goalWeeks[1].goals, { ...manualNext, id: 'n3', title: 'Elsewhere', linkedModule: 'task', linkedItemId: 't3', linkedMetricKey: 'task_progress' } as WeeklyGoalItem] }]);
+await wait();
+submit();
+await wait();
+assert(textOf(body).includes('This task is already a goal next week.'), 'U7 refused on the field');
+eq(saves.length, 0, 'U7 nothing saved');
+console.log('ok U7 one live goal across both weeks');
+flushSync(() => root4.unmount());
 
 console.log('taskFormUnlink: all passed');
 (globalThis as unknown as { process: { exit: (code: number) => never } }).process.exit(0);

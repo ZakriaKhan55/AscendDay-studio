@@ -20,11 +20,22 @@
 //   W8  unlink confirm text follows the points rule: ticked today -> "points it earned today come
 //       off" and the week's points (held-goal scoring) drop by 5; ticked earlier -> "stay" and the
 //       points stay; not ticked -> no tick line
-// Mutation proofs: see the report (each reverted).
+//   W9  rules v2 (2026-12-03) taskGoalChoicesFor: the one Weekly goal value as the save's choices:
+//       "✓ Linked" = no change; None on a linked task = unlink (every linked goal); another choice on
+//       a linked task = move (unlink, then the choice); unlinked task = the choice; '' = nothing
+//   W10 one task = one live goal across this week and next week: a task linked next week can't get
+//       a goal this week (and the other way) unless the same save unlinks it; a move inside one week
+//       (link a manual goal there) is fine; a finished task still can't move to next week;
+//       liveTaskGoalWeek skips archived and ignored goals
+//   W11 taskMoveConfirmText: says where a moved task goes; nothing for a plain unlink
+// Mutation proofs: see the reports (each reverted).
 import type { Task, WeeklyGoalItem } from '@/types';
 import {
   keepLinkValue,
   linkableGoals,
+  liveTaskGoalWeek,
+  taskGoalChoicesFor,
+  taskMoveConfirmText,
   pendingUnlinks,
   taskUnlinkConfirmText,
   taskUnlinkFields,
@@ -272,6 +283,85 @@ const doneNoTime = { id: 't1', completed: true };
   eq(pointsAfterUnlink(tickedToday), 0, 'W8 ticked today: its 5 points come off');
   eq(pointsAfterUnlink(tickedEarlier), 5, 'W8 ticked earlier: its 5 points stay');
   console.log('ok W8 confirm text = points rule');
+}
+
+// W9
+{
+  const linked = [{ week: curKey, goalId: 'g1' }];
+  const unlinkG1 = { kind: 'unlink', week: curKey, goalId: 'g1' };
+  eq(taskGoalChoicesFor(keepLinkValue(curKey, 'g1'), linked), [], 'W9 ✓ Linked = no change');
+  eq(taskGoalChoicesFor(taskGoalChoiceValue({ kind: 'unlink', week: curKey, goalId: 'g1' }), linked), [unlinkG1], 'W9 None on a linked task = unlink');
+  eq(
+    taskGoalChoicesFor(taskGoalChoiceValue({ kind: 'new', week: nextKey }), linked),
+    [unlinkG1, { kind: 'new', week: nextKey }],
+    'W9 new goal next week on a linked task = move (unlink first)'
+  );
+  eq(
+    taskGoalChoicesFor(taskGoalChoiceValue({ kind: 'link', week: curKey, goalId: 'm1' }), linked),
+    [unlinkG1, { kind: 'link', week: curKey, goalId: 'm1' }],
+    'W9 link another goal on a linked task = move'
+  );
+  eq(
+    taskGoalChoicesFor(taskGoalChoiceValue({ kind: 'unlink', week: curKey, goalId: 'g1' }), [...linked, { week: nextKey, goalId: 'g2' }]),
+    [unlinkG1, { kind: 'unlink', week: nextKey, goalId: 'g2' }],
+    'W9 older data linked in both weeks: None unlinks both'
+  );
+  eq(taskGoalChoicesFor(taskGoalChoiceValue({ kind: 'new', week: curKey }), []), [{ kind: 'new', week: curKey }], 'W9 unlinked task: the choice');
+  eq(taskGoalChoicesFor('', []), [], 'W9 None on an unlinked task = nothing');
+  console.log('ok W9 one value -> save choices');
+}
+
+// W10
+{
+  const weeks = [
+    { key: curKey, label: 'This week', goals: [goal('m1', { title: 'Manual' })] },
+    { key: nextKey, label: 'Next week', goals: [goal('n1', { ...linkTo('t1'), title: 'Next one' })] },
+  ];
+  const base = { task: open, title: 'Write intro', weeks, currentWeekKey: curKey };
+  eq(
+    taskGoalChoiceIssue({ ...base, choice: { kind: 'new', week: curKey } }),
+    'This task is already a goal next week.',
+    'W10 linked next week -> no second goal this week'
+  );
+  eq(
+    taskGoalChoiceIssue({ ...base, choice: { kind: 'link', week: curKey, goalId: 'm1' } }),
+    'This task is already a goal next week.',
+    'W10 linked next week -> no link this week'
+  );
+  eq(taskGoalChoiceIssue({ ...base, choice: { kind: 'new', week: curKey }, unlinking: ['n1'] }), null, 'W10 move: the same save unlinks it');
+  const sameWeek = [{ key: curKey, label: 'This week', goals: [goal('g1', { ...linkTo('t1'), title: 'Old' }), goal('m1', { title: 'Manual' })] }, { key: nextKey, label: 'Next week', goals: [] }];
+  eq(
+    taskGoalChoiceIssue({ ...base, weeks: sameWeek, choice: { kind: 'link', week: curKey, goalId: 'm1' }, unlinking: ['g1'] }),
+    null,
+    'W10 move inside one week (link a manual goal there)'
+  );
+  eq(
+    taskGoalChoiceIssue({ ...base, weeks: sameWeek, choice: { kind: 'link', week: curKey, goalId: 'm1' } }),
+    'This task is already a goal this week.',
+    'W10 without the unlink: refused'
+  );
+  eq(
+    taskGoalChoiceIssue({ ...base, weeks: sameWeek, task: doneNow, choice: { kind: 'new', week: nextKey }, unlinking: ['g1'] }),
+    "This task is already finished, so it can't be a goal next week.",
+    'W10 finished task still cannot move to next week'
+  );
+  eq(liveTaskGoalWeek('t1', weeks)?.key, nextKey, 'W10 live goal found next week');
+  eq(liveTaskGoalWeek('t1', weeks, 'n1'), undefined, 'W10 ignored goal does not count');
+  eq(liveTaskGoalWeek('t1', [{ key: curKey, goals: [goal('a1', { ...linkTo('t1'), archived: true })] }]), undefined, 'W10 archived goal does not count');
+  console.log('ok W10 one live goal across this week and next week');
+}
+
+// W11
+{
+  const weeks = [
+    { key: curKey, label: 'This week', goals: [goal('m1', { title: 'Manual' })] },
+    { key: nextKey, label: 'Next week', goals: [] },
+  ];
+  const unlink: TaskGoalChoice = { kind: 'unlink', week: curKey, goalId: 'g1' };
+  eq(taskMoveConfirmText([unlink], weeks, 'Write intro'), '', 'W11 plain unlink: no move line');
+  eq(taskMoveConfirmText([unlink, { kind: 'new', week: nextKey }], weeks, 'Write intro'), ' Then "Write intro" becomes a new goal next week.', 'W11 move to a new goal');
+  eq(taskMoveConfirmText([unlink, { kind: 'link', week: curKey, goalId: 'm1' }], weeks, 'Write intro'), ' Then the task follows "Manual" this week.', 'W11 move to a manual goal');
+  console.log('ok W11 move line');
 }
 
 console.log('taskWeeklyGoal: all passed');

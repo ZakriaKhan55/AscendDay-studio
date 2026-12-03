@@ -479,11 +479,13 @@ export function ProjectsGoalsView({
     const editing = taskForm?.editing ?? null;
     saveTaskWithWeeklyGoal(store, editing, payload, goals);
     const weekText = (week: string) => (week === currentWeekKey ? 'this week' : 'next week');
+    // A move inside one week says only where the task is now.
+    const addedWeeks = new Set(goals.flatMap((g) => (g.kind === 'new' || g.kind === 'link' ? [g.week] : [])));
     const goalText = goals
       .map((g) =>
         g.kind === 'new' || g.kind === 'link'
           ? ` It's in ${weekText(g.week)}'s goals.`
-          : g.kind === 'unlink'
+          : g.kind === 'unlink' && !addedWeeks.has(g.week)
             ? ` It's no longer ${weekText(g.week)}'s goal.`
             : ''
       )
@@ -740,7 +742,10 @@ export function ProjectsGoalsView({
         onFocus={onStartFocusSession ? () => onStartFocusSession(task.title) : undefined}
         weeklyGoalLabel={linksTask(thisWeekGoals, task.id) ? "This week's goal" : linksTask(nextWeekGoals, task.id) ? "Next week's goal" : undefined}
         onOpenWeeklyGoals={onNavigate ? () => onNavigate('weekly-goals') : undefined}
-        onAddToWeeklyGoals={linksTask(thisWeekGoals, task.id) ? undefined : () => setWeeklyGoalTask({ key: nextKey(), task })}
+        onAddToWeeklyGoals={
+          // One task = one live goal across this week and next week.
+          linksTask(thisWeekGoals, task.id) || linksTask(nextWeekGoals, task.id) ? undefined : () => setWeeklyGoalTask({ key: nextKey(), task })
+        }
         onEdit={() => setTaskForm({ key: nextKey(), editing: task })}
         onDelete={() => setDeleteTaskTarget(task)}
       />

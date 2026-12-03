@@ -19,8 +19,11 @@ import {
   parseTaskGoalChoice,
   pendingUnlinks,
   taskGoalChoiceIssue,
+  taskGoalChoicesFor,
   taskGoalChoiceValue,
+  taskMoveConfirmText,
   taskUnlinkConfirmText,
+  type LinkedTaskGoal,
   type TaskGoalChoice,
   type TaskGoalWeek,
 } from '@/lib/items/taskWeeklyGoal';
@@ -448,18 +451,14 @@ export function ProjectFormDialog({
 
 export type TaskPayload = Pick<Task, 'title' | 'description' | 'projectId' | 'dueDate' | 'priority' | 'subtasks'>;
 
-/** A linked week's options: the goal that follows the task (kept) or None (unlinks it on save). */
-function linkedWeekOptions(week: string, goal: { id: string; title: string }): { value: string; label: string }[] {
-  return [
-    { value: keepLinkValue(week, goal.id), label: `✓ Linked: "${goal.title}"` },
-    { value: taskGoalChoiceValue({ kind: 'unlink', week, goalId: goal.id }), label: 'None' },
-  ];
-}
+/** The goal a task follows when its form opens: "✓ Linked" in the Weekly goal field. */
+type LinkedAtOpen = LinkedTaskGoal & { title: string; label: string };
 
-/** The hint under a weekly goal field for its choice (none = no hint). */
-function weeklyGoalChoiceHint(choice: TaskGoalChoice, weeks: TaskGoalWeek[], kept: boolean): string | undefined {
+/** The hint under the Weekly goal field for its choice (none = no hint). */
+function weeklyGoalChoiceHint(choice: TaskGoalChoice, weeks: TaskGoalWeek[], kept: boolean, moving: boolean): string | undefined {
   if (kept) return 'Ticks itself when this task is done. Choose None to unlink it.';
   if (choice.kind === 'unlink') return 'Unlinks when you save. The goal stays on Weekly goals.';
+  if (moving) return 'Moves the task when you save. Its old goal stays on Weekly goals.';
   if (choice.kind === 'new') return "A weekly goal with this task's name. It ticks itself when the task is done.";
   if (choice.kind !== 'link') return undefined;
   const goal = weeks.find((w) => w.key === choice.week)?.goals.find((g) => g.id === choice.goalId);
@@ -469,11 +468,22 @@ function weeklyGoalChoiceHint(choice: TaskGoalChoice, weeks: TaskGoalWeek[], kep
     : 'The goal keeps its name and ticks itself when the task is done.';
 }
 
-/** "Weekly goal" field options: none, a new goal in a week, or an existing goal (set by hand) to link. */
-function weeklyGoalOptions(weeks: TaskGoalWeek[]): { value: string; label: string }[] {
+/**
+ * "Weekly goal" field options. A task that follows a goal: `✓ Linked: "<goal>" (<week>)` first
+ * (kept), None (unlinks it), then the moves. Always: a new goal in a week, or an existing goal (set
+ * by hand) to link. No "New goal" in the linked goal's own week: its goal stays there with the name.
+ */
+function weeklyGoalOptions(weeks: TaskGoalWeek[], linked: LinkedAtOpen | undefined): { value: string; label: string }[] {
   return [
-    { value: '', label: 'None' },
-    ...weeks.map((w) => ({ value: taskGoalChoiceValue({ kind: 'new', week: w.key }), label: `New goal ${w.label.toLowerCase()}` })),
+    ...(linked
+      ? [
+          { value: keepLinkValue(linked.week, linked.goalId), label: `✓ Linked: "${linked.title}" (${linked.label.toLowerCase()})` },
+          { value: taskGoalChoiceValue({ kind: 'unlink', week: linked.week, goalId: linked.goalId }), label: 'None' },
+        ]
+      : [{ value: '', label: 'None' }]),
+    ...weeks
+      .filter((w) => w.key !== linked?.week)
+      .map((w) => ({ value: taskGoalChoiceValue({ kind: 'new', week: w.key }), label: `New goal ${w.label.toLowerCase()}` })),
     ...weeks.flatMap((w) =>
       linkableGoals(w.goals).map((g) => ({
         value: taskGoalChoiceValue({ kind: 'link', week: w.key, goalId: g.id }),
@@ -502,7 +512,7 @@ export function TaskFormDialog({
   /** This week and next week with their goals: the task can become a goal there, or follow one of them. */
   goalWeeks?: TaskGoalWeek[];
   onClose: () => void;
-  /** `goals` = the weekly goal choices, at most one per week (saved with the task, in the same save). */
+  /** `goals` = what the save does with weekly goals: unlinks first, then at most one new goal or link (same save). */
   onSave: (payload: TaskPayload, goals: TaskGoalChoice[]) => void;
 }) {
   const [title, setTitle] = useState(editing?.title ?? '');
@@ -512,25 +522,23 @@ export function TaskFormDialog({
   const [priority, setPriority] = useState<TaskPriority>(editing?.priority ?? 'medium');
   const [subtasks, setSubtasks] = useState<TaskSubtask[]>(() => [...(editing?.subtasks || [])]);
   const [newSubtask, setNewSubtask] = useState('');
-  const [weeklyGoal, setWeeklyGoal] = useState('');
-  // Edit: the weeks whose goal follows this task when the form opens. Then every week gets its own
-  // field: a linked week shows "✓ Linked" (preselected) or None (unlinks on save); the other week
-  // keeps the usual choices. Taken at open so the fields don't jump while the form is up.
-  const [linkedAtOpen] = useState(() =>
+  // Edit: the goal(s) following this task when the form opens (one task = one live goal across
+  // this week and next week; older data may have one in each). The one Weekly goal field opens on
+  // `✓ Linked: "<goal>" (<week>)`; None unlinks, another choice moves the task. Taken at open so the
+  // field doesn't jump while the form is up.
+  const [linkedAtOpen] = useState<LinkedAtOpen[]>(() =>
     goalWeeks.flatMap((w) => {
       const goal = goalLinkingTask(w.goals, editing?.id);
-      return goal ? [{ week: w.key, id: goal.id, title: goal.title }] : [];
+      return goal ? [{ week: w.key, goalId: goal.id, title: goal.title, label: w.label }] : [];
     })
   );
-  const perWeek = linkedAtOpen.length > 0;
-  const [weekChoices, setWeekChoices] = useState<Record<string, string>>(() =>
-    Object.fromEntries(linkedAtOpen.map((l) => [l.week, keepLinkValue(l.week, l.id)]))
-  );
+  const linked = linkedAtOpen[0];
+  const [weeklyGoal, setWeeklyGoal] = useState(() => (linked ? keepLinkValue(linked.week, linked.goalId) : ''));
   const [unlinkConfirm, setUnlinkConfirm] = useState<{ title: string; text: string } | null>(null);
   const issues = useFormController();
-  const form = useUnsavedChanges(open, [title, description, projectId, dueDate, priority, subtasks, newSubtask, weeklyGoal, weekChoices] as const, {
+  const form = useUnsavedChanges(open, [title, description, projectId, dueDate, priority, subtasks, newSubtask, weeklyGoal] as const, {
     key: `task:${editing?.id ?? 'new'}`,
-    restore: ([t, d, p, dd, pr, subs, ns, wg, wc]) => {
+    restore: ([t, d, p, dd, pr, subs, ns, wg]) => {
       setTitle(t);
       setDescription(d);
       setProjectId(p);
@@ -539,19 +547,13 @@ export function TaskFormDialog({
       setSubtasks([...subs]);
       setNewSubtask(ns);
       setWeeklyGoal(wg);
-      setWeekChoices({ ...wc });
     },
   });
 
-  // One field: the weeks no goal follows this task in (all of them for a new task).
-  const openWeeks = goalWeeks.filter((w) => !goalLinkingTask(w.goals, editing?.id));
   const goalChoice = parseTaskGoalChoice(weeklyGoal);
-  const linkedOf = (weekKey: string) => linkedAtOpen.find((l) => l.week === weekKey);
-  const weekValue = (weekKey: string) => weekChoices[weekKey] ?? '';
-  const weekFieldId = (weekKey: string) => `pg-task-weekly-goal-${weekKey}`;
-  /** What the save does with weekly goals: one choice per week (per-week fields) or the one field's. */
-  const goalChoices = (): TaskGoalChoice[] =>
-    perWeek ? goalWeeks.map((w) => parseTaskGoalChoice(weekValue(w.key))) : [goalChoice];
+  const kept = Boolean(linked) && weeklyGoal === keepLinkValue(linked!.week, linked!.goalId);
+  /** What the save does with weekly goals: a move = unlink the old goal, then the new choice. */
+  const goalChoices = (): TaskGoalChoice[] => taskGoalChoicesFor(weeklyGoal, linkedAtOpen);
 
   /** The task as the store will save it: done when all subtasks are (else as it was), with its completion time. */
   const taskAfterSave = () => {
@@ -590,18 +592,17 @@ export function TaskFormDialog({
     return null;
   };
 
-  // Same rules as the Weekly goals form (one goal per task in a week, a finished task not into a
-  // later week, unique goal names), checked before anything is saved.
+  // Same rules as the Weekly goals form (one live goal per task across this week and next week
+  // unless this save unlinks it, a finished task not into a later week, unique goal names),
+  // checked before anything is saved.
   const weeklyGoalIssue = () => {
     const task = taskAfterSave();
     const currentWeekKey = weekKeyOf(trustedNow());
-    if (!perWeek) {
-      const message = taskGoalChoiceIssue({ choice: goalChoice, task, title, weeks: openWeeks, currentWeekKey });
-      return message ? { message, field: 'pg-task-weekly-goal' } : null;
-    }
-    for (const w of goalWeeks) {
-      const message = taskGoalChoiceIssue({ choice: parseTaskGoalChoice(weekValue(w.key)), task, title, weeks: goalWeeks, currentWeekKey });
-      if (message) return { message, field: weekFieldId(w.key) };
+    const choices = goalChoices();
+    const unlinking = choices.flatMap((c) => (c.kind === 'unlink' ? [c.goalId] : []));
+    for (const choice of choices) {
+      const message = taskGoalChoiceIssue({ choice, task, title, weeks: goalWeeks, currentWeekKey, unlinking });
+      if (message) return { message, field: 'pg-task-weekly-goal' };
     }
     return null;
   };
@@ -625,14 +626,16 @@ export function TaskFormDialog({
     }
   };
 
-  // Unlinking can take a tick (and today's points) off, so Save asks first; picking None doesn't.
+  // Unlinking (None, or a move to another goal) can take a tick (and today's points) off, so Save
+  // asks first; picking the option doesn't.
   const handleSubmit = () => {
     if (!title.trim()) return;
-    const unlinks = pendingUnlinks(goalChoices(), goalWeeks, editing?.id);
+    const choices = goalChoices();
+    const unlinks = pendingUnlinks(choices, goalWeeks, editing?.id);
     if (unlinks.length > 0) {
       setUnlinkConfirm({
         title: unlinks.length > 1 ? 'Unlink weekly goals?' : 'Unlink weekly goal?',
-        text: taskUnlinkConfirmText(unlinks, localDayStartMs(todayKey())),
+        text: taskUnlinkConfirmText(unlinks, localDayStartMs(todayKey())) + taskMoveConfirmText(choices, goalWeeks, title.trim()),
       });
       return;
     }
@@ -710,47 +713,22 @@ export function TaskFormDialog({
           value={dueDate}
           onChange={(e) => setDueDate(e.target.value)}
         />
-        {perWeek
-          ? goalWeeks.map((w) => {
-              const linked = linkedOf(w.key);
-              const value = weekValue(w.key);
-              return (
-                <Select
-                  key={w.key}
-                  id={weekFieldId(w.key)}
-                  label={`${w.label}'s goal`}
-                  optional
-                  value={value}
-                  onChange={(e) => {
-                    const next = e.target.value;
-                    setWeekChoices((prev) => ({ ...prev, [w.key]: next }));
-                  }}
-                  hint={weeklyGoalChoiceHint(parseTaskGoalChoice(value), goalWeeks, linked ? value === keepLinkValue(w.key, linked.id) : false)}
-                >
-                  {(linked ? linkedWeekOptions(w.key, linked) : weeklyGoalOptions([w])).map((o) => (
-                    <option key={o.value || 'none'} value={o.value}>
-                      {o.label}
-                    </option>
-                  ))}
-                </Select>
-              );
-            })
-          : openWeeks.length > 0 && (
-              <Select
-                id="pg-task-weekly-goal"
-                label="Weekly goal"
-                optional
-                value={weeklyGoal}
-                onChange={(e) => setWeeklyGoal(e.target.value)}
-                hint={weeklyGoalChoiceHint(goalChoice, openWeeks, false)}
-              >
-                {weeklyGoalOptions(openWeeks).map((o) => (
-                  <option key={o.value || 'none'} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </Select>
-            )}
+        {goalWeeks.length > 0 && (
+          <Select
+            id="pg-task-weekly-goal"
+            label="Weekly goal"
+            optional
+            value={weeklyGoal}
+            onChange={(e) => setWeeklyGoal(e.target.value)}
+            hint={weeklyGoalChoiceHint(goalChoice, goalWeeks, kept, Boolean(linked) && (goalChoice.kind === 'new' || goalChoice.kind === 'link'))}
+          >
+            {weeklyGoalOptions(goalWeeks, linked).map((o) => (
+              <option key={o.value || 'none'} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </Select>
+        )}
         <div role="group" aria-labelledby="pg-task-subtasks-label">
           <p id="pg-task-subtasks-label" className="label mb-1.5 block">
             Subtasks <span className="font-normal text-content-muted">(the task ticks itself when all are done)</span>
