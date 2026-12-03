@@ -10,7 +10,7 @@ import { DEFAULT_STATE } from '@/types';
 import { isDeviceOffline } from './deviceOffline';
 import { APP_REFRESH_EVENT } from './appRefresh';
 import { dispatchToastError } from './storeShared';
-import { generateNumericUID, todayKey, getNextDateKey, formatWeekdayDate, getWeekDates, weekKey } from '../time/dates';
+import { generateNumericUID, todayKey, getNextDateKey, formatWeekdayDate } from '../time/dates';
 import { singleFlight } from './singleFlight';
 import { reconcileSharedChallengeLifecycle, mergeSharedChallenge, pactTickRefused, type LinkedPactTick } from '../partners/pactLifecycle';
 import { PartnerEventLog, applyPartnerEvent, replayPartnerEvents, sharedChallengeFromRow, type PartnerEvent } from '../partners/partnerEvents';
@@ -46,7 +46,6 @@ import { useNotificationActions } from '../actions/useNotificationActions';
 import { hydrateUserSession } from '../auth/authSession';
 import { sanitizeLoadedState } from './loadedState';
 import { reconcileWeeklyGoalsPointsForAllWeeks, reconcileLinkedWeeklyGoals } from '../points/weeklyGoalPoints';
-import { carryOverTaskGoals, taskCarryAllowed } from '../items/weeklyGoalCarryOver';
 import { withHydratedPoints } from '../points/stateAwards';
 import { createLeagueStandingsRefresher, leaguePeriodKey } from '../leagues/leagueStandingsRefresh';
 import { clockReady, trustedNow, trustedNowMs } from '../time/clock';
@@ -633,60 +632,20 @@ export function useAppState() {
     []
   );
 
-  // Task goals left unfinished carry themselves into a new week (weeklyGoalCarryOver.ts), but only
-  // from a copy that holds the server's rows of this week: signed in, the server data applied and a
-  // pull that read every table started after this week began, online. A device cache or a copy from
-  // before the week turned could carry a goal whose task was finished or deleted elsewhere. A guest's
-  // data lives on this device only, so it carries once the auth check has settled.
-  const taskCarryServerRead = useRef<{ userId: string; startedAt: number } | null>(null);
-  const taskCarryApplied = useRef(false);
-  const taskCarryPullWeek = useRef('');
-  taskCarryApplied.current = isServerDataApplied;
-  const taskCarryGuestReady = useRef(false);
-  taskCarryGuestReady.current = !isAuthChecking && !isSessionLoading && storedSessionWait === 'idle';
-  const taskCarryReady = (prev: AppState, now: Date): boolean =>
-    taskCarryAllowed({
-      userId: prev.currentUser?.id,
-      guestReady: taskCarryGuestReady.current,
-      serverDataApplied: taskCarryApplied.current,
-      hydrated: isHydrated.current,
-      shownUserId: currentUserRef.current?.id,
-      lastFullRead: taskCarryServerRead.current,
-      weekStartMs: getWeekDates(weekKey(now)).start.getTime(),
-      offline: isDeviceOffline(),
-    });
-  const runTaskGoalCarryOver = useCallback(() => {
-    setState((prev) => {
-      const now = trustedNow();
-      return taskCarryReady(prev, now) ? carryOverTaskGoals(prev, now) : prev;
-    });
-    // False positive: setState is stable; taskCarryReady reads refs only
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
   // Relational tables (DB normalization): send pending ops first, then merge server rows into state.
   const syncTables = useCallback(
     async (userId: string, full: boolean) => {
       await flushOutbox(userId);
-      const pullStartedAt = trustedNowMs();
       const { changes, everyTableRead } = await pullSyncedRows(userId, full);
       const applied = everyTableRead && isHydrated.current && currentUserRef.current?.id === userId;
       if (changes.length > 0) {
         lowerUserDataWatermark(userId, countRemoteRemovals(stateRef.current, changes));
         setState((prev) => (prev.currentUser?.id === userId ? applyRemoteChanges(prev, changes, userId) : prev));
       }
-      if (applied) {
-        setIsServerDataApplied(true);
-        taskCarryServerRead.current = { userId, startedAt: pullStartedAt };
-        runTaskGoalCarryOver();
-      }
+      if (applied) setIsServerDataApplied(true);
     },
-    [setState, runTaskGoalCarryOver]
+    [setState]
   );
-  // The server data just arrived (boot): carry now rather than at the next minute tick.
-  useEffect(() => {
-    if (isServerDataApplied) runTaskGoalCarryOver();
-  }, [isServerDataApplied, runTaskGoalCarryOver]);
 
   // The account loaded but a table read failed (isServerDataApplied stays false): that module shows
   // this device's copy, or nothing on a new device ("No habits yet"), until a pull reads every table.
@@ -2301,24 +2260,6 @@ export function useAppState() {
         // A tick that changed nothing keeps the same state, so nothing re-renders or saves.
         return keepIfUnchanged(prev, next);
       });
-
-      // A new week: unfinished task goals carry themselves in (runTaskGoalCarryOver's gate). With
-      // the app open over the week's turn no pull has read this week yet, so ask for one (once a
-      // week); the carry follows it.
-      const carryUserId = stateRef.current.currentUser?.id;
-      const carryWeek = weekKey(personalNow);
-      if (
-        carryUserId &&
-        taskCarryApplied.current &&
-        isHydrated.current &&
-        !isDeviceOffline() &&
-        (taskCarryServerRead.current?.startedAt ?? 0) < getWeekDates(carryWeek).start.getTime() &&
-        taskCarryPullWeek.current !== carryWeek
-      ) {
-        taskCarryPullWeek.current = carryWeek;
-        void syncTables(carryUserId, false).catch((e) => console.error('[SYNC] New-week table read failed:', e));
-      }
-      runTaskGoalCarryOver();
 
       // RETRY PENDING OR FAILED IMPROVEMENT PLANS (Outside setState)
       retryUnconfirmedPlans();

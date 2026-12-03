@@ -6,7 +6,6 @@ import {
   LINKED_GOAL_METRICS,
   linkedBook,
   linkedItemExists,
-  linkedTask,
   readingMetricFor,
   type LinkedGoalMetricDefinition,
   type LinkedModule,
@@ -19,9 +18,6 @@ import { useUnsavedChanges } from '@/lib/ui/unsavedChanges';
 import { toUserMessage } from '@/lib/app/userMessage';
 import { nameTaken } from '@/lib/items/uniqueNames';
 import { DRILL_WEEKLY_TARGET_MAX, drillMetricKey, findDrill, liveDrills, parseDrillMetricKey } from '@/lib/content/skillDrills';
-import { getWeekDates, offsetWeekKey, parseDate, weekKey as weekKeyOf } from '@/lib/time/dates';
-import { trustedNow } from '@/lib/time/clock';
-import { liveTaskGoalWeek, taskWeekIssue } from '@/lib/items/taskWeeklyGoal';
 
 export type GoalPayload = Pick<
   WeeklyGoalItem,
@@ -44,7 +40,6 @@ const DEFAULT_TARGET: Record<MetricKey, number> = {
   minutes_practiced: 150,
   sessions_logged: 3,
   drill_count: 50,
-  task_progress: 1,
 };
 
 const MAX_TARGET = 100000;
@@ -58,20 +53,7 @@ const EMPTY_LIST: Partial<Record<LinkedModule, { text: string; link: string; vie
   habit: { text: 'No habits yet.', link: 'Add a habit', view: 'habits' },
   reading: { text: 'No books in your library yet.', link: 'Add a book', view: 'reading' },
   skill: { text: 'No skills yet.', link: 'Add a skill', view: 'skills' },
-  task: { text: 'No open tasks yet.', link: 'Add a task', view: 'projects-goals' },
 };
-
-/** Under "Progress from" (add and edit): any goal can follow a task. */
-export const TASK_LINK_HINT = 'Choose "A task" to link any task from Projects & Goals. It ticks itself when the task is done.';
-
-/** A week a new goal can go to (Projects & Goals: this week or next). */
-export interface GoalWeekOption {
-  key: string;
-  /** "This week", "Next week". */
-  label: string;
-  /** That week's goals (unique names, tasks already linked). */
-  goals: WeeklyGoalItem[];
-}
 
 /**
  * Add or edit one weekly goal. Mounted fresh for every open (the parent keys it), so the form
@@ -85,8 +67,6 @@ export function GoalFormDialog({
   state,
   weekGoals,
   weekText,
-  weekKey,
-  weekOptions,
   onClose,
   onSave,
   onNavigate,
@@ -100,13 +80,9 @@ export function GoalFormDialog({
   weekGoals: WeeklyGoalItem[];
   /** "this week", "next week": where a new goal goes. */
   weekText: string;
-  /** The week the goal is in (default: this week): which tasks can be linked. */
-  weekKey?: string;
-  /** A new goal's week to choose from (shown as a Week field); overrides weekGoals, weekText and weekKey. */
-  weekOptions?: GoalWeekOption[];
   onClose: () => void;
-  /** Throws with a user-facing message when the store refuses the change. `week` = the week chosen. */
-  onSave: (payload: GoalPayload, week: string) => void;
+  /** Throws with a user-facing message when the store refuses the change. */
+  onSave: (payload: GoalPayload) => void;
   /** Opens another page (the empty item list links to Habits, Reading or Skills). */
   onNavigate: (view: View) => void;
 }) {
@@ -134,18 +110,13 @@ export function GoalFormDialog({
   });
   const [targetValue, setTargetValue] = useState<number>(source?.targetValue || 1);
   const [unit, setUnit] = useState(source?.unit || 'times');
-  const currentWeekKey = weekKeyOf(trustedNow());
-  const [week, setWeek] = useState(weekOptions?.[0]?.key ?? weekKey ?? currentWeekKey);
-  const weekOption = weekOptions?.find((o) => o.key === week);
-  const activeGoals = weekOption ? weekOption.goals : weekGoals;
-  const activeWeekText = weekOption ? weekOption.label.toLowerCase() : weekText;
   const issues = useFormController();
   const form = useUnsavedChanges(
     open,
-    [title, targetDescription, priority, linkedModule, linkedItemId, linkedMetricKey, targetValue, unit, week] as const,
+    [title, targetDescription, priority, linkedModule, linkedItemId, linkedMetricKey, targetValue, unit] as const,
     {
       key: `weekly-goal:${editing?.id ?? 'new'}`,
-      restore: ([t, td, p, lm, li, lk, tv, u, wk]) => {
+      restore: ([t, td, p, lm, li, lk, tv, u]) => {
         setTitle(t);
         setTargetDescription(td);
         setPriority(p);
@@ -154,7 +125,6 @@ export function GoalFormDialog({
         setLinkedMetricKey(lk);
         setTargetValue(tv);
         setUnit(u);
-        setWeek(wk);
       },
     }
   );
@@ -188,68 +158,7 @@ export function GoalFormDialog({
   const skill = module === 'skill' ? state.skills.find((s) => s.id === itemId) : undefined;
   const drillId = parseDrillMetricKey(linkedMetricKey);
   const drill = drillId !== null ? findDrill(skill, drillId) : undefined;
-  // Tasks a goal of this week can follow: open ones, and (this week only) ones finished in it.
-  // Due this week first (soonest first), then newest first. One goal per task in a week.
-  const weekDates = useMemo(() => getWeekDates(week).dateStrings, [week]);
-  // One task = one live goal across this week and next week (Zakria 2026-12-03): their goals as
-  // saved now, other than the form's own week (its goals are activeGoals).
-  const liveWeeks = useMemo(
-    () =>
-      [
-        { key: currentWeekKey, label: 'this week' },
-        { key: offsetWeekKey(currentWeekKey, 1), label: 'next week' },
-      ]
-        .filter((w) => w.key !== week)
-        .map((w) => ({ ...w, goals: (state.weeklyGoals || []).find((d) => d.weekKey === w.key)?.goals ?? [] })),
-    [state.weeklyGoals, currentWeekKey, week]
-  );
-  const taskOptions = useMemo(() => {
-    if (module !== 'task') return [];
-    const ownTask = editing?.linkedModule === 'task' ? editing.linkedItemId : undefined;
-    const taken = new Set(
-      [...activeGoals, ...liveWeeks.flatMap((w) => w.goals)]
-        .filter((g) => g.linkedModule === 'task' && g.linkedItemId && !g.archived && g.id !== editing?.id)
-        .map((g) => g.linkedItemId)
-    );
-    const dueThisWeek = (t: { dueDate?: string }) => Boolean(t.dueDate && weekDates.includes(t.dueDate));
-    return (state.tasks || [])
-      // Open, or (this week only) done in it: the same rule the save checks (taskWeekIssue).
-      .filter((t) => t.id === ownTask || taskWeekIssue(t, { key: week, goals: [] }, currentWeekKey) === null)
-      .sort((a, b) => {
-        const aDue = dueThisWeek(a);
-        const bDue = dueThisWeek(b);
-        if (aDue !== bDue) return aDue ? -1 : 1;
-        if (aDue && bDue && a.dueDate !== b.dueDate) return a.dueDate! < b.dueDate! ? -1 : 1;
-        return a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0;
-      })
-      .map((t) => {
-        const project = t.projectId ? (state.projects || []).find((p) => p.id === t.projectId) : undefined;
-        const due = dueThisWeek(t) ? parseDate(t.dueDate)?.toLocaleDateString('en-US', { weekday: 'short' }) : undefined;
-        const already = taken.has(t.id);
-        return {
-          value: t.id,
-          label: `${t.title}${project ? ` · ${project.title}` : ''}${due ? ` · due ${due}` : ''}${t.completed ? ' (done)' : ''}${already ? ' (already a goal)' : ''}`,
-          disabled: already,
-        };
-      });
-  }, [module, editing, activeGoals, liveWeeks, weekDates, week, currentWeekKey, state.tasks, state.projects]);
-  const task = module === 'task' ? linkedTask(state, itemId) : undefined;
-  // One goal per task in a week; a task finished for this week can't be chosen (its own goal may keep it).
-  const taskIssue = task ? taskWeekIssue(task, { key: week, goals: activeGoals }, currentWeekKey, editing?.id) : null;
-  const taskTaken = taskIssue === 'taken';
-  // The task already follows a goal in the other of this week / next week.
-  const taskLiveElsewhere = task && !taskTaken ? liveTaskGoalWeek(task.id, liveWeeks, editing?.id) : undefined;
-  const taskFinished = taskIssue === 'finished' && !(editing?.linkedModule === 'task' && editing.linkedItemId === task?.id);
-  const itemCount =
-    module === 'habit'
-      ? state.habits.length
-      : module === 'reading'
-        ? state.libraryBooks.length
-        : module === 'skill'
-          ? state.skills.length
-          : module === 'task'
-            ? taskOptions.length
-            : 1;
+  const itemCount = module === 'habit' ? state.habits.length : module === 'reading' ? state.libraryBooks.length : module === 'skill' ? state.skills.length : 1;
   const emptyList = module && itemCount === 0 ? EMPTY_LIST[module] : undefined;
 
   // A goal on one book has just one Count: the unit it was set in (a new goal: the book's unit now).
@@ -303,10 +212,6 @@ export function GoalFormDialog({
     } else if (module === 'skill' && drillId !== null && !liveDrills(state.skills.find((s) => s.id === id)).some((d) => d.id === drillId)) {
       // A drill belongs to one skill: another skill (or Any skill) chooses its Count again.
       setLinkedMetricKey('');
-    } else if (module === 'task') {
-      // An empty Goal takes the task's name (still editable).
-      const picked = linkedTask(state, id);
-      if (picked && !title.trim()) setTitle(picked.title);
     } else if (module === 'exercise' && id) {
       // Count starts at how this workout is usually logged.
       const usual = workoutMeasures(id)[0];
@@ -352,15 +257,6 @@ export function GoalFormDialog({
     }
   };
 
-  /** What a task goal does, under the Task field. */
-  const taskHint = (() => {
-    if (!task) return undefined;
-    const subtasks = task.subtasks || [];
-    if (subtasks.length === 0) return 'Ticks itself when you tick this task.';
-    const done = subtasks.filter((st) => st.completed).length;
-    return `Ticks itself when you finish this task. Progress follows its subtasks (${done} of ${subtasks.length} done).`;
-  })();
-
   /** "You log Push-ups in reps (8×), sets (2×).", once a workout with history is picked. */
   const workoutHint = (() => {
     if (module !== 'exercise' || !itemId) return undefined;
@@ -382,9 +278,9 @@ export function GoalFormDialog({
         // '' = any item: progress counts all of them.
         linkedItemId: module ? itemId : undefined,
         linkedMetricKey: module ? linkedMetricKey : undefined,
-        targetValue: weeklyHabit || module === 'task' ? 1 : targetValue > 0 ? targetValue : 1,
+        targetValue: weeklyHabit ? 1 : targetValue > 0 ? targetValue : 1,
         unit: module ? undefined : unit.trim() || 'times',
-      }, week);
+      });
       onClose();
     } catch (err) {
       issues.showError(toUserMessage(err, editing ? "Couldn't save the goal. Try again." : "Couldn't add the goal. Try again."));
@@ -407,7 +303,7 @@ export function GoalFormDialog({
       onClose={onClose}
       dirty={form.dirty}
       title={editing ? 'Edit goal' : 'Add a goal'}
-      description={editing || weekOptions ? undefined : `For ${activeWeekText}.`}
+      description={editing ? undefined : `For ${weekText}.`}
       footer={
         <>
           <button type="button" onClick={() => form.confirmDiscard(onClose)} className="btn-secondary">
@@ -425,28 +321,15 @@ export function GoalFormDialog({
         controller={issues}
         validate={() => {
           if (emptyList) return { message: `${emptyList.text} Add one first, or pick another option.`, field: 'goal-linked-module' };
-          const forWeek = activeWeekText.endsWith('week') ? activeWeekText : `for ${activeWeekText}`;
-          if (taskTaken) return { message: `This task is already a goal ${forWeek}.`, field: 'goal-task-item' };
-          if (taskLiveElsewhere) return { message: `This task is already a goal ${taskLiveElsewhere.label}.`, field: 'goal-task-item' };
-          // A task finished before the chosen week (e.g. finished now, goal for next week) would never tick.
-          if (taskFinished) return { message: 'This task is already finished. Choose an open task.', field: 'goal-task-item' };
-          return nameTaken(title, activeGoals, { editing })
+          return nameTaken(title, weekGoals, { editing })
             ? {
-                message: `You already have a goal with this name ${forWeek}.`,
+                message: `You already have a goal with this name ${weekText.endsWith('week') ? weekText : `for ${weekText}`}.`,
                 field: 'goal-title',
               }
             : null;
         }}
         className="space-y-4"
       >
-        {weekOptions && !editing && (
-          <Select id="goal-week" label="Week" value={week} onChange={(e) => setWeek(e.target.value)}>
-            {weekOptions.map((o) => (
-              <option key={o.key} value={o.key}>{o.label}</option>
-            ))}
-          </Select>
-        )}
-
         <Input
           id="goal-title"
           label="Goal"
@@ -480,14 +363,12 @@ export function GoalFormDialog({
             label="Progress from"
             value={linkedModule}
             onChange={(e) => chooseModule(e.target.value as WeeklyGoalLinkedModule)}
-            hint={module === 'task' ? undefined : TASK_LINK_HINT}
           >
             <option value="none">I update it myself</option>
             <option value="habit">A habit</option>
             <option value="exercise">Exercise</option>
             <option value="reading">A book</option>
             <option value="skill">A skill</option>
-            <option value="task">A task</option>
           </Select>
         </FieldRow>
 
@@ -535,10 +416,7 @@ export function GoalFormDialog({
         {module === 'skill' && !emptyList &&
           itemSelect('goal-skill-item', 'Skill', 'Choose a skill…', 'Any skill', state.skills.map((s) => ({ value: s.id, label: s.name })))}
 
-        {module === 'task' && !emptyList &&
-          itemSelect('goal-task-item', 'Task', 'Choose a task…', null, taskOptions, taskHint)}
-
-        {!emptyList && module !== 'task' && (
+        {!emptyList && (
           <FieldRow>
             <NumberField
               id="goal-target-amount"

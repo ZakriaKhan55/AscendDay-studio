@@ -4,11 +4,10 @@ import { WEEKLY_GOALS_POINTS, WEEKLY_REFLECTION_POINTS } from '@/lib/points/poin
 /**
  * Weekly Goals. Rules from lib/pointsConfig.ts WEEKLY_GOALS_POINTS / WEEKLY_REFLECTION_POINTS
  * (first goals reached by completion time), lib/weeklyAwards.ts reflectionWindow (Friday 06:00 to
- * the end of Monday, local), lib/linkedGoalMetrics.ts (habit, exercise, book, skill, one skill
- * count and a task (taskWeekState: done inside the week), the metrics and "any" items GoalFormDialog offers), GoalFormDialog ("Progress from"; a manual goal's
+ * the end of Monday, local), lib/linkedGoalMetrics.ts (habit, exercise, book, skill and one skill
+ * count, the metrics and "any" items GoalFormDialog offers), GoalFormDialog ("Progress from"; a manual goal's
  * Target + Unit, default "times"; a weekly habit's target fixed at 1), GoalRow ("Ticks itself from linked activity";
- * manual goals tick or Update), CarryOverCard (recent weeks: carry over or dismiss; never task goals),
- * lib/items/weeklyGoalCarryOver.ts (an unfinished task goal moves into the new week by itself). Weeks run Monday to Sunday (lib/dates.ts).
+ * manual goals tick or Update), CarryOverCard (recent weeks: carry over or dismiss). Weeks run Monday to Sunday (lib/dates.ts).
  */
 const G = WEEKLY_GOALS_POINTS;
 
@@ -23,7 +22,7 @@ export const weeklyGoalsGuide: HowItWorksGuide = {
     },
     {
       title: 'Linked goals',
-      text: 'A habit: days ticked. Exercise: workouts, minutes, reps, sets or km, for one workout or any. A book: pages or chapters, for one book or any. A skill: minutes or sessions, for one skill or any, or one of its counts, like 15 LeetCode problems. A task: its subtasks done, and it ticks when you finish the task.',
+      text: 'A habit: days ticked. Exercise: workouts, minutes, reps, sets or km, for one workout or any. A book: pages or chapters, for one book or any. A skill: minutes or sessions, for one skill or any, or one of its counts, like 15 LeetCode problems.',
     },
     {
       title: 'Your own goals',
@@ -34,9 +33,7 @@ export const weeklyGoalsGuide: HowItWorksGuide = {
   notes: [
     'A linked goal counts the whole week’s logs, including ones from before you added it.',
     'A weekly habit counts once a week, so its target is 1.',
-    'Any goal, new or old, can follow a task: pick “A task” in Progress from. A task can have one goal at a time, this week or next. A task goal ticks only if you finish the task inside the goal’s week. Reopen the task and the goal unticks. Delete the task and the goal stays, updated by hand.',
-    'Task not finished by the end of the week? Its goal moves into the new week by itself. The old week keeps its unticked goal.',
-    'Other unfinished goals from recent weeks show up at the top. Carry one into this week or dismiss it.',
+    'Unfinished goals from recent weeks show up at the top. Carry one into this week or dismiss it.',
     'Tap Reorder to put a week’s goals in your own order. Past weeks keep theirs.',
   ],
   points: [

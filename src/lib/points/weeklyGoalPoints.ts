@@ -8,7 +8,7 @@ import { getWeeklyGoalEntryId, getWeeklyGoalSeasonSplitEntryId, getSeasonBoundar
 import { weeklyScoringGoals, heldCountedGoals, mergeHeldGoals, legacyHeldWeeklyPoints, weeklyGoalAwardTimestamp, countedGoalRefs, reflectionWindow, isReflectionWindowOpen } from './weeklyAwards';
 import { calculateWeeklyGoalsPoints, calculateWeeklyGoalsPointsBefore, POINTS_V2_START_DATE_KEY, WEEKLY_REFLECTION_POINTS } from './pointsConfig';
 import { leagueNow, getSeasonStart } from '../time/leagueTime';
-import { computeLinkedGoalProgress, linkedGoalCrossing, linkedEntryPresent, linkedTask } from '../items/linkedGoalMetrics';
+import { computeLinkedGoalProgress, linkedGoalCrossing, linkedEntryPresent } from '../items/linkedGoalMetrics';
 import { trustedNow } from '../time/clock';
 
 /**
@@ -56,45 +56,6 @@ export function removeWeeklyGoalsWhere(
     return withDeletedGoalIds({ ...w, goals: w.goals.filter((g) => !isLinked(g)) }, removed);
   });
   return { weeklyGoals: removedGoalIds.length > 0 ? updated : weeklyGoals, removedGoalIds };
-}
-
-/**
- * A task was deleted (Zakria 2026-12-03, D2): its goals in the current and future weeks become
- * goals the user updates themselves, keeping their tick and the progress they show now (in the
- * task's unit), so no week's points change. Past weeks keep their link (read-only; their row shows
- * the deleted link). Run on the state before the task leaves it, so its progress can be read.
- */
-export function unlinkTaskWeeklyGoals(state: AppState, taskId: string, now: Date = trustedNow()): WeeklyGoal[] {
-  const currentKey = weekKey(now);
-  const nowIso = now.toISOString();
-  let changedAny = false;
-  const docs = (state.weeklyGoals || []).map((doc) => {
-    if (!doc || doc.weekKey < currentKey) return doc;
-    let changed = false;
-    const goals = (doc.goals || []).map((goal) => {
-      if (!goal || goal.linkedModule !== 'task' || goal.linkedItemId !== taskId) return goal;
-      changed = true;
-      const prog = computeLinkedGoalProgress(goal, state, getWeekDates(doc.weekKey).dateStrings);
-      const ticked = Boolean(goal.completed || goal.done);
-      const target = prog.needsMetricSelection ? 1 : prog.target;
-      return {
-        ...goal,
-        linkedModule: 'none' as const,
-        linkedItemId: undefined,
-        linkedMetricKey: undefined,
-        completedByLogId: undefined,
-        targetValue: target,
-        unit: prog.unit || 'task',
-        // The row keeps what it showed: a ticked goal stays complete, an open one its progress.
-        manualProgress: ticked ? Math.max(prog.current, target) : Math.min(prog.current, target - 1 > 0 ? target - 1 : 0),
-        updatedAt: nowIso,
-      };
-    });
-    if (!changed) return doc;
-    changedAny = true;
-    return withDeletedGoalIds({ ...doc, goals });
-  });
-  return changedAny ? docs : state.weeklyGoals;
 }
 
 export function extractWeekKeyFromWeeklyGoalEntry(entry: PointsEntry | null | undefined): string | null {
@@ -429,19 +390,9 @@ export function freezeClosedWeeklyGoals(state: AppState, now: Date = trustedNow(
     const goals = (doc.goals || []).map((goal) => {
       if (!goal || goal.archived || goal.completed || goal.done || !goal.linkedModule || goal.linkedModule === 'none') return goal;
       dateStrings ??= getWeekDates(doc.weekKey).dateStrings;
-      const hasClosed = typeof goal.closedCurrent === 'number' && Number.isFinite(goal.closedCurrent);
-      // A task goal's progress is the task's state now, not that week's logs: its first value is
-      // kept and never raised, so finishing the task in a later week can't fill an earlier week's row.
-      if (goal.linkedModule === 'task' && hasClosed) return goal;
       const prog = computeLinkedGoalProgress(goal, state, dateStrings);
       if (prog.needsMetricSelection || !Number.isFinite(prog.current)) return goal;
-      if (goal.linkedModule === 'task') {
-        // A deleted task (another device) has no progress to keep: the row shows the deleted link.
-        if (!linkedTask(state, goal.linkedItemId)) return goal;
-        changed = true;
-        return { ...goal, closedCurrent: prog.current, updatedAt: nowIso };
-      }
-      const held = hasClosed ? goal.closedCurrent! : 0;
+      const held = typeof goal.closedCurrent === 'number' && Number.isFinite(goal.closedCurrent) ? goal.closedCurrent : 0;
       if (prog.current <= held) return goal;
       changed = true;
       return { ...goal, closedCurrent: prog.current, updatedAt: nowIso };
@@ -505,18 +456,8 @@ export function reconcileLinkedWeeklyGoals(baseState: AppState, now: Date = trus
         updatedAt: nowIso,
       };
     } else if (!isDone && flagged) {
-      if (goal.linkedModule === 'task') {
-        // A task reopened after the tick unticks its goal (Zakria 2026-12-03, D3), but only from a
-        // copy of the task at least as new as the tick: a device that has not pulled the finish
-        // (or that lost the task to a delete elsewhere) never takes the tick off.
-        const task = linkedTask(state, goal.linkedItemId);
-        if (!task) return goal;
-        const copyAt = Date.parse(task.updatedAt || task.createdAt);
-        const tickAt = Date.parse(goal.completedAt || '');
-        if (!Number.isFinite(copyAt) || (Number.isFinite(tickAt) && copyAt < tickAt)) return goal;
-      }
       const by = goal.completedByLogId;
-      if (goal.linkedModule !== 'task' && by && !linkedEntryPresent(goal, state, by) && !tombstones.has(by)) return goal;
+      if (by && !linkedEntryPresent(goal, state, by) && !tombstones.has(by)) return goal;
       hasChanges = true;
       return {
         ...goal,

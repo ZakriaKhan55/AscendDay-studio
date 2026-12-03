@@ -48,12 +48,12 @@ export function releaseNoteGroups(note: ReleaseNote): { key: ReleaseNoteGroupKey
 }
 
 export const RELEASE_NOTE: ReleaseNote | null = {
-  id: 9,
-  releasedAt: '2026-12-03T11:54:00+05:00',
-  title: "What's new in 1.10.0",
+  id: 8,
+  releasedAt: '2026-11-25T17:59:00+05:00',
+  title: "What's new in 1.9.0",
   new: [
-    'Weekly goals can follow a task: pick "A task" and it ticks itself when you finish the task.',
-    "On any open task, tap the target button to add it to this week's or next week's goals.",
-    "A task goal's progress follows its subtasks, like 2 of 5 done.",
+    'Install AscendDay as an app: open it in one tap from your home screen. Find it in Settings → App info.',
+    'On iPhone and iPad, the installed app can also send you reminders and partner nudges.',
   ],
+  improved: ["Today's quote on the Dashboard now stands out, so it's easier to spot."],
 };

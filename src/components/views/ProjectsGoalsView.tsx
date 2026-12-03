@@ -11,7 +11,7 @@ import { useToast } from '@/components/ui/Toast';
 import { useAsyncActionKey } from '@/lib/actions/useAsyncAction';
 import { toUserMessage } from '@/lib/app/userMessage';
 import { AppStore } from '@/lib/store/store';
-import { addDays, offsetWeekKey, parseDate, weekKey } from '@/lib/time/dates';
+import { addDays } from '@/lib/time/dates';
 import { useLocalDayKey } from '@/lib/time/useLocalDayKey';
 import { percentOf } from '@/lib/items/linkedGoalMetrics';
 import type { Goal, GoalStatus, Project, ProjectStatus, Task, TaskPriority, TaskSubtask } from '@/types';
@@ -46,9 +46,6 @@ import {
 import { confirmLeave } from '@/lib/ui/unsavedChanges';
 import { LazyReorderList, ReorderButton } from '@/components/ui/Reorder';
 import { Chip } from '@/components/projects/ItemCard';
-import { GoalFormDialog as WeeklyGoalFormDialog, type GoalPayload as WeeklyGoalPayload } from '@/components/weekly/GoalFormDialog';
-import type { View } from '@/lib/app/views';
-import { saveTaskWithWeeklyGoal, type TaskGoalChoice, type TaskGoalWeek } from '@/lib/items/taskWeeklyGoal';
 
 type SubViewTab = 'goals' | 'projects' | 'tasks';
 type TabOrder = 'taskFirst' | 'projectFirst' | 'goalFirst';
@@ -157,12 +154,9 @@ function ScopeBar({ icon: Icon, text, name, onClear }: { icon: typeof Target; te
 export function ProjectsGoalsView({
   store,
   onStartFocusSession,
-  onNavigate,
 }: {
   store: AppStore;
   onStartFocusSession?: (taskTitle: string) => void;
-  /** Opens another page (Weekly goals from a task's weekly goal chip). */
-  onNavigate?: (view: View) => void;
 }) {
   const { showSuccessToast, showErrorToast } = useToast();
   const { isKeyLoading, executeWithKey } = useAsyncActionKey();
@@ -232,20 +226,7 @@ export function ProjectsGoalsView({
   const [deleteProjectTarget, setDeleteProjectTarget] = useState<Project | null>(null);
   const [deleteTaskTarget, setDeleteTaskTarget] = useState<Task | null>(null);
   const [deleteSubtaskTarget, setDeleteSubtaskTarget] = useState<{ taskId: string; subtask: TaskSubtask } | null>(null);
-  // "Add to weekly goals" on a task: the weekly goal form, prefilled and linked to it.
-  const [weeklyGoalTask, setWeeklyGoalTask] = useState<{ key: number; task: Task } | null>(null);
   const formKey = useRef(0);
-
-  // Weekly goals that follow a task, this week and next (Add to weekly goals, the task's chip).
-  const currentWeekKey = weekKey(parseDate(today) ?? undefined);
-  const nextWeekKey = offsetWeekKey(currentWeekKey, 1);
-  const weekGoalsOf = (key: string) => ((store.state.weeklyGoals || []).find((w) => w.weekKey === key)?.goals ?? []).filter((g) => !g.archived);
-  const thisWeekGoals = weekGoalsOf(currentWeekKey);
-  const nextWeekGoals = weekGoalsOf(nextWeekKey);
-  const linksTask = (goals: typeof thisWeekGoals, taskId: string) => goals.some((g) => g.linkedModule === 'task' && g.linkedItemId === taskId);
-  // Goals of this week and later that follow a task (they stay, updated by hand, when it is deleted).
-  const laterGoalsLinking = (taskId: string) =>
-    (store.state.weeklyGoals || []).some((w) => w.weekKey >= currentWeekKey && w.goals.some((g) => g.linkedModule === 'task' && g.linkedItemId === taskId));
 
   const goalName = (id?: string) => (id ? goals.find((g) => g.id === id)?.title ?? null : null);
   const projectById = (id?: string) => (id ? projects.find((p) => p.id === id) : undefined);
@@ -469,29 +450,15 @@ export function ProjectsGoalsView({
     }
   };
 
-  // This week and next with their goals: the task form can add the task as a goal there or link one.
-  const taskGoalWeeks: TaskGoalWeek[] = [
-    { key: currentWeekKey, label: 'This week', goals: thisWeekGoals },
-    { key: nextWeekKey, label: 'Next week', goals: nextWeekGoals },
-  ];
-
-  const saveTask = (payload: TaskPayload, goals: TaskGoalChoice[]) => {
+  const saveTask = (payload: TaskPayload) => {
     const editing = taskForm?.editing ?? null;
-    saveTaskWithWeeklyGoal(store, editing, payload, goals);
-    const weekText = (week: string) => (week === currentWeekKey ? 'this week' : 'next week');
-    // A move inside one week says only where the task is now.
-    const addedWeeks = new Set(goals.flatMap((g) => (g.kind === 'new' || g.kind === 'link' ? [g.week] : [])));
-    const goalText = goals
-      .map((g) =>
-        g.kind === 'new' || g.kind === 'link'
-          ? ` It's in ${weekText(g.week)}'s goals.`
-          : g.kind === 'unlink' && !addedWeeks.has(g.week)
-            ? ` It's no longer ${weekText(g.week)}'s goal.`
-            : ''
-      )
-      .join('');
-    if (editing) showSuccessToast('Task saved', `"${payload.title}" is updated.${goalText}`);
-    else showSuccessToast('Task added', `"${payload.title}" is on your list.${goalText}`);
+    if (editing) {
+      store.updateTask(editing.id, payload);
+      showSuccessToast('Task saved', `"${payload.title}" is updated.`);
+    } else {
+      store.createTask({ ...payload, completed: false });
+      showSuccessToast('Task added', `"${payload.title}" is on your list.`);
+    }
   };
 
   const handleQuickAddTask = async (e: React.FormEvent) => {
@@ -740,12 +707,6 @@ export function ProjectsGoalsView({
         onDeleteSubtask={(subtask) => setDeleteSubtaskTarget({ taskId: task.id, subtask })}
         onOpenProject={() => task.projectId && openProjectTasks(task.projectId)}
         onFocus={onStartFocusSession ? () => onStartFocusSession(task.title) : undefined}
-        weeklyGoalLabel={linksTask(thisWeekGoals, task.id) ? "This week's goal" : linksTask(nextWeekGoals, task.id) ? "Next week's goal" : undefined}
-        onOpenWeeklyGoals={onNavigate ? () => onNavigate('weekly-goals') : undefined}
-        onAddToWeeklyGoals={
-          // One task = one live goal across this week and next week.
-          linksTask(thisWeekGoals, task.id) || linksTask(nextWeekGoals, task.id) ? undefined : () => setWeeklyGoalTask({ key: nextKey(), task })
-        }
         onEdit={() => setTaskForm({ key: nextKey(), editing: task })}
         onDelete={() => setDeleteTaskTarget(task)}
       />
@@ -1183,40 +1144,8 @@ export function ProjectsGoalsView({
           projects={projects}
           tasks={tasks}
           defaultProjectId={taskForm.projectId}
-          goalWeeks={taskGoalWeeks}
           onClose={() => setTaskForm(null)}
           onSave={saveTask}
-        />
-      )}
-
-      {weeklyGoalTask && (
-        <WeeklyGoalFormDialog
-          key={weeklyGoalTask.key}
-          open
-          editing={null}
-          initial={{
-            title: weeklyGoalTask.task.title,
-            priority: weeklyGoalTask.task.priority,
-            linkedModule: 'task',
-            linkedItemId: weeklyGoalTask.task.id,
-            linkedMetricKey: 'task_progress',
-            targetValue: 1,
-          }}
-          state={store.state}
-          weekGoals={thisWeekGoals}
-          weekText="this week"
-          weekOptions={[
-            { key: currentWeekKey, label: 'This week', goals: thisWeekGoals },
-            { key: nextWeekKey, label: 'Next week', goals: nextWeekGoals },
-          ]}
-          onClose={() => setWeeklyGoalTask(null)}
-          onSave={(payload: WeeklyGoalPayload, week: string) => {
-            store.addWeeklyGoalItem(week, payload);
-            // A task already finished this week ticks its new goal at once.
-            store.syncLinkedWeeklyGoals();
-            showSuccessToast('Weekly goal added', `"${payload.title}" is in ${week === currentWeekKey ? "this week's" : "next week's"} goals.`);
-          }}
-          onNavigate={(view) => onNavigate?.(view)}
         />
       )}
 
@@ -1245,7 +1174,7 @@ export function ProjectsGoalsView({
           deleteTaskTarget
             ? `"${deleteTaskTarget.title}" will be deleted${
                 (deleteTaskTarget.subtasks || []).length > 0 ? `, with its ${plural(deleteTaskTarget.subtasks.length, 'subtask', 'subtasks')}` : ''
-              }.${laterGoalsLinking(deleteTaskTarget.id) ? ' Its weekly goal stays, as a goal you update yourself.' : ''}`
+              }.`
             : undefined
         }
         confirmText="Delete task"

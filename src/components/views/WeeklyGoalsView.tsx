@@ -31,9 +31,9 @@ import { deletedLinkNoun, heldWeekGoals, isGoalAchieved, isLinkedGoal, pointsLos
 import type { View } from '@/lib/app/views';
 import { WEEK_PARAM } from '@/lib/time/weekParam';
 import { useWeekRequest } from '@/components/weekly/useWeekRequest';
-import { CARRY_OVER_LOOKBACK_WEEKS } from '@/lib/items/weeklyGoalCarryOver';
 
 const TREND_WEEKS = 8;
+const CARRY_OVER_LOOKBACK_WEEKS = 4;
 const WEEK_POINTS_MAX = WEEKLY_GOALS_POINTS.maxWeeklyPoints + WEEKLY_REFLECTION_POINTS.awarded;
 
 export function WeeklyGoalsView({
@@ -165,9 +165,6 @@ export function WeeklyGoalsView({
         const title = g.title.trim().toLowerCase();
         // Settled: achieved in its week (the flag the points use) or its live progress reached the target.
         const settled = g.completed || g.done || getGoalProgress(g, doc.weekKey).percent >= 100;
-        // Task goals are never offered here (Zakria 2026-12-03, rule 4): an unfinished one carries
-        // itself into the new week (weeklyGoalCarryOver.ts); a finished or deleted task has nothing to carry.
-        if (g.linkedModule === 'task') return;
         const addressed = carriedIds.has(g.id) || currentTitles.has(title) || supersededKeys.has(`${doc.weekKey}:${title}`);
         if (!settled && !g.archived && !g.carryOverDismissed && !addressed) {
           const deletedLink = isLinkedGoal(g) && !linkedItemExists(g, store.state) ? deletedLinkNoun(g, store.state) : undefined;
@@ -200,8 +197,6 @@ export function WeeklyGoalsView({
       store.addWeeklyGoalItem(selectedWeekKey, payload);
       showSuccessToast('Goal added', `"${payload.title}" is on your list.`);
     }
-    // A task finished earlier this week ticks its new goal at once.
-    if (payload.linkedModule === 'task') store.syncLinkedWeeklyGoals();
   };
 
   const [deletingGoal, setDeletingGoal] = useState<WeeklyGoalItem | null>(null);
@@ -477,7 +472,6 @@ export function WeeklyGoalsView({
         state={store.state}
         weekGoals={weekGoals}
         weekText={selectedText}
-        weekKey={selectedWeekKey}
         onClose={() => setFormOpen(false)}
         onSave={saveGoal}
         onNavigate={onNavigate}

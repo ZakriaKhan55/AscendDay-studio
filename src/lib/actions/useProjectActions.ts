@@ -7,8 +7,6 @@ import { uid } from '../time/dates';
 import { autoStatusChanges } from '../items/projectProgress';
 import { applyListOrder, nextSequenceOrder, sameOrder, topStandaloneOrder } from '../items/listOrder';
 import { renameSubtaskIn } from '../items/itemEdits';
-import { withCompletionTime } from '../items/taskCompletion';
-import { reconcileLinkedWeeklyGoals, unlinkTaskWeeklyGoals } from '../points/weeklyGoalPoints';
 import { trustedNow } from '../time/clock';
 import type { StoreSetState } from '../store/storeSetState';
 
@@ -263,8 +261,7 @@ export function useProjectActions(setState: StoreSetState, get: () => AppState, 
         ? subtasks.every((st) => st.completed)
         : Boolean(data.completed);
 
-      const createdAt = trustedNow().toISOString();
-      const newTask: Task = withCompletionTime(undefined, {
+      const newTask: Task = {
         id: uid(),
         title: data.title.trim(),
         description: data.description?.trim() || undefined,
@@ -274,8 +271,8 @@ export function useProjectActions(setState: StoreSetState, get: () => AppState, 
         priority: data.priority || 'medium',
         completed: isCompleted,
         subtasks,
-        createdAt,
-      }, createdAt);
+        createdAt: trustedNow().toISOString(),
+      };
       setState(
         (prev) => {
           return {
@@ -295,9 +292,7 @@ export function useProjectActions(setState: StoreSetState, get: () => AppState, 
   const updateTask = useCallback(
     (id: string, updates: Partial<Omit<Task, 'id' | 'createdAt'>>) => {
       setState((prev) => {
-        const stamp = trustedNow().toISOString();
-        // Weekly goals linked to the task follow it in the same save (tick, untick, progress).
-        return reconcileLinkedWeeklyGoals({
+        return {
           ...prev,
           tasks: prev.tasks.map((t) => {
             if (t.id !== id) return t;
@@ -307,9 +302,9 @@ export function useProjectActions(setState: StoreSetState, get: () => AppState, 
               : updates.completed !== undefined
               ? updates.completed
               : t.completed;
-            return withCompletionTime(t, { ...t, ...updates, completed: updatedCompleted, updatedAt: stamp }, stamp);
+            return { ...t, ...updates, completed: updatedCompleted, updatedAt: trustedNow().toISOString() };
           }),
-        });
+        };
       });
     },
     // False positive: setState/enqueuePersist/get are stable (useCallback with empty deps array)
@@ -321,14 +316,13 @@ export function useProjectActions(setState: StoreSetState, get: () => AppState, 
     setState((prev) => {
       const target = prev.tasks.find((t) => t.id === id);
       if (!target || (target.subtasks || []).length > 0) return prev;
-      const stamp = trustedNow().toISOString();
-      return reconcileLinkedWeeklyGoals({
+      return {
         ...prev,
         tasks: prev.tasks.map((t) => {
           if (t.id !== id) return t;
-          return withCompletionTime(t, { ...t, completed: !t.completed, updatedAt: stamp }, stamp);
+          return { ...t, completed: !t.completed, updatedAt: trustedNow().toISOString() };
         }),
-      });
+      };
     });
     // False positive: setState/enqueuePersist/get are stable (useCallback with empty deps array)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -343,8 +337,6 @@ export function useProjectActions(setState: StoreSetState, get: () => AppState, 
           const updatedDeletedEntityIds = [...(prev.deletedEntityIds || []), id, ...subtaskIds].slice(-500);
           return {
             ...prev,
-            // Its weekly goals (this week and later) become goals updated by hand, tick kept.
-            weeklyGoals: unlinkTaskWeeklyGoals(prev, id),
             tasks: prev.tasks.filter((t) => t.id !== id),
             deletedEntityIds: updatedDeletedEntityIds,
           };
@@ -358,8 +350,7 @@ export function useProjectActions(setState: StoreSetState, get: () => AppState, 
 
   const toggleSubtask = useCallback((taskId: string, subtaskId: string) => {
     setState((prev) => {
-      const stamp = trustedNow().toISOString();
-      return reconcileLinkedWeeklyGoals({
+      return {
         ...prev,
         tasks: prev.tasks.map((t) => {
           if (t.id !== taskId) return t;
@@ -367,9 +358,9 @@ export function useProjectActions(setState: StoreSetState, get: () => AppState, 
             st.id === subtaskId ? { ...st, completed: !st.completed } : st
           );
           const allCompleted = updatedSubtasks.length > 0 && updatedSubtasks.every((st) => st.completed);
-          return withCompletionTime(t, { ...t, subtasks: updatedSubtasks, completed: allCompleted, updatedAt: stamp }, stamp);
+          return { ...t, subtasks: updatedSubtasks, completed: allCompleted, updatedAt: trustedNow().toISOString() };
         }),
-      });
+      };
     });
     // False positive: setState/enqueuePersist/get are stable (useCallback with empty deps array)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -383,16 +374,15 @@ export function useProjectActions(setState: StoreSetState, get: () => AppState, 
       completed: false,
     };
     setState((prev) => {
-      const stamp = trustedNow().toISOString();
-      return reconcileLinkedWeeklyGoals({
+      return {
         ...prev,
         tasks: prev.tasks.map((t) => {
           if (t.id !== taskId) return t;
           const updatedSubtasks = [...(t.subtasks || []), newSubtask];
           const allCompleted = updatedSubtasks.length > 0 && updatedSubtasks.every((st) => st.completed);
-          return withCompletionTime(t, { ...t, subtasks: updatedSubtasks, completed: allCompleted, updatedAt: stamp }, stamp);
+          return { ...t, subtasks: updatedSubtasks, completed: allCompleted, updatedAt: trustedNow().toISOString() };
         }),
-      });
+      };
     });
     // False positive: setState/enqueuePersist/get are stable (useCallback with empty deps array)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -403,22 +393,21 @@ export function useProjectActions(setState: StoreSetState, get: () => AppState, 
       setState(
         (prev) => {
           const updatedDeletedEntityIds = [...(prev.deletedEntityIds || []), subtaskId].slice(-500);
-          const stamp = trustedNow().toISOString();
-          return reconcileLinkedWeeklyGoals({
+          return {
             ...prev,
             tasks: prev.tasks.map((t) => {
               if (t.id !== taskId) return t;
               const updatedSubtasks = (t.subtasks || []).filter((st) => st.id !== subtaskId);
               const allCompleted = updatedSubtasks.length > 0 ? updatedSubtasks.every((st) => st.completed) : t.completed;
-              return withCompletionTime(t, {
+              return {
                 ...t,
                 subtasks: updatedSubtasks,
                 completed: allCompleted,
-                updatedAt: stamp,
-              }, stamp);
+                updatedAt: trustedNow().toISOString(),
+              };
             }),
             deletedEntityIds: updatedDeletedEntityIds,
-          });
+          };
         },
         { immediate: true, actionLabel: 'Subtask deletion', entityId: subtaskId }
       )

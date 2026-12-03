@@ -1,10 +1,10 @@
-import { AppState, ReadingLog, Task, UserBook, WeeklyGoalItem, WorkoutLog } from '@/types';
-import { addDays, parseDate, weekKey } from '../time/dates';
+import { AppState, ReadingLog, UserBook, WeeklyGoalItem, WorkoutLog } from '@/types';
+import { parseDate, weekKey } from '../time/dates';
 import { PAGES_PER_CHAPTER_TENTH, countedReadingAmounts, isChapterBook, logUnit, readingAmountPages, snapReadingAmount } from '../points/readingAwards';
 import { workoutMeasureOf, workoutTypeKey, type WorkoutMeasure } from '../content/workoutTypes';
 import { findDrill, logDrillCount, parseDrillMetricKey } from '../content/skillDrills';
 
-export type LinkedModule = 'habit' | 'exercise' | 'reading' | 'skill' | 'task';
+export type LinkedModule = 'habit' | 'exercise' | 'reading' | 'skill';
 
 export type MetricKey =
   | 'days_completed'
@@ -18,9 +18,7 @@ export type MetricKey =
   | 'minutes_practiced'
   | 'sessions_logged'
   /** Stored as 'drill_count:<drillId>' (one drill of the linked skill). */
-  | 'drill_count'
-  /** One task of Projects & Goals: its done subtasks (none: the task itself). */
-  | 'task_progress';
+  | 'drill_count';
 
 /** One log's part in a goal: the log (habit: the ticked day or week key), when it was made, how much it adds. */
 export interface MetricEntry {
@@ -34,8 +32,6 @@ export interface LinkedGoalMetricDefinition {
   label: string;
   /** The week's logs that count toward the goal. Progress is their sum; completion is where the sum reaches the target. */
   entries: (state: AppState, item: WeeklyGoalItem, dateStrings: string[]) => MetricEntry[];
-  /** A live target read from the linked item (a task: its subtask count), used instead of the goal's targetValue. */
-  target?: (state: AppState, item: WeeklyGoalItem) => number;
 }
 
 /** A log with no createdAt counts at the start of its day. */
@@ -106,50 +102,6 @@ const drillEntries = (drillId: string) => (state: AppState, item: WeeklyGoalItem
     .map((l) => ({ id: l.id, at: l.createdAt || dayInstant(l.date), value: logDrillCount(l, drillId) }))
     .filter((e) => e.value > 0);
 
-/** The task a goal is linked to, when it is on this device. */
-export const linkedTask = (state: Pick<AppState, 'tasks'>, taskId: string | undefined): Task | undefined =>
-  taskId ? (state.tasks || []).find((t) => t.id === taskId) : undefined;
-
-/** A task's goal target: its subtasks, or 1 (the task itself) when it has none. */
-export const taskTarget = (task: Pick<Task, 'subtasks'> | undefined): number => (task?.subtasks || []).length || 1;
-
-/** What a task goal counts: "subtasks", or "task" for a task without subtasks. */
-export const taskUnit = (task: Pick<Task, 'subtasks'> | undefined): string => ((task?.subtasks || []).length > 0 ? 'subtasks' : 'task');
-
-/**
- * Where a task stands for one week (dateStrings = the week's days): open; done inside the week
- * (completedAt in it); finished before the week started (also a task completed before completedAt
- * existed, 1.10.0); or finished after the week ended. Only "done" counts as achieved for that week,
- * so one finish never ticks goals in two weeks.
- */
-export type TaskWeekState = 'open' | 'done' | 'before' | 'after';
-export function taskWeekState(task: Pick<Task, 'completed' | 'completedAt'>, dateStrings: string[]): TaskWeekState {
-  if (!task.completed) return 'open';
-  const at = task.completedAt ? Date.parse(task.completedAt) : NaN;
-  const start = parseDate(dateStrings[0])?.getTime();
-  const last = dateStrings[dateStrings.length - 1];
-  const end = last ? parseDate(addDays(last, 1))?.getTime() : undefined;
-  if (!Number.isFinite(at) || start === undefined || at < start) return 'before';
-  if (end !== undefined && at >= end) return 'after';
-  return 'done';
-}
-
-/**
- * A task goal's one entry: the whole target at the moment the task was completed in the week;
- * otherwise its done subtasks, never the whole target (only finishing the task completes the goal).
- * A task finished before the week adds nothing.
- */
-const taskEntries = (state: AppState, item: WeeklyGoalItem, dateStrings: string[]): MetricEntry[] => {
-  const task = linkedTask(state, item.linkedItemId);
-  if (!task) return [];
-  const target = taskTarget(task);
-  const when = taskWeekState(task, dateStrings);
-  if (when === 'before') return [];
-  if (when === 'done') return [{ id: task.id, at: task.completedAt!, value: target }];
-  const done = Math.min((task.subtasks || []).filter((st) => st.completed).length, target - 1);
-  return done > 0 ? [{ id: task.id, at: task.updatedAt || task.createdAt, value: done }] : [];
-};
-
 export const LINKED_GOAL_METRICS: Record<LinkedModule, LinkedGoalMetricDefinition[]> = {
   habit: [
     {
@@ -192,7 +144,6 @@ export const LINKED_GOAL_METRICS: Record<LinkedModule, LinkedGoalMetricDefinitio
     { key: 'minutes_practiced', label: 'minutes', entries: skillEntries((minutes) => minutes) },
     { key: 'sessions_logged', label: 'sessions', entries: skillEntries(() => 1) },
   ],
-  task: [{ key: 'task_progress', label: 'subtasks', entries: taskEntries, target: (state, item) => taskTarget(linkedTask(state, item.linkedItemId)) }],
 };
 
 /** The exercise metric that counts a workout measure. */
@@ -210,12 +161,8 @@ export const readingMetricFor = (book: Pick<UserBook, 'unit'>): MetricKey => (is
  * The metric a goal counts. A drill goal needs its skill and the drill (deleted or not) on this
  * device; otherwise it is a metric this build can't count yet, like an unknown key.
  */
-function metricOf(item: WeeklyGoalItem, state: Pick<AppState, 'skills' | 'tasks'>): LinkedGoalMetricDefinition | undefined {
+function metricOf(item: WeeklyGoalItem, state: Pick<AppState, 'skills'>): LinkedGoalMetricDefinition | undefined {
   if (!item.linkedModule || item.linkedModule === 'none' || !item.linkedMetricKey) return undefined;
-  if (item.linkedModule === 'task') {
-    const metric = LINKED_GOAL_METRICS.task.find((m) => m.key === item.linkedMetricKey);
-    return metric && { ...metric, label: taskUnit(linkedTask(state, item.linkedItemId)) };
-  }
   const drillId = parseDrillMetricKey(item.linkedMetricKey);
   if (drillId !== null) {
     if (item.linkedModule !== 'skill' || !item.linkedItemId) return undefined;
@@ -226,7 +173,7 @@ function metricOf(item: WeeklyGoalItem, state: Pick<AppState, 'skills' | 'tasks'
 }
 
 /** What a linked goal counts, as shown next to its numbers: its metric's unit (a reading goal keeps it when its book switches units); a drill goal in the drill's unit. */
-export function linkedGoalUnit(item: WeeklyGoalItem, state: Pick<AppState, 'libraryBooks' | 'skills' | 'tasks'>): string | null {
+export function linkedGoalUnit(item: WeeklyGoalItem, state: Pick<AppState, 'libraryBooks' | 'skills'>): string | null {
   return metricOf(item, state)?.label ?? null;
 }
 
@@ -235,7 +182,7 @@ export function linkedGoalUnit(item: WeeklyGoalItem, state: Pick<AppState, 'libr
  * not deleted). Exercise goals follow a workout name, and a goal on "any" item follows them all,
  * so those are always live.
  */
-export function linkedItemExists(item: WeeklyGoalItem, state: Pick<AppState, 'habits' | 'libraryBooks' | 'skills' | 'tasks'>): boolean {
+export function linkedItemExists(item: WeeklyGoalItem, state: Pick<AppState, 'habits' | 'libraryBooks' | 'skills'>): boolean {
   const id = item.linkedItemId;
   if (!id) return true;
   switch (item.linkedModule) {
@@ -251,8 +198,6 @@ export function linkedItemExists(item: WeeklyGoalItem, state: Pick<AppState, 'ha
       const drill = findDrill(skill, drillId);
       return Boolean(drill && !drill.deletedAt);
     }
-    case 'task':
-      return Boolean(linkedTask(state, id));
     default:
       return true;
   }
@@ -271,7 +216,7 @@ const sortedEntries = (entries: MetricEntry[]): MetricEntry[] =>
 export function linkedGoalCrossing(item: WeeklyGoalItem, state: AppState, dateStrings: string[]): MetricEntry | undefined {
   const metric = metricOf(item, state);
   if (!metric) return undefined;
-  const target = metric.target ? metric.target(state, item) : item.targetValue && item.targetValue > 0 ? item.targetValue : 1;
+  const target = item.targetValue && item.targetValue > 0 ? item.targetValue : 1;
   let sum = 0;
   for (const entry of sortedEntries(metric.entries(state, item, dateStrings))) {
     sum = addValue(sum, entry.value);
@@ -295,8 +240,6 @@ export function linkedEntryPresent(item: WeeklyGoalItem, state: AppState, entryI
       return (state.readingLogs || []).some((l) => l.id === entryId);
     case 'skill':
       return (state.skillLogs || []).some((l) => l.id === entryId);
-    case 'task':
-      return Boolean(linkedTask(state, entryId));
     default:
       return false;
   }
@@ -316,8 +259,6 @@ export type GoalProgressResult =
       target: number;
       unit: string;
       percent: number;
-      /** A task goal whose task was finished before this week: it never ticks in it. */
-      finishedBefore?: boolean;
     };
 
 /** Percent of the target, 100 only once it is reached (99.6% of 550 reps is not done). */
@@ -355,15 +296,12 @@ export function computeLinkedGoalProgress(
     };
   }
 
-  const liveTarget = metric.target ? metric.target(state, item) : target;
   const current = metric.entries(state, item, dateStrings).reduce((sum, e) => addValue(sum, e.value), 0);
-  const task = item.linkedModule === 'task' ? linkedTask(state, item.linkedItemId) : undefined;
   return {
     needsMetricSelection: false,
     current,
-    target: liveTarget,
+    target,
     unit: linkedGoalUnit(item, state) ?? metric.label,
-    percent: percentOf(current, liveTarget),
-    ...(task && taskWeekState(task, dateStrings) === 'before' ? { finishedBefore: true } : {}),
+    percent: percentOf(current, target),
   };
 }
