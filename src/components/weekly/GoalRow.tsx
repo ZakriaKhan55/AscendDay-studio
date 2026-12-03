@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, Circle, Edit3, Trash2, Zap } from 'lucide-react';
+import { Check, CheckSquare, Circle, Edit3, Trash2, Zap } from 'lucide-react';
 import type { AppState, WeeklyGoalItem, WeeklyGoalPriority } from '@/types';
 import type { GoalProgressResult } from '@/lib/items/linkedGoalMetrics';
 import { ProgressBar } from '@/components/ui/primitives';
@@ -156,7 +156,8 @@ export function GoalRow({
             </span>
             {linked && !deadLink && (
               <span className="inline-flex min-w-0 items-center gap-1 text-brand-text">
-                <Zap size={11} aria-hidden="true" />
+                {/* A task goal carries the Tasks icon of Projects & Goals; other links keep the flash. */}
+                {item.linkedModule === 'task' ? <CheckSquare size={11} aria-hidden="true" /> : <Zap size={11} aria-hidden="true" />}
                 <span className="truncate">{linkedLabel(item, state)}</span>
               </span>
             )}
