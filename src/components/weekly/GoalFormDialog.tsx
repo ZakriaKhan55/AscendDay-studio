@@ -19,9 +19,9 @@ import { useUnsavedChanges } from '@/lib/ui/unsavedChanges';
 import { toUserMessage } from '@/lib/app/userMessage';
 import { nameTaken } from '@/lib/items/uniqueNames';
 import { DRILL_WEEKLY_TARGET_MAX, drillMetricKey, findDrill, liveDrills, parseDrillMetricKey } from '@/lib/content/skillDrills';
-import { getWeekDates, parseDate, weekKey as weekKeyOf } from '@/lib/time/dates';
+import { getWeekDates, offsetWeekKey, parseDate, weekKey as weekKeyOf } from '@/lib/time/dates';
 import { trustedNow } from '@/lib/time/clock';
-import { taskWeekIssue } from '@/lib/items/taskWeeklyGoal';
+import { liveTaskGoalWeek, taskWeekIssue } from '@/lib/items/taskWeeklyGoal';
 
 export type GoalPayload = Pick<
   WeeklyGoalItem,
@@ -191,11 +191,25 @@ export function GoalFormDialog({
   // Tasks a goal of this week can follow: open ones, and (this week only) ones finished in it.
   // Due this week first (soonest first), then newest first. One goal per task in a week.
   const weekDates = useMemo(() => getWeekDates(week).dateStrings, [week]);
+  // One task = one live goal across this week and next week (Zakria 2026-12-03): their goals as
+  // saved now, other than the form's own week (its goals are activeGoals).
+  const liveWeeks = useMemo(
+    () =>
+      [
+        { key: currentWeekKey, label: 'this week' },
+        { key: offsetWeekKey(currentWeekKey, 1), label: 'next week' },
+      ]
+        .filter((w) => w.key !== week)
+        .map((w) => ({ ...w, goals: (state.weeklyGoals || []).find((d) => d.weekKey === w.key)?.goals ?? [] })),
+    [state.weeklyGoals, currentWeekKey, week]
+  );
   const taskOptions = useMemo(() => {
     if (module !== 'task') return [];
     const ownTask = editing?.linkedModule === 'task' ? editing.linkedItemId : undefined;
     const taken = new Set(
-      activeGoals.filter((g) => g.linkedModule === 'task' && g.linkedItemId && !g.archived && g.id !== editing?.id).map((g) => g.linkedItemId)
+      [...activeGoals, ...liveWeeks.flatMap((w) => w.goals)]
+        .filter((g) => g.linkedModule === 'task' && g.linkedItemId && !g.archived && g.id !== editing?.id)
+        .map((g) => g.linkedItemId)
     );
     const dueThisWeek = (t: { dueDate?: string }) => Boolean(t.dueDate && weekDates.includes(t.dueDate));
     return (state.tasks || [])
@@ -218,11 +232,13 @@ export function GoalFormDialog({
           disabled: already,
         };
       });
-  }, [module, editing, activeGoals, weekDates, week, currentWeekKey, state.tasks, state.projects]);
+  }, [module, editing, activeGoals, liveWeeks, weekDates, week, currentWeekKey, state.tasks, state.projects]);
   const task = module === 'task' ? linkedTask(state, itemId) : undefined;
   // One goal per task in a week; a task finished for this week can't be chosen (its own goal may keep it).
   const taskIssue = task ? taskWeekIssue(task, { key: week, goals: activeGoals }, currentWeekKey, editing?.id) : null;
   const taskTaken = taskIssue === 'taken';
+  // The task already follows a goal in the other of this week / next week.
+  const taskLiveElsewhere = task && !taskTaken ? liveTaskGoalWeek(task.id, liveWeeks, editing?.id) : undefined;
   const taskFinished = taskIssue === 'finished' && !(editing?.linkedModule === 'task' && editing.linkedItemId === task?.id);
   const itemCount =
     module === 'habit'
@@ -411,6 +427,7 @@ export function GoalFormDialog({
           if (emptyList) return { message: `${emptyList.text} Add one first, or pick another option.`, field: 'goal-linked-module' };
           const forWeek = activeWeekText.endsWith('week') ? activeWeekText : `for ${activeWeekText}`;
           if (taskTaken) return { message: `This task is already a goal ${forWeek}.`, field: 'goal-task-item' };
+          if (taskLiveElsewhere) return { message: `This task is already a goal ${taskLiveElsewhere.label}.`, field: 'goal-task-item' };
           // A task finished before the chosen week (e.g. finished now, goal for next week) would never tick.
           if (taskFinished) return { message: 'This task is already finished. Choose an open task.', field: 'goal-task-item' };
           return nameTaken(title, activeGoals, { editing })
