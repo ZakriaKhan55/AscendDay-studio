@@ -17,7 +17,7 @@ import { weekKey, getWeekDates, offsetWeekKey, formatWeekRange, parseDate, local
 import { useLocalDayKey } from '@/lib/time/useLocalDayKey';
 import { isReflectionWindowOpen, weeklyScoringGoals } from '@/lib/points/weeklyAwards';
 import { WeeklyGoalItem } from '@/types';
-import { computeLinkedGoalProgress, GoalProgressResult, linkedItemExists, linkedTask } from '@/lib/items/linkedGoalMetrics';
+import { computeLinkedGoalProgress, GoalProgressResult, linkedItemExists } from '@/lib/items/linkedGoalMetrics';
 import { TAP_TARGET } from '@/components/ui/primitives/shared';
 import { BarChart } from '@/components/ui/charts';
 import { CountUp, Reveal } from '@/components/ui/Motion';
@@ -31,9 +31,9 @@ import { deletedLinkNoun, heldWeekGoals, isGoalAchieved, isLinkedGoal, pointsLos
 import type { View } from '@/lib/app/views';
 import { WEEK_PARAM } from '@/lib/time/weekParam';
 import { useWeekRequest } from '@/components/weekly/useWeekRequest';
+import { CARRY_OVER_LOOKBACK_WEEKS } from '@/lib/items/weeklyGoalCarryOver';
 
 const TREND_WEEKS = 8;
-const CARRY_OVER_LOOKBACK_WEEKS = 4;
 const WEEK_POINTS_MAX = WEEKLY_GOALS_POINTS.maxWeeklyPoints + WEEKLY_REFLECTION_POINTS.awarded;
 
 export function WeeklyGoalsView({
@@ -165,8 +165,9 @@ export function WeeklyGoalsView({
         const title = g.title.trim().toLowerCase();
         // Settled: achieved in its week (the flag the points use) or its live progress reached the target.
         const settled = g.completed || g.done || getGoalProgress(g, doc.weekKey).percent >= 100;
-        // A task goal whose task is already finished has nothing left to carry (Zakria 2026-12-03, D5).
-        if (g.linkedModule === 'task' && linkedTask(store.state, g.linkedItemId)?.completed) return;
+        // Task goals are never offered here (Zakria 2026-12-03, rule 4): an unfinished one carries
+        // itself into the new week (weeklyGoalCarryOver.ts); a finished or deleted task has nothing to carry.
+        if (g.linkedModule === 'task') return;
         const addressed = carriedIds.has(g.id) || currentTitles.has(title) || supersededKeys.has(`${doc.weekKey}:${title}`);
         if (!settled && !g.archived && !g.carryOverDismissed && !addressed) {
           const deletedLink = isLinkedGoal(g) && !linkedItemExists(g, store.state) ? deletedLinkNoun(g, store.state) : undefined;
