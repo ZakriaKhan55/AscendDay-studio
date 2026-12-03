@@ -475,11 +475,19 @@ export function ProjectsGoalsView({
     { key: nextWeekKey, label: 'Next week', goals: nextWeekGoals },
   ];
 
-  const saveTask = (payload: TaskPayload, goal: TaskGoalChoice) => {
+  const saveTask = (payload: TaskPayload, goals: TaskGoalChoice[]) => {
     const editing = taskForm?.editing ?? null;
-    saveTaskWithWeeklyGoal(store, editing, payload, goal);
-    const goalText =
-      goal.kind === 'none' ? '' : ` It's in ${goal.week === currentWeekKey ? "this week's" : "next week's"} goals.`;
+    saveTaskWithWeeklyGoal(store, editing, payload, goals);
+    const weekText = (week: string) => (week === currentWeekKey ? 'this week' : 'next week');
+    const goalText = goals
+      .map((g) =>
+        g.kind === 'new' || g.kind === 'link'
+          ? ` It's in ${weekText(g.week)}'s goals.`
+          : g.kind === 'unlink'
+            ? ` It's no longer ${weekText(g.week)}'s goal.`
+            : ''
+      )
+      .join('');
     if (editing) showSuccessToast('Task saved', `"${payload.title}" is updated.${goalText}`);
     else showSuccessToast('Task added', `"${payload.title}" is on your list.${goalText}`);
   };

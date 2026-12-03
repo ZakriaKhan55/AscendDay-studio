@@ -11,10 +11,23 @@
 //   W5  saveTaskWithWeeklyGoal (fake store): new task + "new" -> createTask, addWeeklyGoalItem with the
 //       task link (title + priority from the task), sync; edit + "link" -> updateTask,
 //       updateWeeklyGoalItem with the link fields only (title kept); "none" -> no goal call, no sync
+//   W6  unlink from the task form (option 2, 2026-12-03): unlink value round trip; "✓ Linked" value =
+//       no change; pendingUnlinks only for a goal that still follows the task; unlink is fine in
+//       this/next week, refused once the week is past (past weeks read-only)
+//   W7  saveTaskWithWeeklyGoal unlink: the Weekly goals form's un-link fields through
+//       updateWeeklyGoalItem (no title, so the goal keeps it), before the task save; unlink alone =
+//       no sync; unlink + new goal next week = both in one save
+//   W8  unlink confirm text follows the points rule: ticked today -> "points it earned today come
+//       off" and the week's points (held-goal scoring) drop by 5; ticked earlier -> "stay" and the
+//       points stay; not ticked -> no tick line
 // Mutation proofs: see the report (each reverted).
 import type { Task, WeeklyGoalItem } from '@/types';
 import {
+  keepLinkValue,
   linkableGoals,
+  pendingUnlinks,
+  taskUnlinkConfirmText,
+  taskUnlinkFields,
   parseTaskGoalChoice,
   saveTaskWithWeeklyGoal,
   taskGoalChoiceIssue,
@@ -23,7 +36,10 @@ import {
   type TaskGoalChoice,
   type TaskGoalStore,
 } from '../items/taskWeeklyGoal';
-import { getWeekDates, offsetWeekKey, weekKey } from '../time/dates';
+import { getWeekDates, localDayStartMs, offsetWeekKey, todayKey, weekKey } from '../time/dates';
+import { calculateWeeklyGoalsPoints } from '../points/pointsConfig';
+import { heldCountedGoals, weeklyScoringGoals } from '../points/weeklyAwards';
+import type { PointsEntry } from '@/types';
 import { trustedNow } from '../time/clock';
 
 function assert(condition: boolean, msg: string) {
@@ -137,7 +153,7 @@ const doneNoTime = { id: 't1', completed: true };
     syncLinkedWeeklyGoals: () => calls.push('sync'),
   };
   const payload = { title: 'Write intro', priority: 'high' as const, subtasks: [] };
-  eq(saveTaskWithWeeklyGoal(fake, null, payload, { kind: 'new', week: nextKey }), 'new-task', 'W5 returns the new id');
+  eq(saveTaskWithWeeklyGoal(fake, null, payload, [{ kind: 'new', week: nextKey }]), 'new-task', 'W5 returns the new id');
   eq(calls, ['createTask', `add:${nextKey}`, 'sync'], 'W5 new task + new goal: order');
   eq((args[0] as { completed?: boolean }).completed, false, 'W5 created open');
   eq(
@@ -148,15 +164,114 @@ const doneNoTime = { id: 't1', completed: true };
 
   calls.length = 0;
   args.length = 0;
-  saveTaskWithWeeklyGoal(fake, { id: 't7' }, payload, { kind: 'link', week: curKey, goalId: 'm1' });
+  saveTaskWithWeeklyGoal(fake, { id: 't7' }, payload, [{ kind: 'link', week: curKey, goalId: 'm1' }]);
   eq(calls, ['updateTask:t7', `update:${curKey}:m1`, 'sync'], 'W5 edit + link: order');
   eq(args[1], { linkedModule: 'task', linkedItemId: 't7', linkedMetricKey: 'task_progress', targetValue: 1 }, 'W5 link fields only (title kept)');
   assert(!('title' in (args[1] as object)), 'W5 link does not rename the goal');
 
   calls.length = 0;
-  saveTaskWithWeeklyGoal(fake, { id: 't7' }, payload, { kind: 'none' });
+  saveTaskWithWeeklyGoal(fake, { id: 't7' }, payload, [{ kind: 'none' }]);
   eq(calls, ['updateTask:t7'], 'W5 none: task only');
   console.log('ok W5 save path');
+}
+
+// W6
+{
+  const u: TaskGoalChoice = { kind: 'unlink', week: curKey, goalId: 'g-1' };
+  eq(parseTaskGoalChoice(taskGoalChoiceValue(u)), u, 'W6 unlink round trip');
+  eq(parseTaskGoalChoice(keepLinkValue(curKey, 'g-1')), { kind: 'none' }, 'W6 ✓ Linked = no change');
+  const weeks = [
+    { key: curKey, label: 'This week', goals: [goal('l1', linkTo('t1')), goal('l2', linkTo('t2'))] },
+    { key: nextKey, label: 'Next week', goals: [goal('n1', { ...linkTo('t1'), archived: true })] },
+  ];
+  eq(
+    pendingUnlinks([u, { kind: 'unlink', week: curKey, goalId: 'l1' }], weeks, 't1').map((x) => [x.week.key, x.goal.id]),
+    [[curKey, 'l1']],
+    'W6 only a goal that still follows this task'
+  );
+  eq(pendingUnlinks([{ kind: 'unlink', week: curKey, goalId: 'l2' }], weeks, 't1'), [], 'W6 a goal following another task is never unlinked');
+  eq(pendingUnlinks([{ kind: 'unlink', week: nextKey, goalId: 'n1' }], weeks, 't1'), [], 'W6 archived goal: nothing to unlink');
+  eq(pendingUnlinks([{ kind: 'none' }, { kind: 'new', week: nextKey }], weeks, 't1'), [], 'W6 no unlink chosen');
+  const base = { task: open, title: 'X', weeks, currentWeekKey: curKey };
+  eq(taskGoalChoiceIssue({ ...base, choice: { kind: 'unlink', week: curKey, goalId: 'l1' } }), null, 'W6 unlink this week fine');
+  eq(taskGoalChoiceIssue({ ...base, choice: { kind: 'unlink', week: nextKey, goalId: 'n1' } }), null, 'W6 unlink next week fine');
+  eq(
+    taskGoalChoiceIssue({ ...base, weeks: [{ key: pastKey, label: 'This week', goals: [goal('p1', linkTo('t1'))] }], choice: { kind: 'unlink', week: pastKey, goalId: 'p1' } }),
+    'This week is over. Choose again.',
+    'W6 past week never unlinked'
+  );
+  console.log('ok W6 unlink choice');
+}
+
+// W7
+{
+  const calls: string[] = [];
+  const args: unknown[] = [];
+  const fake: TaskGoalStore = {
+    createTask: (d) => ({ id: 'x', ...d }) as Task,
+    updateTask: (id, u) => {
+      calls.push(`updateTask:${id}`);
+      args.push(u);
+    },
+    addWeeklyGoalItem: (week, g) => {
+      calls.push(`add:${week}`);
+      args.push(g);
+    },
+    updateWeeklyGoalItem: (week, id, u) => {
+      calls.push(`update:${week}:${id}`);
+      args.push(u);
+    },
+    syncLinkedWeeklyGoals: () => calls.push('sync'),
+  };
+  const payload = { title: 'Renamed task', priority: 'high' as const, subtasks: [] };
+  saveTaskWithWeeklyGoal(fake, { id: 't1' }, payload, [{ kind: 'unlink', week: curKey, goalId: 'l1' }, { kind: 'none' }]);
+  eq(calls, [`update:${curKey}:l1`, 'updateTask:t1'], 'W7 unlink: goal first, then the task, no sync');
+  eq(args[0], { linkedModule: 'none', linkedItemId: undefined, linkedMetricKey: undefined, targetValue: 1, unit: 'times' }, 'W7 the un-link fields');
+  eq(args[0], taskUnlinkFields(), 'W7 same fields as taskUnlinkFields');
+  assert(!('title' in (args[0] as object)) && !('completed' in (args[0] as object)), 'W7 unlink keeps the title; the store decides the tick');
+
+  calls.length = 0;
+  args.length = 0;
+  saveTaskWithWeeklyGoal(fake, { id: 't1' }, payload, [{ kind: 'unlink', week: curKey, goalId: 'l1' }, { kind: 'new', week: nextKey }]);
+  eq(calls, [`update:${curKey}:l1`, 'updateTask:t1', `add:${nextKey}`, 'sync'], 'W7 unlink this week + new goal next week');
+  console.log('ok W7 unlink save path');
+}
+
+// W8
+{
+  const todayStart = localDayStartMs(todayKey());
+  const tickedToday = new Date(Math.max(todayStart + 1000, now.getTime() - 1000)).toISOString();
+  const tickedEarlier = new Date(todayStart - 3600_000).toISOString();
+  const created = new Date(todayStart - 5 * 86400_000).toISOString();
+  const week = { key: curKey, label: 'This week', goals: [] };
+  const g = (completedAt?: string) =>
+    goal('tg', { ...linkTo('t1'), title: 'Ship it', createdAt: created, completed: Boolean(completedAt), done: Boolean(completedAt), completedAt });
+
+  const textToday = taskUnlinkConfirmText([{ week, goal: g(tickedToday) }], todayStart);
+  const textEarlier = taskUnlinkConfirmText([{ week, goal: g(tickedEarlier) }], todayStart);
+  const textOpen = taskUnlinkConfirmText([{ week, goal: g() }], todayStart);
+  const head = `This week's goal "Ship it" stays on Weekly goals with its name, as a goal you update yourself. Its progress starts again at 0.`;
+  eq(textToday, `${head} It's ticked, so it unticks and the points it earned today come off.`, 'W8 ticked today text');
+  eq(textEarlier, `${head} It's ticked, so it unticks. The points it earned on an earlier day stay.`, 'W8 ticked earlier text');
+  eq(textOpen, head, 'W8 not ticked: no tick line');
+  // Linked goal with a later linkEditedAt counts from the link time (server's completion time).
+  eq(
+    taskUnlinkConfirmText([{ week, goal: { ...g(tickedEarlier), linkEditedAt: tickedToday } }], todayStart),
+    textToday,
+    'W8 completion time = max(completedAt, createdAt, linkEditedAt)'
+  );
+
+  // The points rule the text states (server held set, mirrored by heldCountedGoals/weeklyScoringGoals):
+  // after the unlink the goal is unticked; the week's points with the row's counted goals.
+  const pointsAfterUnlink = (completedAt: string) => {
+    const before = g(completedAt);
+    const entry = { metadata: { counted: [{ id: before.id, at: completedAt }] } } as unknown as PointsEntry;
+    const after = { ...before, completed: false, done: false, completedAt: undefined, linkedModule: 'none' as const };
+    return calculateWeeklyGoalsPoints(weeklyScoringGoals([after], heldCountedGoals(entry, todayStart))).pointsAwarded;
+  };
+  eq(pointsAfterUnlink(tickedToday), 0, 'W8 ticked today: its 5 points come off');
+  eq(pointsAfterUnlink(tickedEarlier), 5, 'W8 ticked earlier: its 5 points stay');
+  console.log('ok W8 confirm text = points rule');
 }
 
 console.log('taskWeeklyGoal: all passed');
