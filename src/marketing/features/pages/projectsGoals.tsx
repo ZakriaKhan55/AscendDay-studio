@@ -123,12 +123,12 @@ export const projectsGoals: FeatureContent = {
               <a href={featurePath('brain-lessons')} className={LINK_CLASS}>
                 focus timer
               </a>{' '}
-              with that task, and the session earns focus points from {FOCUS_MIN_MINUTES} minutes (1 point per {FOCUS_MINUTES_PER_POINT} minutes, up to {pts(FOCUS_DAILY_CAP)} a day). Put this week’s
-              part of a project into{' '}
+              with that task, and the session earns focus points from {FOCUS_MIN_MINUTES} minutes (1 point per {FOCUS_MINUTES_PER_POINT} minutes, up to {pts(FOCUS_DAILY_CAP)} a day). Link a task to
+              one of your{' '}
               <a href={featurePath('weekly-goals')} className={LINK_CLASS}>
                 Weekly Goals
               </a>{' '}
-              and reaching it earns {pts(WEEKLY_GOALS_POINTS.pointsPerGoal)}. Runs, pages and practice earn in{' '}
+              and the goal ticks itself when you finish the task. Reaching it earns {pts(WEEKLY_GOALS_POINTS.pointsPerGoal)}. Runs, pages and practice earn in{' '}
               <a href={featurePath('exercise')} className={LINK_CLASS}>
                 Exercise
               </a>
@@ -176,7 +176,7 @@ export const projectsGoals: FeatureContent = {
   faq: [
     {
       q: 'Why use AscendDay for goals and projects instead of a separate planning app?',
-      a: 'Because the plan sits right next to the work that carries it out. The timer button on a task starts a focus session that earns points, this week’s part of a project can become a weekly goal, and your big goals stay in view beside the habits and logs that move them. For team projects with shared boards, a team tool will fit better.',
+      a: 'Because the plan sits right next to the work that carries it out. The timer button on a task starts a focus session that earns points, a task can become a weekly goal that ticks itself when you finish it, and your big goals stay in view beside the habits and logs that move them. For team projects with shared boards, a team tool will fit better.',
     },
     {
       q: 'Do tasks or projects earn points?',
@@ -184,7 +184,7 @@ export const projectsGoals: FeatureContent = {
     },
     {
       q: 'What is the difference from Weekly Goals?',
-      a: 'Weekly Goals is a short list for this week that earns points. Projects & Goals holds the bigger picture for months, with projects, tasks and due dates.',
+      a: 'Weekly Goals is a short list for this week that earns points. Projects & Goals holds the bigger picture for months, with projects, tasks and due dates. Link a task to a weekly goal and finishing the task ticks the goal.',
     },
     {
       q: 'How is a goal’s progress worked out?',

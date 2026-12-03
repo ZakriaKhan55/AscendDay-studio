@@ -33,7 +33,7 @@ export const weeklyGoalsGuide: HowItWorksGuide = {
   notes: [
     'A linked goal counts the whole week’s logs, including ones from before you added it.',
     'A weekly habit counts once a week, so its target is 1.',
-    'A task goal ticks only if you finish the task inside the goal’s week. Reopen the task and the goal unticks. Delete the task and the goal stays, updated by hand.',
+    'Any goal, new or old, can follow a task: pick “A task” in Progress from. A task goal ticks only if you finish the task inside the goal’s week. Reopen the task and the goal unticks. Delete the task and the goal stays, updated by hand.',
     'Unfinished goals from recent weeks show up at the top. Carry one into this week or dismiss it.',
     'Tap Reorder to put a week’s goals in your own order. Past weeks keep theirs.',
   ],

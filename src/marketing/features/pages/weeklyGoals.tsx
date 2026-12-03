@@ -19,7 +19,7 @@ export const weeklyGoals: FeatureContent = {
     <>
       <p>
         Weekly Goals in AscendDay is a free weekly goals app: set a few goals each Monday, link them to your habits,
-        workouts, reading or skills so their progress fills in on its own, and look back at the weekend. Reached goals
+        workouts, reading, skills or a task so their progress fills in on its own, and look back at the weekend. Reached goals
         earn {pts(G.pointsPerGoal)} each and an honest reflection earns {reflection} more.
       </p>
       <p>
@@ -45,11 +45,11 @@ export const weeklyGoals: FeatureContent = {
             },
             {
               title: 'Link it, or track it by hand',
-              text: 'Link a goal to something you already log and set a target, like “Meditate 5 days” or “Run 15 km”. Or leave it unlinked and update its progress yourself.',
+              text: 'Link a goal to something you already log and set a target, like “Meditate 5 days” or “Run 15 km”, or to a task from Projects & Goals. Or leave it unlinked and update its progress yourself.',
             },
             {
               title: 'Let the week fill it in',
-              text: 'Linked goals move every time you tick the habit or log the workout, reading or practice, and tick themselves when the target is reached.',
+              text: 'Linked goals move every time you tick the habit, log the workout, reading or practice, or finish the task, and tick themselves when the target is reached.',
             },
             {
               title: 'Reflect, then carry over',
@@ -104,11 +104,23 @@ export const weeklyGoals: FeatureContent = {
                 </>
               ),
             },
+            {
+              title: 'Task',
+              text: (
+                <>
+                  One task from{' '}
+                  <a href={featurePath('projects-goals')} className={LINK_CLASS}>
+                    Projects &amp; Goals
+                  </a>
+                  : its subtasks fill the goal, and it ticks itself when you finish the task that week.
+                </>
+              ),
+            },
           ]}
         />
         <Note title="Anything else works too.">
-          “Submit the assignment” or “Call home twice” don’t live anywhere else in the app, so they stay unlinked: you set
-          a count and update it, or tick the goal when it is done.
+          “Call home twice” doesn’t live anywhere else in the app, so it stays unlinked: you set a count and update it,
+          or tick the goal when it is done.
         </Note>
       </Block>
 
@@ -185,7 +197,7 @@ export const weeklyGoals: FeatureContent = {
     ['Goal points', `${pts(G.pointsPerGoal)} each, first ${G.maxGoalsCounted} count`],
     ['Reflection', `+${reflection}, ${WINDOW}`],
     ['Most per week', `${weekMax} points`],
-    ['Links to', 'Habits, exercise, reading and skills'],
+    ['Links to', 'Habits, exercise, reading, skills and tasks'],
     ['Priorities', 'High, medium, low'],
     ['Price', 'Free while in beta'],
     ['Works on', 'Any browser, phone or computer'],
@@ -202,7 +214,7 @@ export const weeklyGoals: FeatureContent = {
   faq: [
     {
       q: 'Why use AscendDay for weekly goals instead of a separate goals app?',
-      a: `Because a goal linked to something you already log fills in on its own: habit days, workouts, pages or chapters, or practice minutes count toward it from Monday to Sunday, with no second place to update. Reached goals earn ${pts(G.pointsPerGoal)} each and the weekend reflection ${reflection} more, all toward your rank and the leagues. A separate goals app only knows what you type into it; here a goal sees what you actually did.`,
+      a: `Because a goal linked to something you already log fills in on its own: habit days, workouts, pages or chapters, practice minutes or a finished task count toward it from Monday to Sunday, with no second place to update. Reached goals earn ${pts(G.pointsPerGoal)} each and the weekend reflection ${reflection} more, all toward your rank and the leagues. A separate goals app only knows what you type into it; here a goal sees what you actually did.`,
     },
     {
       q: 'Why do only the first few goals earn points?',
@@ -215,6 +227,10 @@ export const weeklyGoals: FeatureContent = {
     {
       q: 'Can a goal update itself?',
       a: 'Yes. Link it to a habit, workouts, reading or a skill and set a target. Every log in that part of the app moves the goal, and it ticks itself when the target is reached.',
+    },
+    {
+      q: 'Can a weekly goal follow a task from Projects & Goals?',
+      a: 'Yes. Link a new or existing goal to a task, or pick a weekly goal in the task’s own form. Its subtasks fill the goal, and it ticks itself when you finish the task that week. A task finished before the week doesn’t count.',
     },
     {
       q: 'When can I write the weekly reflection?',

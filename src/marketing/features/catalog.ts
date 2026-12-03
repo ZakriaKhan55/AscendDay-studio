@@ -195,7 +195,7 @@ export const FEATURES: Record<FeatureSlug, FeatureMeta> = {
     icon: Target,
     title: 'Weekly Goals App with Points & Reflection – AscendDay',
     description:
-      'A free weekly goals app: set a few goals, link them to habits, workouts, reading or skills so they fill in on their own, and add a weekly reflection.',
+      'A free weekly goals app: set a few goals, link them to habits, workouts, reading, skills or tasks so they fill in on their own, and add a weekly reflection.',
     h1: 'Weekly goals that fill in from what you actually do',
     summary: 'A few goals a week that track themselves from your logs, plus a weekend reflection.',
     ogAlt: 'AscendDay weekly goals: this week’s goals with progress bars',
