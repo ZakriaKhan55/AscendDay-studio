@@ -7,7 +7,8 @@ import { WEEKLY_GOALS_POINTS, WEEKLY_REFLECTION_POINTS } from '@/lib/points/poin
  * the end of Monday, local), lib/linkedGoalMetrics.ts (habit, exercise, book, skill, one skill
  * count and a task (taskWeekState: done inside the week), the metrics and "any" items GoalFormDialog offers), GoalFormDialog ("Progress from"; a manual goal's
  * Target + Unit, default "times"; a weekly habit's target fixed at 1), GoalRow ("Ticks itself from linked activity";
- * manual goals tick or Update), CarryOverCard (recent weeks: carry over or dismiss). Weeks run Monday to Sunday (lib/dates.ts).
+ * manual goals tick or Update), CarryOverCard (recent weeks: carry over or dismiss; never task goals),
+ * lib/items/weeklyGoalCarryOver.ts (an unfinished task goal moves into the new week by itself). Weeks run Monday to Sunday (lib/dates.ts).
  */
 const G = WEEKLY_GOALS_POINTS;
 
@@ -33,8 +34,9 @@ export const weeklyGoalsGuide: HowItWorksGuide = {
   notes: [
     'A linked goal counts the whole week’s logs, including ones from before you added it.',
     'A weekly habit counts once a week, so its target is 1.',
-    'Any goal, new or old, can follow a task: pick “A task” in Progress from. A task goal ticks only if you finish the task inside the goal’s week. Reopen the task and the goal unticks. Delete the task and the goal stays, updated by hand.',
-    'Unfinished goals from recent weeks show up at the top. Carry one into this week or dismiss it.',
+    'Any goal, new or old, can follow a task: pick “A task” in Progress from. A task can have one goal at a time, this week or next. A task goal ticks only if you finish the task inside the goal’s week. Reopen the task and the goal unticks. Delete the task and the goal stays, updated by hand.',
+    'Task not finished by the end of the week? Its goal moves into the new week by itself. The old week keeps its unticked goal.',
+    'Other unfinished goals from recent weeks show up at the top. Carry one into this week or dismiss it.',
     'Tap Reorder to put a week’s goals in your own order. Past weeks keep theirs.',
   ],
   points: [

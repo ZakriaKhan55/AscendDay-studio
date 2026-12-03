@@ -184,7 +184,7 @@ export const projectsGoals: FeatureContent = {
     },
     {
       q: 'What is the difference from Weekly Goals?',
-      a: 'Weekly Goals is a short list for this week that earns points. Projects & Goals holds the bigger picture for months, with projects, tasks and due dates. Link a task to a weekly goal and finishing the task ticks the goal.',
+      a: 'Weekly Goals is a short list for this week that earns points. Projects & Goals holds the bigger picture for months, with projects, tasks and due dates. Link a task to a weekly goal and finishing the task ticks the goal; if the week ends first, the goal moves into the next week by itself.',
     },
     {
       q: 'How is a goal’s progress worked out?',

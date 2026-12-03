@@ -43,7 +43,7 @@ export const projectsGoalsGuide: HowItWorksGuide = {
     'Turn on Set progress by hand for a goal or project to update it yourself. Its projects or tasks stay linked but never change it.',
     'A goal with projects becomes Achieved on its own when all of them are done, unless you set it by hand.',
     'Start a focus session from any open task with its timer button.',
-    'Add an open task to this week’s or next week’s goals with its target button, or with Weekly goal in the task’s form: a new goal, or one you update yourself. The goal ticks itself when you finish the task. To unlink it, choose None in the task’s form; the goal stays, and you update it yourself.',
+    'Add an open task to this week’s or next week’s goals with its target button, or with Weekly goal in the task’s form: a new goal, or one you update yourself. A task has one goal at a time; pick another in its form to move it. The goal ticks itself when you finish the task, and moves into the new week by itself if you don’t. To unlink it, choose None in the task’s form, or delete the task; the goal stays, and you update it yourself.',
     'Tap Reorder to put goals, a goal’s projects, tasks or a task’s subtasks in your own order. Done items stay under Done.',
   ],
   points: [

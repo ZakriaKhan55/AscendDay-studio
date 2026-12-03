@@ -53,7 +53,7 @@ export const weeklyGoals: FeatureContent = {
             },
             {
               title: 'Reflect, then carry over',
-              text: 'From Friday morning, write what went well and what got in the way. Next week, unfinished goals from recent weeks are offered to carry over or let go.',
+              text: 'From Friday morning, write what went well and what got in the way. Next week, a goal that follows an unfinished task moves over by itself, and other unfinished goals are offered to carry over or let go.',
             },
           ]}
         />
@@ -230,7 +230,7 @@ export const weeklyGoals: FeatureContent = {
     },
     {
       q: 'Can a weekly goal follow a task from Projects & Goals?',
-      a: 'Yes. Link a new or existing goal to a task, or pick a weekly goal in the task’s own form. Its subtasks fill the goal, and it ticks itself when you finish the task that week. A task finished before the week doesn’t count.',
+      a: 'Yes. Link a new or existing goal to a task, or pick a weekly goal in the task’s own form. Its subtasks fill the goal, and it ticks itself when you finish the task that week. A task finished before the week doesn’t count. A task has one goal at a time, and if the week ends first, the goal moves into the new week by itself. Choose None in the task’s form, or delete the task, and the goal stays as one you update yourself.',
     },
     {
       q: 'When can I write the weekly reflection?',
@@ -238,7 +238,7 @@ export const weeklyGoals: FeatureContent = {
     },
     {
       q: 'What happens to goals I didn’t finish?',
-      a: 'On the current week, AscendDay lists unfinished goals from recent weeks. Carry each one into this week or let it go.',
+      a: 'A goal that follows an unfinished task moves into the new week by itself. For other goals, AscendDay lists unfinished ones from recent weeks on the current week. Carry each one into this week or let it go.',
     },
     {
       q: 'Does a week start on Monday?',
