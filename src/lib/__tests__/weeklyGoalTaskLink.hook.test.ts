@@ -6,12 +6,17 @@
 //        moves the goal's progress subtask by subtask and ticks it with the last one.
 //   T62  deleting the task turns its goal into a goal updated by hand that keeps its tick; the
 //        week's row carries the manual goal.
+//   T63  task form save (saveTaskWithWeeklyGoal, real store): a new task + "new goal this week" lands
+//        task and linked goal in the SAME state update (one save); week row carries the link.
+//   T64  task form "link existing goal": a ticked manual goal becomes a task goal (title kept,
+//        linkEditedAt stamped, un-ticked like any re-link), then ticks when the task is done.
 // Mutation proofs (run 2026-12-03, each reverted): without reconcileLinkedWeeklyGoals in
 // toggleTaskCompleted, T60's same-update check fails; without unlinkTaskWeeklyGoals in deleteTask,
 // T62 fails.
 import { bootHook, story, until, quiet, rows, eq, assert, pass, server, UID } from './harness/bootHook';
 import { trustedNow } from '../time/clock';
 import { weekKey } from '../time/dates';
+import { saveTaskWithWeeklyGoal } from '../items/taskWeeklyGoal';
 
 const blobAt = 'Sun 2026-11-01 5:00 AM PKT (UTC+05:00)';
 
@@ -74,4 +79,40 @@ await story('weeklyGoalTaskLink.hook (task actions drive linked weekly goals)', 
     5000
   );
   pass('T62 deleting a task keeps its weekly goal as a manual goal');
+
+  // T63: one form save = task + goal in one state update.
+  const before63 = h.s().state.tasks.length;
+  let newId = '';
+  newId = saveTaskWithWeeklyGoal(h.s(), null, { title: 'HookFormTask', priority: 'low', subtasks: [] }, { kind: 'new', week });
+  let goalWithTask: boolean | undefined;
+  await until(() => {
+    if (h.s().state.tasks.length === before63) return false;
+    goalWithTask = Boolean(goalOf('HookFormTask'));
+    return true;
+  }, 'T63: task in state');
+  eq(goalWithTask, true, 'T63: goal in the same update as the task');
+  const formGoal = goalOf('HookFormTask')!;
+  eq([formGoal.linkedModule, formGoal.linkedItemId, formGoal.linkedMetricKey, formGoal.priority, formGoal.completed], ['task', newId, 'task_progress', 'low', false], 'T63: goal follows the new task');
+  await until(
+    () => ((weekRow()?.data?.goals ?? []) as { id: string; linkedItemId?: string }[]).some((g) => g.id === formGoal.id && g.linkedItemId === newId),
+    'T63: the week row carries the linked goal',
+    5000
+  );
+  pass('T63 task form save adds the task and its weekly goal together');
+
+  // T64: link an existing ticked manual goal from the task form (edit).
+  h.s().addWeeklyGoalItem(week, { title: 'HookManualGoal', priority: 'medium', linkedModule: 'none', targetValue: 1, completed: true });
+  await until(() => goalOf('HookManualGoal')?.completed === true, 'T64: manual goal ticked');
+  const linkTarget = h.s().createTask({ title: 'HookLinkTask' });
+  await until(() => h.s().state.tasks.some((t) => t.id === linkTarget.id), 'T64: task in state');
+  const manualId = goalOf('HookManualGoal')!.id;
+  saveTaskWithWeeklyGoal(h.s(), linkTarget, { title: 'HookLinkTask renamed', priority: 'high', subtasks: [] }, { kind: 'link', week, goalId: manualId });
+  await until(() => goalOf('HookManualGoal')?.linkedModule === 'task', 'T64: goal linked');
+  const linked = goalOf('HookManualGoal')!;
+  eq([linked.id, linked.linkedItemId, linked.completed, linked.priority], [manualId, linkTarget.id, false, 'medium'], 'T64: same goal, title + priority kept, re-link unticks');
+  assert(Boolean(linked.linkEditedAt), 'T64: linkEditedAt stamped');
+  eq(h.s().state.tasks.find((t) => t.id === linkTarget.id)!.title, 'HookLinkTask renamed', 'T64: task saved too');
+  h.s().toggleTaskCompleted(linkTarget.id);
+  await until(() => goalOf('HookManualGoal')?.completed === true, 'T64: finishing the task ticks the linked goal');
+  pass('T64 task form links an existing manual goal; it then ticks with the task');
 });

@@ -8,7 +8,6 @@ import {
   linkedItemExists,
   linkedTask,
   readingMetricFor,
-  taskWeekState,
   type LinkedGoalMetricDefinition,
   type LinkedModule,
   type MetricKey,
@@ -22,6 +21,7 @@ import { nameTaken } from '@/lib/items/uniqueNames';
 import { DRILL_WEEKLY_TARGET_MAX, drillMetricKey, findDrill, liveDrills, parseDrillMetricKey } from '@/lib/content/skillDrills';
 import { getWeekDates, parseDate, weekKey as weekKeyOf } from '@/lib/time/dates';
 import { trustedNow } from '@/lib/time/clock';
+import { taskWeekIssue } from '@/lib/items/taskWeeklyGoal';
 
 export type GoalPayload = Pick<
   WeeklyGoalItem,
@@ -60,6 +60,9 @@ const EMPTY_LIST: Partial<Record<LinkedModule, { text: string; link: string; vie
   skill: { text: 'No skills yet.', link: 'Add a skill', view: 'skills' },
   task: { text: 'No open tasks yet.', link: 'Add a task', view: 'projects-goals' },
 };
+
+/** Under "Progress from" (add and edit): any goal can follow a task. */
+export const TASK_LINK_HINT = 'Choose "A task" to link any task from Projects & Goals. It ticks itself when the task is done.';
 
 /** A week a new goal can go to (Projects & Goals: this week or next). */
 export interface GoalWeekOption {
@@ -196,11 +199,8 @@ export function GoalFormDialog({
     );
     const dueThisWeek = (t: { dueDate?: string }) => Boolean(t.dueDate && weekDates.includes(t.dueDate));
     return (state.tasks || [])
-      .filter((t) => {
-        if (t.id === ownTask) return true;
-        const when = taskWeekState(t, weekDates);
-        return when === 'open' || (when === 'done' && week === currentWeekKey);
-      })
+      // Open, or (this week only) done in it: the same rule the save checks (taskWeekIssue).
+      .filter((t) => t.id === ownTask || taskWeekIssue(t, { key: week, goals: [] }, currentWeekKey) === null)
       .sort((a, b) => {
         const aDue = dueThisWeek(a);
         const bDue = dueThisWeek(b);
@@ -220,9 +220,10 @@ export function GoalFormDialog({
       });
   }, [module, editing, activeGoals, weekDates, week, currentWeekKey, state.tasks, state.projects]);
   const task = module === 'task' ? linkedTask(state, itemId) : undefined;
-  const taskTaken = Boolean(
-    task && activeGoals.some((g) => g.linkedModule === 'task' && g.linkedItemId === task.id && !g.archived && g.id !== editing?.id)
-  );
+  // One goal per task in a week; a task finished for this week can't be chosen (its own goal may keep it).
+  const taskIssue = task ? taskWeekIssue(task, { key: week, goals: activeGoals }, currentWeekKey, editing?.id) : null;
+  const taskTaken = taskIssue === 'taken';
+  const taskFinished = taskIssue === 'finished' && !(editing?.linkedModule === 'task' && editing.linkedItemId === task?.id);
   const itemCount =
     module === 'habit'
       ? state.habits.length
@@ -411,7 +412,7 @@ export function GoalFormDialog({
           const forWeek = activeWeekText.endsWith('week') ? activeWeekText : `for ${activeWeekText}`;
           if (taskTaken) return { message: `This task is already a goal ${forWeek}.`, field: 'goal-task-item' };
           // A task finished before the chosen week (e.g. finished now, goal for next week) would never tick.
-          if (task && !taskOptions.some((o) => o.value === task.id)) return { message: 'This task is already finished. Choose an open task.', field: 'goal-task-item' };
+          if (taskFinished) return { message: 'This task is already finished. Choose an open task.', field: 'goal-task-item' };
           return nameTaken(title, activeGoals, { editing })
             ? {
                 message: `You already have a goal with this name ${forWeek}.`,
@@ -462,6 +463,7 @@ export function GoalFormDialog({
             label="Progress from"
             value={linkedModule}
             onChange={(e) => chooseModule(e.target.value as WeeklyGoalLinkedModule)}
+            hint={module === 'task' ? undefined : TASK_LINK_HINT}
           >
             <option value="none">I update it myself</option>
             <option value="habit">A habit</option>
