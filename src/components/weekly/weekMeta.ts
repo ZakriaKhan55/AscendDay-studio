@@ -20,7 +20,7 @@ export function weekLabelInline(targetWeekKey: string, currentWeekKey: string): 
 }
 
 /** "habit", "book", "skill": what a goal's linked item is called when it was deleted. */
-export const DELETED_ITEM: Record<string, string> = { habit: 'habit', reading: 'book', skill: 'skill' };
+export const DELETED_ITEM: Record<string, string> = { habit: 'habit', reading: 'book', skill: 'skill', task: 'task' };
 
 /** What a goal's deleted link is called: its item ("skill"), or "count" when only the count of a drill goal was deleted. */
 export function deletedLinkNoun(item: WeeklyGoalItem, state: Pick<AppState, 'skills'>): string {
@@ -64,12 +64,19 @@ export function formatAmount(n: number, unit: string): string {
  * The progress a goal row (and the Last 8 weeks trend) shows. A past week's linked goal shows what
  * was recorded when the week closed: a ticked goal reads as complete, an unticked one at least its
  * closedCurrent (freezeClosedWeeklyGoals), even when today's logs say less (a log deleted later).
+ * A task goal shows its closedCurrent exactly: the task's state now is not that week's.
  */
 export function recordedProgress(item: WeeklyGoalItem, prog: GoalProgressResult, isPastWeek: boolean): GoalProgressResult {
   if (!isPastWeek || !isLinkedGoal(item) || prog.needsMetricSelection) return prog;
   if (item.completed || item.done) return { ...prog, current: Math.max(prog.current, prog.target), percent: 100 };
   const closed = item.closedCurrent;
-  if (typeof closed !== 'number' || !Number.isFinite(closed) || closed <= prog.current) return prog;
+  if (typeof closed !== 'number' || !Number.isFinite(closed)) return prog;
+  if (item.linkedModule === 'task') {
+    // Unticked, so never complete (the task may have lost subtasks since).
+    const current = Math.min(closed, Math.max(prog.target - 1, 0));
+    return { ...prog, current, percent: percentOf(current, prog.target) };
+  }
+  if (closed <= prog.current) return prog;
   return { ...prog, current: closed, percent: percentOf(closed, prog.target) };
 }
 

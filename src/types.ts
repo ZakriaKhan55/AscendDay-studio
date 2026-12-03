@@ -530,7 +530,7 @@ export interface EmotionLog {
 }
 
 export type WeeklyGoalPriority = 'high' | 'medium' | 'low';
-export type WeeklyGoalLinkedModule = 'none' | 'habit' | 'exercise' | 'reading' | 'skill';
+export type WeeklyGoalLinkedModule = 'none' | 'habit' | 'exercise' | 'reading' | 'skill' | 'task';
 
 export interface WeeklyGoalItem {
   id: string;
@@ -792,6 +792,11 @@ export interface Task {
   dueDate?: string; // YYYY-MM-DD
   priority: TaskPriority;
   completed: boolean;
+  /**
+   * When the task last became completed (cleared when it is reopened). Missing on tasks completed
+   * before 1.10.0: those count as finished before any week a goal links them in.
+   */
+  completedAt?: string;
   subtasks: TaskSubtask[];
   createdAt: string;
   /** Last edit of the task or its subtasks (the row's updated_at once synced); the newer copy wins a merge. */

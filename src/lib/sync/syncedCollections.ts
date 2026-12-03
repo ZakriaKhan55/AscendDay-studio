@@ -367,6 +367,10 @@ const tasks: SyncedCollection<'tasks'> = {
     due_date: t.dueDate || null,
     priority: t.priority,
     completed: t.completed ?? false,
+    // 1.10.0 (20261203120000_tasks_completed_at.sql): sent only when the task is completed and has
+    // one, so every older row hashes (and uploads) as before. A reopened task needs no null: the
+    // server clears it and the app reads it only on a completed task.
+    ...(t.completed && validIso(t.completedAt) ? { completed_at: validIso(t.completedAt) } : {}),
     subtasks: (t.subtasks ?? []).map((st) => ({ id: st.id, title: st.title, completed: st.completed })),
     created_at: t.createdAt,
   }),
@@ -378,6 +382,7 @@ const tasks: SyncedCollection<'tasks'> = {
     ...optional('dueDate', r.due_date, String),
     priority: String(r.priority) as Task['priority'],
     completed: Boolean(r.completed),
+    ...(r.completed ? optional('completedAt', r.completed_at, isoTime) : {}),
     subtasks: (Array.isArray(r.subtasks) ? r.subtasks : []).map((st: Record<string, unknown>) => ({
       id: String(st.id),
       title: String(st.title ?? ''),
