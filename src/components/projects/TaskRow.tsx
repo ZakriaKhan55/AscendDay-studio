@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Calendar, Check, ChevronDown, ChevronUp, Edit3, FolderKanban, Lock, Pencil, Timer, Trash2 } from 'lucide-react';
+import { Calendar, Check, ChevronDown, ChevronUp, Edit3, FolderKanban, Lock, Pencil, Target, Timer, Trash2 } from 'lucide-react';
 import type { Task, TaskPriority, TaskSubtask } from '@/types';
 import { formatDateShort } from '@/lib/time/dates';
 import { cx, FieldErrorBubble, ProgressBar } from '@/components/ui/primitives';
@@ -36,6 +36,9 @@ export function TaskRow({
   onReorderSubtasks,
   onOpenProject,
   onFocus,
+  weeklyGoalLabel,
+  onOpenWeeklyGoals,
+  onAddToWeeklyGoals,
   onEdit,
   onDelete,
 }: {
@@ -55,6 +58,11 @@ export function TaskRow({
   onReorderSubtasks?: (ids: string[]) => void;
   onOpenProject: () => void;
   onFocus?: () => void;
+  /** "This week's goal" / "Next week's goal" when a weekly goal follows this task. */
+  weeklyGoalLabel?: string;
+  onOpenWeeklyGoals?: () => void;
+  /** Opens the weekly goal form for this task (open tasks only; hidden while it is this week's goal). */
+  onAddToWeeklyGoals?: () => void;
   onEdit: () => void;
   onDelete: () => void;
 }) {
@@ -156,6 +164,17 @@ export function TaskRow({
                   <Timer size={15} />
                 </button>
               )}
+              {onAddToWeeklyGoals && !task.completed && !locked && (
+                <button
+                  type="button"
+                  onClick={onAddToWeeklyGoals}
+                  className={`p-1.5 text-content-muted transition-colors hover:text-content-secondary ${TAP_TARGET_Y}`}
+                  aria-label={`Add "${task.title}" to weekly goals`}
+                  title="Add to weekly goals"
+                >
+                  <Target size={15} />
+                </button>
+              )}
               <button
                 type="button"
                 onClick={onEdit}
@@ -195,6 +214,11 @@ export function TaskRow({
             {task.dueDate && (
               <Chip tone={overdue ? 'danger' : dueToday ? 'warning' : 'neutral'} icon={<Calendar size={10} className="shrink-0" />}>
                 {overdue ? 'Overdue' : dueToday ? 'Today' : 'Due'} {formatDateShort(task.dueDate)}
+              </Chip>
+            )}
+            {weeklyGoalLabel && (
+              <Chip tone="success" icon={<Target size={10} className="shrink-0" />} onClick={onOpenWeeklyGoals} title="Open Weekly goals">
+                {weeklyGoalLabel}
               </Chip>
             )}
           </div>

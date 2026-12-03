@@ -395,6 +395,7 @@ function App() {
                   {view === 'projects-goals' && (
                     <ProjectsGoalsView
                       store={store}
+                      onNavigate={setView}
                       onStartFocusSession={(taskTitle) => {
                         sessionStorage.setItem('ascend_pending_focus_task', taskTitle);
                         setView('prefrontal');

@@ -21,6 +21,7 @@ const MODULE_LABEL: Record<string, string> = {
   exercise: 'Exercise',
   reading: 'Reading',
   skill: 'Skill',
+  task: 'Task',
 };
 
 const ANY_LABEL: Record<string, string> = {
@@ -41,7 +42,9 @@ function linkedLabel(item: WeeklyGoalItem, state: AppState): string {
         ? state.libraryBooks.find((b) => b.id === id || b.linkedBookId === id)?.title
         : item.linkedModule === 'skill'
           ? state.skills.find((s) => s.id === id)?.name
-          : id; // exercise goals store the workout type itself
+          : item.linkedModule === 'task'
+            ? (state.tasks || []).find((t) => t.id === id)?.title
+            : id; // exercise goals store the workout type itself
   const drillId = item.linkedModule === 'skill' ? parseDrillMetricKey(item.linkedMetricKey) : null;
   const drill = drillId !== null ? findDrill(state.skills.find((s) => s.id === id), drillId) : undefined;
   if (name && drill) return `${module} · ${name} · ${drill.name}`;
@@ -179,6 +182,8 @@ export function GoalRow({
               </button>
             </p>
           )
+        ) : prog.finishedBefore && !achieved ? (
+          <p className="text-xs text-content-muted">Finished before this week, so it doesn't tick here.</p>
         ) : (
           <div className="space-y-1.5">
             <div className="flex items-baseline justify-between gap-3 text-xs">

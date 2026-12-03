@@ -4,7 +4,7 @@ import type { HowItWorksGuide } from '@/components/ui/HowItWorks';
 /**
  * Projects & Goals. Rules from lib/projectProgress.ts (progress bottom-up, automatic status, manual
  * items, Set progress by hand), components/projects/hierarchy.ts (getLockStatus, goalStatusPatch) and TaskRow.tsx
- * ("Unlocks when … is done", focus button). Earns no points (marketing projectsGoals FAQ).
+ * ("Unlocks when … is done", focus button, Add to weekly goals button). Earns no points (marketing projectsGoals FAQ).
  */
 export const projectsGoalsGuide: HowItWorksGuide = {
   title: 'How goals, projects and tasks work',
@@ -43,6 +43,7 @@ export const projectsGoalsGuide: HowItWorksGuide = {
     'Turn on Set progress by hand for a goal or project to update it yourself. Its projects or tasks stay linked but never change it.',
     'A goal with projects becomes Achieved on its own when all of them are done, unless you set it by hand.',
     'Start a focus session from any open task with its timer button.',
+    'Add an open task to this week’s or next week’s goals with its target button. The goal ticks itself when you finish the task.',
     'Tap Reorder to put goals, a goal’s projects, tasks or a task’s subtasks in your own order. Done items stay under Done.',
   ],
   points: [

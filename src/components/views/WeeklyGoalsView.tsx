@@ -17,7 +17,7 @@ import { weekKey, getWeekDates, offsetWeekKey, formatWeekRange, parseDate, local
 import { useLocalDayKey } from '@/lib/time/useLocalDayKey';
 import { isReflectionWindowOpen, weeklyScoringGoals } from '@/lib/points/weeklyAwards';
 import { WeeklyGoalItem } from '@/types';
-import { computeLinkedGoalProgress, GoalProgressResult, linkedItemExists } from '@/lib/items/linkedGoalMetrics';
+import { computeLinkedGoalProgress, GoalProgressResult, linkedItemExists, linkedTask } from '@/lib/items/linkedGoalMetrics';
 import { TAP_TARGET } from '@/components/ui/primitives/shared';
 import { BarChart } from '@/components/ui/charts';
 import { CountUp, Reveal } from '@/components/ui/Motion';
@@ -165,6 +165,8 @@ export function WeeklyGoalsView({
         const title = g.title.trim().toLowerCase();
         // Settled: achieved in its week (the flag the points use) or its live progress reached the target.
         const settled = g.completed || g.done || getGoalProgress(g, doc.weekKey).percent >= 100;
+        // A task goal whose task is already finished has nothing left to carry (Zakria 2026-12-03, D5).
+        if (g.linkedModule === 'task' && linkedTask(store.state, g.linkedItemId)?.completed) return;
         const addressed = carriedIds.has(g.id) || currentTitles.has(title) || supersededKeys.has(`${doc.weekKey}:${title}`);
         if (!settled && !g.archived && !g.carryOverDismissed && !addressed) {
           const deletedLink = isLinkedGoal(g) && !linkedItemExists(g, store.state) ? deletedLinkNoun(g, store.state) : undefined;
@@ -197,6 +199,8 @@ export function WeeklyGoalsView({
       store.addWeeklyGoalItem(selectedWeekKey, payload);
       showSuccessToast('Goal added', `"${payload.title}" is on your list.`);
     }
+    // A task finished earlier this week ticks its new goal at once.
+    if (payload.linkedModule === 'task') store.syncLinkedWeeklyGoals();
   };
 
   const [deletingGoal, setDeletingGoal] = useState<WeeklyGoalItem | null>(null);
@@ -472,6 +476,7 @@ export function WeeklyGoalsView({
         state={store.state}
         weekGoals={weekGoals}
         weekText={selectedText}
+        weekKey={selectedWeekKey}
         onClose={() => setFormOpen(false)}
         onSave={saveGoal}
         onNavigate={onNavigate}
