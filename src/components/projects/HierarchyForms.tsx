@@ -9,6 +9,18 @@ import { toUserMessage } from '@/lib/app/userMessage';
 import { nameTaken, sameName } from '@/lib/items/uniqueNames';
 import { dateBounds, sanitizeDate, subtasksToSave } from './hierarchyFormRules';
 import { goalSwitchOffOutcome, projectSwitchOffOutcome } from './hierarchy';
+import { trustedNow } from '@/lib/time/clock';
+import { weekKey as weekKeyOf } from '@/lib/time/dates';
+import { withCompletionTime } from '@/lib/items/taskCompletion';
+import {
+  goalLinkingTask,
+  linkableGoals,
+  parseTaskGoalChoice,
+  taskGoalChoiceIssue,
+  taskGoalChoiceValue,
+  type TaskGoalChoice,
+  type TaskGoalWeek,
+} from '@/lib/items/taskWeeklyGoal';
 
 /**
  * Create/edit dialogs for goals, projects and tasks. Each is mounted fresh for every open (the
@@ -432,12 +444,27 @@ export function ProjectFormDialog({
 
 export type TaskPayload = Pick<Task, 'title' | 'description' | 'projectId' | 'dueDate' | 'priority' | 'subtasks'>;
 
+/** "Weekly goal" field options: none, a new goal in a week, or an existing goal (set by hand) to link. */
+function weeklyGoalOptions(weeks: TaskGoalWeek[]): { value: string; label: string }[] {
+  return [
+    { value: '', label: 'None' },
+    ...weeks.map((w) => ({ value: taskGoalChoiceValue({ kind: 'new', week: w.key }), label: `New goal ${w.label.toLowerCase()}` })),
+    ...weeks.flatMap((w) =>
+      linkableGoals(w.goals).map((g) => ({
+        value: taskGoalChoiceValue({ kind: 'link', week: w.key, goalId: g.id }),
+        label: `Link "${g.title}" (${w.label.toLowerCase()}${g.completed ? ', done' : ''})`,
+      }))
+    ),
+  ];
+}
+
 export function TaskFormDialog({
   open,
   editing,
   projects,
   tasks,
   defaultProjectId,
+  goalWeeks = [],
   onClose,
   onSave,
 }: {
@@ -447,8 +474,11 @@ export function TaskFormDialog({
   /** Every task; names are unique within one project (or among tasks with no project). */
   tasks: Task[];
   defaultProjectId?: string;
+  /** This week and next week with their goals: the task can become a goal there, or follow one of them. */
+  goalWeeks?: TaskGoalWeek[];
   onClose: () => void;
-  onSave: (payload: TaskPayload) => void;
+  /** `goal` = the weekly goal choice (saved after the task, in the same save). */
+  onSave: (payload: TaskPayload, goal: TaskGoalChoice) => void;
 }) {
   const [title, setTitle] = useState(editing?.title ?? '');
   const [description, setDescription] = useState(editing?.description ?? '');
@@ -457,10 +487,11 @@ export function TaskFormDialog({
   const [priority, setPriority] = useState<TaskPriority>(editing?.priority ?? 'medium');
   const [subtasks, setSubtasks] = useState<TaskSubtask[]>(() => [...(editing?.subtasks || [])]);
   const [newSubtask, setNewSubtask] = useState('');
+  const [weeklyGoal, setWeeklyGoal] = useState('');
   const issues = useFormController();
-  const form = useUnsavedChanges(open, [title, description, projectId, dueDate, priority, subtasks, newSubtask] as const, {
+  const form = useUnsavedChanges(open, [title, description, projectId, dueDate, priority, subtasks, newSubtask, weeklyGoal] as const, {
     key: `task:${editing?.id ?? 'new'}`,
-    restore: ([t, d, p, dd, pr, subs, ns]) => {
+    restore: ([t, d, p, dd, pr, subs, ns, wg]) => {
       setTitle(t);
       setDescription(d);
       setProjectId(p);
@@ -468,8 +499,35 @@ export function TaskFormDialog({
       setPriority(pr);
       setSubtasks([...subs]);
       setNewSubtask(ns);
+      setWeeklyGoal(wg);
     },
   });
+
+  // Weeks where a goal already follows this task are shown as a status line, not offered again
+  // (unlinking stays on Weekly goals: removing a goal can take back today's points).
+  const linkedWeeks = goalWeeks.flatMap((w) => {
+    const goal = goalLinkingTask(w.goals, editing?.id);
+    return goal ? [{ week: w, goal }] : [];
+  });
+  const openWeeks = goalWeeks.filter((w) => !linkedWeeks.some((l) => l.week.key === w.key));
+  const goalChoice = parseTaskGoalChoice(weeklyGoal);
+  const chosenGoal = goalChoice.kind === 'link' ? openWeeks.find((w) => w.key === goalChoice.week)?.goals.find((g) => g.id === goalChoice.goalId) : undefined;
+  const weeklyGoalHint =
+    goalChoice.kind === 'new'
+      ? "A weekly goal with this task's name. It ticks itself when the task is done."
+      : chosenGoal?.completed
+        ? 'This goal is ticked now. Linked, it ticks again when the task is done.'
+        : chosenGoal
+          ? 'The goal keeps its name and ticks itself when the task is done.'
+          : undefined;
+
+  /** The task as the store will save it: done when all subtasks are (else as it was), with its completion time. */
+  const taskAfterSave = () => {
+    const subs = subtasksToSave(subtasks, newSubtask);
+    const completed = subs.length > 0 ? subs.every((st) => st.completed) : Boolean(editing?.completed);
+    const base = { ...(editing ?? { title, subtasks: subs, createdAt: '' }), id: editing?.id ?? '__new_task__', completed } as Task;
+    return withCompletionTime(editing ?? undefined, base, trustedNow().toISOString());
+  };
 
   const addSubtask = () => {
     const subtaskTitle = newSubtask.trim();
@@ -500,6 +558,19 @@ export function TaskFormDialog({
     return null;
   };
 
+  // Same rules as the Weekly goals form (one goal per task in a week, a finished task not into a
+  // later week, unique goal names), checked before anything is saved.
+  const weeklyGoalIssue = () => {
+    const message = taskGoalChoiceIssue({
+      choice: goalChoice,
+      task: taskAfterSave(),
+      title,
+      weeks: openWeeks,
+      currentWeekKey: weekKeyOf(trustedNow()),
+    });
+    return message ? { message, field: 'pg-task-weekly-goal' } : null;
+  };
+
   const handleSubmit = () => {
     if (!title.trim()) return;
     try {
@@ -510,7 +581,7 @@ export function TaskFormDialog({
         dueDate: sanitizeDate(dueDate, editing?.dueDate),
         priority,
         subtasks: subtasksToSave(subtasks, newSubtask),
-      });
+      }, goalChoice);
       onClose();
     } catch (err) {
       issues.showError(toUserMessage(err, "Couldn't save this task. Try again."));
@@ -538,7 +609,8 @@ export function TaskFormDialog({
                 message: projectId ? 'This project already has a task with this name.' : 'You already have a task with this name.',
                 field: 'pg-task-title',
               }
-            : pastDateIssue(dueDate, editing?.dueDate, 'pg-task-due-date'))
+            : pastDateIssue(dueDate, editing?.dueDate, 'pg-task-due-date')) ??
+          weeklyGoalIssue()
         }
         className="space-y-4"
       >
@@ -587,6 +659,27 @@ export function TaskFormDialog({
           value={dueDate}
           onChange={(e) => setDueDate(e.target.value)}
         />
+        {linkedWeeks.map(({ week, goal }) => (
+          <p key={week.key} className="text-xs text-content-muted" role="status">
+            {week.label}&apos;s goal: <span className="text-content-secondary">{goal.title}</span>. Change it on Weekly goals.
+          </p>
+        ))}
+        {openWeeks.length > 0 && (
+          <Select
+            id="pg-task-weekly-goal"
+            label="Weekly goal"
+            optional
+            value={weeklyGoal}
+            onChange={(e) => setWeeklyGoal(e.target.value)}
+            hint={weeklyGoalHint}
+          >
+            {weeklyGoalOptions(openWeeks).map((o) => (
+              <option key={o.value || 'none'} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </Select>
+        )}
         <div role="group" aria-labelledby="pg-task-subtasks-label">
           <p id="pg-task-subtasks-label" className="label mb-1.5 block">
             Subtasks <span className="font-normal text-content-muted">(the task ticks itself when all are done)</span>

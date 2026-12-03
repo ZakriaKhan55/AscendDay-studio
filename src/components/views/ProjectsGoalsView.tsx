@@ -48,6 +48,7 @@ import { LazyReorderList, ReorderButton } from '@/components/ui/Reorder';
 import { Chip } from '@/components/projects/ItemCard';
 import { GoalFormDialog as WeeklyGoalFormDialog, type GoalPayload as WeeklyGoalPayload } from '@/components/weekly/GoalFormDialog';
 import type { View } from '@/lib/app/views';
+import { saveTaskWithWeeklyGoal, type TaskGoalChoice, type TaskGoalWeek } from '@/lib/items/taskWeeklyGoal';
 
 type SubViewTab = 'goals' | 'projects' | 'tasks';
 type TabOrder = 'taskFirst' | 'projectFirst' | 'goalFirst';
@@ -468,15 +469,19 @@ export function ProjectsGoalsView({
     }
   };
 
-  const saveTask = (payload: TaskPayload) => {
+  // This week and next with their goals: the task form can add the task as a goal there or link one.
+  const taskGoalWeeks: TaskGoalWeek[] = [
+    { key: currentWeekKey, label: 'This week', goals: thisWeekGoals },
+    { key: nextWeekKey, label: 'Next week', goals: nextWeekGoals },
+  ];
+
+  const saveTask = (payload: TaskPayload, goal: TaskGoalChoice) => {
     const editing = taskForm?.editing ?? null;
-    if (editing) {
-      store.updateTask(editing.id, payload);
-      showSuccessToast('Task saved', `"${payload.title}" is updated.`);
-    } else {
-      store.createTask({ ...payload, completed: false });
-      showSuccessToast('Task added', `"${payload.title}" is on your list.`);
-    }
+    saveTaskWithWeeklyGoal(store, editing, payload, goal);
+    const goalText =
+      goal.kind === 'none' ? '' : ` It's in ${goal.week === currentWeekKey ? "this week's" : "next week's"} goals.`;
+    if (editing) showSuccessToast('Task saved', `"${payload.title}" is updated.${goalText}`);
+    else showSuccessToast('Task added', `"${payload.title}" is on your list.${goalText}`);
   };
 
   const handleQuickAddTask = async (e: React.FormEvent) => {
@@ -1165,6 +1170,7 @@ export function ProjectsGoalsView({
           projects={projects}
           tasks={tasks}
           defaultProjectId={taskForm.projectId}
+          goalWeeks={taskGoalWeeks}
           onClose={() => setTaskForm(null)}
           onSave={saveTask}
         />
