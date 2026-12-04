@@ -1225,6 +1225,12 @@ export function useAppState() {
     let accountLoad: { userId: string; done: Promise<void> } | null = null;
     /** The account whose load was applied last (currentUserRef follows only after the next render). */
     let appliedUserId: string | null = null;
+    /**
+     * Moves when this tab leaves the account it was signing in to: a sign-out, or a load started for
+     * a different account. Loads of the same account leave it, so an event that waited on one still runs.
+     */
+    let accountEpoch = 0;
+    let epochUserId: string | null = null;
     const trackAccountLoad = (userId: string, load: Promise<void>): Promise<void> => {
       const done = load.finally(() => {
         if (accountLoad?.done === done) accountLoad = null;
@@ -1265,6 +1271,11 @@ export function useAppState() {
     /** Leaves the signed-in account: guest state on screen, nothing more saved for the account. */
     const applySignedOut = () => {
       endStoredSessionWait();
+      // A load still running is thrown away (the generation moves below): a sign-in after this one,
+      // by SIGNED_OUT or a lost session, does not wait for it.
+      accountLoad = null;
+      accountEpoch++;
+      epochUserId = null;
       const myGeneration = ++authGenerationRef.current;
       clearLeagueStandings();
 
@@ -1331,9 +1342,6 @@ export function useAppState() {
         if (!mounted) return;
 
         if (event === 'SIGNED_OUT') {
-          // A load still running is thrown away (applySignedOut moves the generation): a sign-in
-          // after this one does not wait for it.
-          accountLoad = null;
           applySignedOut();
           return;
         }
@@ -1360,16 +1368,25 @@ export function useAppState() {
           // A load of this account is running: wait for it, then decide as if this event came after it
           // (a sign-in event then finds the account loaded; an email change or a guest that became a
           // member loads again, after it and not beside it).
+          const epochBeforeWait = accountEpoch;
           for (let running = runningAccountLoad(session.user.id); running; running = runningAccountLoad(session.user.id)) {
             await running.catch(() => undefined);
             if (!mounted) return;
           }
+          // Signed out (or another account signed in) while this waited: this event's session is gone.
+          if (epochBeforeWait !== accountEpoch) return;
+          // logout() is running: its SIGNED_OUT will end this account; a load now would race its cleanup.
+          if (isLoggingOutRef.current) return;
           const loaded = currentUserRef.current?.id === session.user.id || appliedUserId === session.user.id;
           if (event !== 'USER_UPDATED' && !guestBecameMember && isHydrated.current && loaded) {
             setIsAuthChecking(false);
             return;
           }
 
+          if (epochUserId !== session.user.id) {
+            epochUserId = session.user.id;
+            accountEpoch++;
+          }
           const myGeneration = ++authGenerationRef.current;
           if (event === 'SIGNED_IN') setIsSessionLoading(true);
           if (currentUserRef.current?.id !== session.user.id) {
