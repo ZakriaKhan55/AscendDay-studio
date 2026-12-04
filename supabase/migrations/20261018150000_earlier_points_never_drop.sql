@@ -125,7 +125,7 @@ DECLARE
   v_metadata    jsonb;
 BEGIN
   IF v_start IS NULL OR v_start < DATE '2026-10-01' THEN
-    RETURN; -- POINTS_V2_START_DATE_KEY: older weeks keep what they have
+    RETURN; -- weeks before 2026-10-01 keep what they have (guard removed 2026-12-04)
   END IF;
   v_start_at := v_start::timestamp AT TIME ZONE p_tz;
   v_end_at := (v_start + 7)::timestamp AT TIME ZONE p_tz - interval '1 millisecond';

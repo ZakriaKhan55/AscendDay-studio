@@ -5,7 +5,7 @@
 --     completion time (calculateWeeklyGoalsPoints in src/lib/pointsConfig.ts), so at most 15.
 --     Only the user's current and previous local week are (re)computed, as the app's sweep did
 --     (reconcileWeeklyGoalsPointsForAllWeeks); weeks of a closed season and weeks starting
---     before 2026-10-01 (POINTS_V2_START_DATE_KEY) stay as they are. In the week a season
+--     before 2026-10-01 stay as they are. In the week a season
 --     starts, the earlier season's row is frozen and the new season gets
 --     weekly_goal_<weekKey>_s<N> = the week's total minus it (src/lib/weeklyGoalSeasons.ts).
 --     A goal's achieved flag is the app's (a linked goal's progress is computed by the app;
@@ -111,7 +111,7 @@ DECLARE
   v_metadata   jsonb;
 BEGIN
   IF v_start IS NULL OR v_start < DATE '2026-10-01' THEN
-    RETURN; -- POINTS_V2_START_DATE_KEY: older weeks keep what they have
+    RETURN; -- weeks before 2026-10-01 keep what they have (guard removed 2026-12-04)
   END IF;
   v_start_at := v_start::timestamp AT TIME ZONE p_tz;
   v_end_at := (v_start + 7)::timestamp AT TIME ZONE p_tz - interval '1 millisecond';

@@ -5,8 +5,8 @@ import { weekKey, todayKey, getWeekDates, addDays, parseDate } from '../time/dat
 import { excisePointsEntriesInternal } from './stateAwards';
 import { addPointsInternal } from './pointsLedger';
 import { getWeeklyGoalEntryId, getWeeklyGoalSeasonSplitEntryId, getSeasonBoundaryInWeek, isWeeklyGoalSeasonSplitEntryId, isWeekBeforeSeason } from '../leagues/weeklyGoalSeasons';
-import { weeklyScoringGoals, heldCountedGoals, mergeHeldGoals, legacyHeldWeeklyPoints, weeklyGoalAwardTimestamp, countedGoalRefs, reflectionWindow, isReflectionWindowOpen } from './weeklyAwards';
-import { calculateWeeklyGoalsPoints, calculateWeeklyGoalsPointsBefore, POINTS_V2_START_DATE_KEY, WEEKLY_REFLECTION_POINTS } from './pointsConfig';
+import { weeklyScoringGoals, heldCountedGoals, mergeHeldGoals, weeklyGoalAwardTimestamp, countedGoalRefs, reflectionWindow, isReflectionWindowOpen } from './weeklyAwards';
+import { calculateWeeklyGoalsPoints, calculateWeeklyGoalsPointsBefore, WEEKLY_REFLECTION_POINTS } from './pointsConfig';
 import { leagueNow, getSeasonStart } from '../time/leagueTime';
 import { computeLinkedGoalProgress, linkedGoalCrossing, linkedEntryPresent } from '../items/linkedGoalMetrics';
 import { trustedNow } from '../time/clock';
@@ -131,15 +131,6 @@ export function getWeeklyReflectionNetPoints(state: AppState, weekKey: string): 
 }
 
 /**
- * A week's goal row written before metadata.counted existed keeps what it held before today: the
- * same row with only its amount lowered to `amount` (ascend_recompute_weekly_goal_awards).
- */
-function withWeeklyEntryAmount(baseState: AppState, entry: PointsEntry, amount: number): Partial<AppState> {
-  const { excisedEntryIds: _excised, ...excised } = excisePointsEntriesInternal(baseState, (e) => e?.id === entry.id);
-  return addPointsInternal({ ...baseState, ...excised }, amount, entry.reason, entry.source, entry.metadata, entry.timestamp, entry.id);
-}
-
-/**
  * Weekly Goals points for a week the active season started in.
  * The earlier season's entry (`weekly_goal_<weekKey>`) is frozen with that season; this season
  * gets only what the week earns beyond it, in its own entry, so the weekly cap still holds.
@@ -167,11 +158,6 @@ function recomputeSeasonSplitWeeklyGoalsPoints(
     ? earlierEntry.amount || 0
     : calculateWeeklyGoalsPointsBefore(scoringGoals, seasonStart);
   const newPoints = Math.max(0, score.pointsAwarded - earlierSeasonPoints);
-
-  const legacyHold = legacyHeldWeeklyPoints(existing, todayStartMs);
-  if (existing && legacyHold > newPoints) {
-    return legacyHold < existing.amount ? withWeeklyEntryAmount(baseState, existing, legacyHold) : {};
-  }
 
   const timestamp = weeklyGoalAwardTimestamp(scoringGoals, seasonStart, leagueNow());
   if (existing ? existing.amount === newPoints && existing.timestamp === timestamp : newPoints === 0) {
@@ -243,11 +229,6 @@ export const recomputeWeeklyGoalsPointsForState = (
   const score = calculateWeeklyGoalsPoints(scoringGoals);
   const newPoints = score.pointsAwarded;
   const canonicalTimestamp = weeklyGoalAwardTimestamp(scoringGoals, getWeekDates(targetWeekKey).start, leagueNow());
-
-  const legacyHold = legacyHeldWeeklyPoints(existingEntry, todayStartMs);
-  if (existingEntry && legacyHold > newPoints) {
-    return legacyHold < existingEntry.amount ? withWeeklyEntryAmount(baseState, existingEntry, legacyHold) : {};
-  }
 
   // True no-op: exactly one canonical entry already matching current target points and time
   if (
@@ -345,11 +326,6 @@ export function reconcileWeeklyGoalsPointsForAllWeeks(
     try {
       if (isWeekBeforeSeason(doc.weekKey, activeSeasonStart)) {
         continue; // Closed-season weeks are frozen
-      }
-      const { start } = getWeekDates(doc.weekKey);
-      const weekStartKey = todayKey(start);
-      if (weekStartKey < POINTS_V2_START_DATE_KEY) {
-        continue;
       }
     } catch {
       continue;

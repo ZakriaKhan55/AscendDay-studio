@@ -1,6 +1,6 @@
 import type { PointsEntry, WeeklyGoalItem } from '@/types';
 import { getWeekDates } from '../time/dates';
-import { WEEKLY_GOALS_POINTS, getCountedWeeklyGoals, getWeeklyGoalCompletionTime } from './pointsConfig';
+import { getCountedWeeklyGoals, getWeeklyGoalCompletionTime } from './pointsConfig';
 
 /**
  * Weekly goal and reflection points are written by the server
@@ -83,15 +83,6 @@ export function mergeHeldGoals(...lists: CountedGoalRef[][]): CountedGoalRef[] {
     if (!prev || instantMs(h.at) < instantMs(prev.at)) byId.set(h.id, h);
   }
   return [...byId.values()];
-}
-
-/**
- * A row written before metadata.counted existed: the points it held before today (all of them when
- * it was stamped before today, else all but the goal stamped today). 0 for rows with metadata.counted.
- */
-export function legacyHeldWeeklyPoints(entry: PointsEntry | null | undefined, todayStartMs: number): number {
-  if (!entry || Array.isArray(entry.metadata?.counted) || typeof entry.amount !== 'number') return 0;
-  return instantMs(entry.timestamp) < todayStartMs ? entry.amount : Math.max(entry.amount - WEEKLY_GOALS_POINTS.pointsPerGoal, 0);
 }
 
 /**
