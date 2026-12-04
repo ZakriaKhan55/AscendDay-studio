@@ -11,9 +11,9 @@ import { PFC_POINTS } from './pointsConfig';
  * (supabase/migrations/20261109140000_focus_points_12min.sql); mirror src/lib/focusAwards.ts.
  *
  * Older rows keep the rule they were logged under (points_rule NULL), so an earlier day never changes:
- * - Rule R1 (rows with a planned length, 2026-11-04 to the rule-2 switch; ascend_focus_r1_points in
- *   20261104140000_focus_partial_points.sql): 2 pts at 25 min, +1 at 35, 45 ... 85, and a finish
- *   bonus (+1 for plans of 50 to 89 min, +2 for 90 or more).
+ * - Rule R1 (rows with a planned length, 2026-11-04 to the rule-2 switch; from
+ *   20261104140000_focus_partial_points.sql): 2 pts at 25 min, +1 at 35, 45 ... 85, and a finish bonus
+ *   (+1 for plans of 50 to 89 min, +2 for 90 or more).
  * - Rows without a planned length keep the old tiers (pointsConfig PFC_POINTS.focus.tiers).
  * A day with rows of both kinds earns min(10, old-rule points + floor(rule-2 minutes / 12)).
  */
@@ -30,7 +30,6 @@ export const FOCUS_MILESTONES = [25, 35, 45, 55, 65, 75, 85] as const;
 export const FOCUS_MIN_MINUTES = FOCUS_MILESTONES[0];
 export const FOCUS_FIRST_MILESTONE_POINTS = 2;
 export const FOCUS_STEP_POINTS = 1;
-export const FOCUS_STEP_MINUTES = 10;
 /** R1 only: finish bonus by planned length, longest first. */
 export const FOCUS_FINISH_BONUS = [
   { minPlanned: 90, points: 2 },
