@@ -65,7 +65,10 @@ const { RankUpCelebration } = await import('../ui/RankUpCelebration');
   await wait();
   const overlay = find((el) => el.getAttribute('role') === 'dialog', 'the rank-up overlay');
   assert(findAll((el) => el.tagName === 'P' && textOf(el).startsWith('Misses now cost')).length === 0, 'Starter -> Learner: no penalty line');
-  assert(String(overlay.getAttribute('aria-describedby') ?? '').split(' ').length === 1, 'Starter -> Learner: description only');
+  // Exactly one non-empty id, and it names a real element (an absent attribute must not pass).
+  const ids = String(overlay.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean);
+  assert(ids.length === 1, `Starter -> Learner: description only (got ${JSON.stringify(ids)})`);
+  find((el) => el.getAttribute('id') === ids[0], 'the element the overlay description names');
   flushSync(() => root.unmount());
 }
 
