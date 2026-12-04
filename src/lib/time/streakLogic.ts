@@ -158,9 +158,7 @@ export function calculateUnifiedStreak(
     const lin = lineageMap.get(name)!;
     if (h.category) lin.category = h.category;
 
-    const completionsEntries = Array.isArray(h.completions)
-      ? h.completions.map((c) => [c, { done: true }] as const)
-      : Object.entries(h.completions || {});
+    const completionsEntries = Object.entries(h.completions || {});
 
     completionsEntries.forEach(([dateKey, c]) => {
       if (c && c.done) {

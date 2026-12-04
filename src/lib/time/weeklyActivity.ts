@@ -106,9 +106,7 @@ export function dailyHabitCompletions(habits: Habit[], days: string[]): DayHabit
     for (const habit of daily) {
       if (habit.createdAtPeriod && habit.createdAtPeriod > day) continue;
       total++;
-      const completions = habit.completions as Habit['completions'] | string[] | undefined;
-      // Legacy accounts stored completions as an array of keys (store.isHabitDone handles both).
-      const isDone = Array.isArray(completions) ? completions.includes(day) : completions?.[day]?.done === true;
+      const isDone = habit.completions?.[day]?.done === true;
       if (isDone) done++;
     }
     return { day, done, total };

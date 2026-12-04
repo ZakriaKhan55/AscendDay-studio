@@ -110,12 +110,6 @@ export const LINKED_GOAL_METRICS: Record<LinkedModule, LinkedGoalMetricDefinitio
       entries: (state, item, dateStrings) => {
         const habit = (state.habits || []).find((h) => h.id === item.linkedItemId);
         if (!habit || !habit.completions) return [];
-        if (Array.isArray(habit.completions)) {
-          // Defensive only: sanitizeState() turns legacy string[] completions into the map form.
-          return (habit.completions as string[])
-            .filter((d) => dateStrings.includes(d))
-            .map((d) => ({ id: d, at: dayInstant(d), value: 1 }));
-        }
         // A weekly habit's ticks are keyed by week (periodKey), not by day: it counts once a week.
         if (habit.frequency === 'weekly') {
           const start = parseDate(dateStrings[0]);
@@ -232,7 +226,7 @@ export function linkedEntryPresent(item: WeeklyGoalItem, state: AppState, entryI
       const habit = (state.habits || []).find((h) => h.id === item.linkedItemId);
       const completions = habit?.completions;
       if (!completions) return false;
-      return Array.isArray(completions) ? (completions as string[]).includes(entryId) : entryId in completions;
+      return entryId in completions;
     }
     case 'exercise':
       return (state.workouts || []).some((w) => w.id === entryId);

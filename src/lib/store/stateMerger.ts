@@ -106,19 +106,10 @@ export function mergeTaskCopies(baseT: Task, incT: Task, tombstoneSet: ReadonlyS
 }
 
 function normalizeHabitCompletions(
-  completions: Habit['completions'] | string[] | undefined,
+  completions: Habit['completions'] | undefined,
   fallbackTime: string
 ): Record<string, { done: boolean; updatedAt: string; pointsAwarded?: number }> {
   if (!completions) return {};
-  if (Array.isArray(completions)) {
-    const res: Record<string, { done: boolean; updatedAt: string; pointsAwarded?: number }> = {};
-    for (const d of completions) {
-      if (typeof d === 'string' && d) {
-        res[d] = { done: true, updatedAt: fallbackTime };
-      }
-    }
-    return res;
-  }
   const res: Record<string, { done: boolean; updatedAt: string; pointsAwarded?: number }> = {};
   for (const [key, val] of Object.entries(completions)) {
     if (val && typeof val === 'object') {

@@ -10,13 +10,8 @@ import { HabitCheck, isReadingLinked } from './HabitCheck';
 
 const HISTORY_PERIODS = 7;
 
-type Completions = Habit['completions'] | string[] | undefined;
-
-/** Legacy accounts stored completions as an array of keys; every reader accepts both. */
 function completionOf(habit: Habit, key: string): { done: boolean; pointsAwarded?: number } {
-  const completions = habit.completions as Completions;
-  if (Array.isArray(completions)) return { done: completions.includes(key) };
-  const c = completions?.[key];
+  const c = habit.completions?.[key];
   return { done: c?.done === true, pointsAwarded: c?.pointsAwarded };
 }
 

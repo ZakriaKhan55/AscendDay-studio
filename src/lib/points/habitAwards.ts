@@ -67,11 +67,9 @@ export function computeHabitAwards(
     if (!habit || !isDailyHabit(habit)) continue;
     const points = presetHabitPoints(habit);
     if (points <= 0) continue;
-    const completions = habit.completions as Habit['completions'] | string[] | undefined;
-    const done = Array.isArray(completions) ? completions.includes(day) : completions?.[day]?.done === true;
-    if (!done) continue;
-    const checkedAt =
-      (Array.isArray(completions) ? undefined : completions?.[day]?.updatedAt) || habit.updatedAt || habit.createdAt || '';
+    const completion = habit.completions?.[day];
+    if (completion?.done !== true) continue;
+    const checkedAt = completion.updatedAt || habit.updatedAt || habit.createdAt || '';
     const candidate = { habit, item: { id: habit.id, nominalPoints: points, updatedAt: checkedAt } };
     const existing = byName.get(habit.name);
     const earlier =

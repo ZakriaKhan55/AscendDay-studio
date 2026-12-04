@@ -638,10 +638,7 @@ export function pactCanStillFinish(cells: readonly PactDayCell[]): boolean {
 
 /** Whether a daily habit is done on this day (today unless given). */
 export function habitDoneOn(habit: Habit, day: string = todayKey()): boolean {
-  const completions = habit.completions as Habit['completions'] | string[] | undefined;
-  if (!completions) return false;
-  if (Array.isArray(completions)) return completions.includes(day);
-  return completions[day]?.done === true;
+  return habit.completions?.[day]?.done === true;
 }
 
 /** Whether this side of the pact has this day ticked. */

@@ -123,7 +123,7 @@ export function applyHabitAwardsInternal(
   }
 
   const nextHabits = habits.map((h) => {
-    if (!h || !(h.id in allocation) || Array.isArray(h.completions)) return h;
+    if (!h || !(h.id in allocation)) return h;
     const comp = h.completions?.[day];
     if (!comp) return h;
     return { ...h, completions: { ...h.completions, [day]: { ...comp, pointsAwarded: allocation[h.id] } } };

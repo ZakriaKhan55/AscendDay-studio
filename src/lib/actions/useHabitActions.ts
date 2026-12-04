@@ -114,14 +114,7 @@ export function useHabitActions(setState: StoreSetState, get: () => AppState, af
         // If target had a completion today, recalculate cap allocation for the remaining habits
         let targetHadTodayDone = false;
         if (target && isDailyHabit(target) && presetHabitPoints(target) > 0) {
-          if (Array.isArray(target.completions)) {
-            targetHadTodayDone = target.completions.includes(today);
-          } else if (target.completions && typeof target.completions === 'object') {
-            const todayRecord = target.completions[today];
-            if (todayRecord?.done) {
-              targetHadTodayDone = true;
-            }
-          }
+          targetHadTodayDone = target.completions?.[today]?.done === true;
         }
 
         // Today's award leaves with the habit and the remaining habits share the freed cap.
@@ -224,9 +217,7 @@ export function useHabitActions(setState: StoreSetState, get: () => AppState, af
 
             const currentKey = habit ? periodKey(habit.frequency) : todayKey();
             const prevCompletions = habit
-              ? (Array.isArray(habit.completions)
-                  ? Object.fromEntries(habit.completions.map((c) => [c, { done: true, updatedAt: habit.updatedAt || nowIso }]))
-                  : (habit.completions || {}))
+              ? (habit.completions || {})
               : {};
             const isCurrentlyDone = prevCompletions[currentKey]?.done === true;
             completed = !isCurrentlyDone;
@@ -234,9 +225,7 @@ export function useHabitActions(setState: StoreSetState, get: () => AppState, af
             let habits = prev.habits.map((h) => {
               if (h.id !== habitId) return h;
               const key = periodKey(h.frequency);
-              const currentCompletions = Array.isArray(h.completions)
-                ? Object.fromEntries(h.completions.map((c) => [c, { done: true, updatedAt: h.updatedAt || nowIso }]))
-                : (h.completions || {});
+              const currentCompletions = (h.completions || {});
               if (!completed) {
                 return {
                   ...h,
@@ -295,11 +284,7 @@ export function useHabitActions(setState: StoreSetState, get: () => AppState, af
 
   const isHabitDone = useCallback((habit: Habit, date = trustedNow()): boolean => {
     const key = periodKey(habit.frequency, date);
-    if (!habit.completions) return false;
-    if (Array.isArray(habit.completions)) {
-      return (habit.completions as any).includes(key);
-    }
-    return habit.completions[key]?.done === true;
+    return habit.completions?.[key]?.done === true;
   }, []);
 
   return {

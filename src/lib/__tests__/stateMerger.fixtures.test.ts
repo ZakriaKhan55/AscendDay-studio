@@ -76,13 +76,13 @@ function runFixtures() {
 
   // 6. Habit completions from both devices are merged, not replaced by the LWW winner.
   {
-    const habit = (updatedAt: string, completions: string[]) =>
+    const habit = (updatedAt: string, days: string[]) =>
       ({
         id: 'h1',
         name: 'Read',
         createdAt: '2026-10-01T10:00:00.000Z',
         updatedAt,
-        completions,
+        completions: Object.fromEntries(days.map((d) => [d, { done: true, updatedAt }])),
       }) as unknown as AppState['habits'][number];
     const base = state({ habits: [habit('2026-10-01T10:00:00.000Z', ['2026-10-01'])] });
     const inc = state({ habits: [habit('2026-10-02T10:00:00.000Z', ['2026-10-02'])] });

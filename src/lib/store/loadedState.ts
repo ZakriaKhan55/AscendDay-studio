@@ -49,7 +49,7 @@ export function applyPresetHabitRemovalMigration(state: AppState, currentWeekKey
       h &&
       h.isPreset === true &&
       RETIRED_PRESET_HABIT_NAMES.has(h.name) &&
-      !(Array.isArray(h.completions) ? h.completions.includes(today) : h.completions?.[today]?.done === true)
+      h.completions?.[today]?.done !== true
   );
 
   if (habitsToRetire.length === 0) {
@@ -369,6 +369,8 @@ export function sanitizeLoadedState(loaded: Partial<AppState>, profile: UserProf
   const savedTheme = normalizeThemePreference(st.themePreference, st.themeUpdatedAt);
   const themeFields = savedTheme ? { themePreference: savedTheme } : deviceThemeFields();
 
+  // The one place an array of done keys (guest data saved on a device before 2026-11) becomes the
+  // map form; every other reader takes the map only.
   const rawSanitizedHabits = (st.habits ?? []).map((h) => {
     let normalizedCompletions: Record<string, { done: boolean; updatedAt: string; pointsAwarded?: number }> = {};
     if (Array.isArray(h.completions)) {

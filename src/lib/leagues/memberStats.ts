@@ -33,11 +33,7 @@ export type MemberStats = UserStats & {
 
 type Source = Partial<AppState>;
 
-const isDone = (habit: Habit, key: string): boolean => {
-  const completions = habit.completions as Habit['completions'] | string[] | undefined;
-  // Legacy accounts stored completions as an array of keys (store.isHabitDone handles both).
-  return Array.isArray(completions) ? completions.includes(key) : completions?.[key]?.done === true;
-};
+const isDone = (habit: Habit, key: string): boolean => habit.completions?.[key]?.done === true;
 
 
 /** The full profiles.stats object: streak and the lifetime keys production app versions read. */
@@ -54,10 +50,7 @@ export function buildMemberStats(st: Source, clock: MemberStatsClock): MemberSta
     // Lifetime keys: kept for app versions before the card (they render them). Not shown by this version.
     habitsCompletedCount: habits.reduce(
       (acc, h) =>
-        acc +
-        (Array.isArray(h.completions)
-          ? h.completions.length
-          : Object.values(h.completions || {}).filter((c) => c && c.done).length),
+        acc + Object.values(h.completions || {}).filter((c) => c && c.done).length,
       0
     ),
     habitsCompletedTodayCount: habits.filter((h) => isDone(h, clock.today)).length,

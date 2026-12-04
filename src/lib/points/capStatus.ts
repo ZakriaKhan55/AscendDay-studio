@@ -109,7 +109,7 @@ export function getCapStatus(
     const cap = PRESET_HABIT_POINTS.dailyCap;
     let earned = 0;
     for (const h of state.habits || []) {
-      if (!h || !isDailyHabit(h) || Array.isArray(h.completions)) continue;
+      if (!h || !isDailyHabit(h)) continue;
       const comp = h.completions?.[periodKey];
       if (comp?.done) {
         earned += typeof comp.pointsAwarded === 'number' ? comp.pointsAwarded : (h.points || 0);

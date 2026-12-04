@@ -91,7 +91,6 @@ function runFixtures() {
 
   assert(habitDoneOn({ ...steps, completions: doneToday }, TODAY), 'done today');
   assert(!habitDoneOn({ ...steps, completions: { [TODAY]: { done: false, updatedAt: 'x' } } }, TODAY), 'untick tombstone');
-  assert(habitDoneOn({ ...steps, completions: [TODAY] as unknown as Habit['completions'] }, TODAY), 'legacy array completions');
   assert(pactSideDoneOn({ ...p, user1DoneDates: [TODAY] }, true, TODAY), 'pact side done');
   assert(!pactSideDoneOn({ ...p, user1DoneDates: [TODAY] }, false, TODAY), 'other side not done');
 

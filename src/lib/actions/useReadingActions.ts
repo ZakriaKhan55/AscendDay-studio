@@ -105,9 +105,7 @@ export function useReadingActions(setState: StoreSetState, afterCommit: (fn: () 
       // Auto-Check / Un-Check linked reading habit (presence tracking)
       if (readingHabit) {
         const key = periodKey(readingHabit.frequency || 'daily');
-        const currentCompletions = Array.isArray(readingHabit.completions)
-          ? Object.fromEntries(readingHabit.completions.map((c) => [c, { done: true, updatedAt: readingHabit.updatedAt || trustedNow().toISOString() }]))
-          : (readingHabit.completions || {});
+        const currentCompletions = (readingHabit.completions || {});
         const isCheckedToday = currentCompletions[key]?.done === true;
 
         const nowIso = trustedNow().toISOString();
@@ -119,9 +117,7 @@ export function useReadingActions(setState: StoreSetState, afterCommit: (fn: () 
               ? {
                   ...h,
                   completions: {
-                    ...(Array.isArray(h.completions)
-                      ? Object.fromEntries(h.completions.map((c) => [c, { done: true, updatedAt: h.updatedAt || nowIso }]))
-                      : (h.completions || {})),
+                    ...(h.completions || {}),
                     [key]: { done: true, updatedAt: nowIso },
                   },
                   updatedAt: nowIso,
@@ -136,9 +132,7 @@ export function useReadingActions(setState: StoreSetState, afterCommit: (fn: () 
               ? {
                   ...h,
                   completions: {
-                    ...(Array.isArray(h.completions)
-                      ? Object.fromEntries(h.completions.map((c) => [c, { done: true, updatedAt: h.updatedAt || nowIso }]))
-                      : (h.completions || {})),
+                    ...(h.completions || {}),
                     [key]: { done: false, updatedAt: nowIso },
                   },
                   updatedAt: nowIso,
@@ -243,9 +237,7 @@ export function useReadingActions(setState: StoreSetState, afterCommit: (fn: () 
         const readingHabit = prev.habits.find((h) => h.linkedModule === 'reading');
         if (readingHabit && unreadDelta > 0) {
           const key = periodKey(readingHabit.frequency || 'daily');
-          const completions = Array.isArray(readingHabit.completions)
-            ? Object.fromEntries(readingHabit.completions.map((c) => [c, { done: true, updatedAt: readingHabit.updatedAt || now }]))
-            : readingHabit.completions || {};
+          const completions = readingHabit.completions || {};
           if (completions[key]?.done !== true) {
             updatedHabits = prev.habits.map((h) =>
               h.id === readingHabit.id
@@ -340,9 +332,7 @@ export function useReadingActions(setState: StoreSetState, afterCommit: (fn: () 
         if (readingHabit) {
           const today = todayKey();
           const key = periodKey(readingHabit.frequency || 'daily');
-          const currentCompletions = Array.isArray(readingHabit.completions)
-            ? Object.fromEntries(readingHabit.completions.map((c) => [c, { done: true, updatedAt: readingHabit.updatedAt || trustedNow().toISOString() }]))
-            : (readingHabit.completions || {});
+          const currentCompletions = (readingHabit.completions || {});
           const isCheckedToday = currentCompletions[key]?.done === true;
           const remainingPagesToday = updatedReadingLogs
             .filter((l) => l.date === today)
@@ -356,9 +346,7 @@ export function useReadingActions(setState: StoreSetState, afterCommit: (fn: () 
                 ? {
                     ...h,
                     completions: {
-                      ...(Array.isArray(h.completions)
-                        ? Object.fromEntries(h.completions.map((c) => [c, { done: true, updatedAt: h.updatedAt || nowIso }]))
-                        : (h.completions || {})),
+                      ...(h.completions || {}),
                       [key]: { done: false, updatedAt: nowIso },
                     },
                     updatedAt: nowIso,

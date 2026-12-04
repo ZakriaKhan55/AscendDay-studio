@@ -13,16 +13,9 @@ export const MAX_RETROACTIVE_PENALTY_DAYS = 90;
 
 export { getEffectiveMissMultiplier, getMissPenalty, getMissPenaltyMultiplier } from './missPenalty';
 
-/**
- * Checks if a habit was completed for a given period key.
- * Supports both modern dictionary format { [key]: { done: true } } and legacy array format.
- */
+/** Whether a habit was completed for a given period key. */
 export function isHabitPeriodCompleted(habit: Habit, pKey: string): boolean {
-  if (!habit || !habit.completions) return false;
-  if (Array.isArray(habit.completions)) {
-    return (habit.completions as string[]).includes(pKey);
-  }
-  return habit.completions[pKey]?.done === true;
+  return habit?.completions?.[pKey]?.done === true;
 }
 
 /**
