@@ -1,5 +1,5 @@
 // 1.8.0 penalties by rank: the Habits and Bad habits rows' "next miss" hint follows getMissPenalty
-// (SQL ascend_miss_penalty). Beginner shows a flat −1 (v2), never "−0"; Starter to Trainer shows half
+// (SQL ascend_miss_penalty). Beginner shows a flat −1 (rank penalties, 2026-11-24), never "−0"; Starter to Trainer shows half
 // (rounded up); Achiever the full amount.
 import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';

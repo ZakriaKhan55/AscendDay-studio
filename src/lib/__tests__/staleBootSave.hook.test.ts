@@ -16,7 +16,7 @@ await story('staleBootSave.hook (stored tab versions follow the save)', async ()
 
   const { cacheFingerprint } = await import('../sync/tabVersions');
   const stored = (key: string) => JSON.parse(h.storage.getItem(key) || '{}');
-  // The stored record must be v2 and paired with the cache now stored (else a boot ignores it).
+  // The stored record must carry the v:2 marker and be paired with the cache now stored (else a boot ignores it).
   const inStep = (collection: string, id: string) => {
     const base = stored(`ascend_sync_baseline_${UID}`)[collection]?.[id];
     const record = stored(`ascend_sync_tab_synced_${UID}`);
@@ -32,15 +32,15 @@ await story('staleBootSave.hook (stored tab versions follow the save)', async ()
   assert(tick.ok, `S3: after the tick's save the stored tab version, paired with the cache, equals the baseline (baseline ${tick.base}, stored ${tick.tab}, paired ${tick.paired})`);
   pass('S3 tick: stored tab version = baseline');
 
-  h.s().renameHabit('h2', 'H2-v1');
-  await until(() => rows('habits').some((r) => r.id === 'h2' && r.data?.name === 'H2-v1'), 'rename reached server', 5000);
+  h.s().renameHabit('h2', 'H2-this-device-edit');
+  await until(() => rows('habits').some((r) => r.id === 'h2' && r.data?.name === 'H2-this-device-edit'), 'rename reached server', 5000);
   await quiet(1500);
   const rename = inStep('habits', 'h2');
   assert(rename.ok, `S3: after the rename's save the stored tab version, paired with the cache, equals the baseline (baseline ${rename.base}, stored ${rename.tab}, paired ${rename.paired})`);
   pass('S3 rename: stored tab version = baseline');
 
-  h.s().createTask({ title: 'Task-v1' });
-  const task = () => h.s().state.tasks.find((t) => t.title === 'Task-v1');
+  h.s().createTask({ title: 'Task-this-device-edit' });
+  const task = () => h.s().state.tasks.find((t) => t.title === 'Task-this-device-edit');
   await until(() => task() && rows('tasks').some((r) => r.id === task()!.id), 'task reached server', 5000);
   await quiet(1500);
   const created = inStep('tasks', task()!.id);

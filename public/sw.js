@@ -17,7 +17,7 @@ const STATIC_CACHE_NAME = 'ascend-static-v1';
 const STATIC_FILE = /\.(?:png|svg|ico|webp|jpg|jpeg|woff2|webmanifest)$|^\/manifest\.json$/;
 // Build files (/assets/*) carry a content hash in their name and never change, so they are served
 // from this cache first. It keeps the newest ASSET_CACHE_LIMIT files; older builds' files go.
-// v2 (2026-10-18): drops a v1 cache that served a broken stylesheet to installed apps.
+// Renamed 2026-10-18: drops the earlier asset cache that served a broken stylesheet to installed apps.
 const ASSET_CACHE_NAME = 'ascend-assets-v2';
 const ASSET_CACHE_LIMIT = 200;
 // Push bookkeeping (not a page cache): the endpoint replaced in 'pushsubscriptionchange', kept
@@ -33,7 +33,7 @@ self.addEventListener('install', () => {
   self.skipWaiting();
 });
 
-// Activate event - drop every other cache whole (the old 'ascend-pwa-cache-v1' kept every URL it
+// Activate event - drop every other cache whole (the retired single cache kept every URL it
 // ever saw, version.json?t=… polls included, and grew too large to list), then take control.
 self.addEventListener('activate', (event) => {
   event.waitUntil(

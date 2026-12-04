@@ -91,7 +91,7 @@ function synced(state: AppState) {
   reset();
   const s0 = base({ tasks: [task('t1', 'Essay', false)] });
   synced(s0);
-  const edited = base({ tasks: [task('t1', 'Essay v2', false)] });
+  const edited = base({ tasks: [task('t1', 'Essay edited', false)] });
   noteEditTimes(UID, s0, edited, EDIT);
   const oldVersion = tabSyncedHashes(UID).tasks.t1;
 
@@ -114,7 +114,7 @@ function synced(state: AppState) {
   const op = outbox()['tasks:t1'];
   assert(op?.kind === 'upsert', 'the edit is queued once storage works again');
   assert(op?.updatedAt === EDIT, 'stamped with the time it was made');
-  assert(tabSyncedHashes(UID).tasks.t1 === hashOf('tasks', task('t1', 'Essay v2', false)), 'the version moves with the queued copy');
+  assert(tabSyncedHashes(UID).tasks.t1 === hashOf('tasks', task('t1', 'Essay edited', false)), 'the version moves with the queued copy');
   assert(!events.some((e) => e.type === 'ascend-sync-behind'), 'the edit is not read as an old copy');
 }
 
@@ -160,7 +160,7 @@ function synced(state: AppState) {
   // The edit's state effect marked the flag; logout saves before the debounce ran.
   markDirty(UID);
   const atLogout = dirtyMark(UID);
-  recordSyncedChanges(base({ tasks: [task('t1', 'Essay v3', false)] }));
+  recordSyncedChanges(base({ tasks: [task('t1', 'Essay edited again', false)] }));
   // The flush is sent and settled (the fake has no session, so it is settled by hand here).
   store.set(`ascend_outbox_${UID}`, '{}');
   clearDirtyAfterSave(UID, atLogout);
@@ -186,9 +186,9 @@ function synced(state: AppState) {
   assert((queued['tasks:t1'] as { onServer?: boolean }).onServer === true, 'an edit of a synced row is marked');
   assert(!(queued['tasks:t3'] as { onServer?: boolean }).onServer, 'a new row is not');
   // Edited again before its first upload: still a new row.
-  recordSyncedChanges(base({ ...local, tasks: [task('t1', 'Old, edited', false), task('t2', 'Kept', false), task('t3', 'New v2', false)] }));
+  recordSyncedChanges(base({ ...local, tasks: [task('t1', 'Old, edited', false), task('t2', 'Kept', false), task('t3', 'New, edited', false)] }));
   assert(!(outbox()['tasks:t3'] as { onServer?: boolean }).onServer, 'a new row edited before upload stays unmarked');
-  const held = base({ tasks: [task('t1', 'Old, edited', false), task('t2', 'Kept', false), task('t3', 'New v2', false)] });
+  const held = base({ tasks: [task('t1', 'Old, edited', false), task('t2', 'Kept', false), task('t3', 'New, edited', false)] });
   await flushOutbox(UID); // the saves' flushes find no session (still offline)
 
   // 40 days away; meanwhile another device deleted t1 and the purge removed it.

@@ -166,7 +166,7 @@ const before = (days: number) => {
   assert(entries.every((e) => e.metadata?.date === DAY), 'only today is recomputed; yesterday stays frozen');
 }
 
-// 9. Rank bands (ascend_miss_penalty): Beginner a flat 1 (v2), never more in a row; Starter to Trainer
+// 9. Rank bands (ascend_miss_penalty): Beginner a flat 1 (2026-11-24), never more in a row; Starter to Trainer
 //    half rounded up, the effective multiplier in the reason.
 {
   const porn = { name: 'Porn', isPreset: true };

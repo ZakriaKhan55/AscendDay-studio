@@ -109,32 +109,32 @@ COMMIT;
 
 -- ---------------------------------------------------------------------------------------------
 -- Verify, read-only (any role that can read pg_catalog):
--- V1 one overload, not SECURITY DEFINER, search_path pinned, ACL unchanged
+-- Check 1 one overload, not SECURITY DEFINER, search_path pinned, ACL unchanged
 --    (want 1 row: prosecdef false, {search_path=""}, {postgres=X/postgres,service_role=X/postgres},
 --    has_parts true):
 --   SELECT p.oid::regprocedure, p.prosecdef, p.proconfig, p.proacl, position('@S' in p.prosrc) > 0 AS has_parts
 --   FROM pg_proc p WHERE p.proname = 'ascend_league_periods';
 --
 -- Verify, SELECT only but needs the postgres role (SQL editor; the read-only role cannot EXECUTE it):
--- V2 today: no part yet, same 14 periods as before (want 0 and 14 on 2026-10-22):
+-- Check 2 today: no part yet, same 14 periods as before (want 0 and 14 on 2026-10-22):
 --   SELECT count(*) FILTER (WHERE period_id LIKE '%@S%'), count(*) FROM public.ascend_league_periods(now());
--- V3 just before the season start: no part (want 0 rows):
+-- Check 3 just before the season start: no part (want 0 rows):
 --   SELECT * FROM public.ascend_league_periods('2026-10-29 23:59:59+00') WHERE period_id LIKE '%@S%';
--- V4 first archive run of Season 2: exactly these 2 parts
+-- Check 4 first archive run of Season 2: exactly these 2 parts
 --   (want M:2026-10@S1 [Oct 1, Oct 30) and W:2026-W44@S1 [Oct 26, Oct 30), labels as above):
 --   SELECT period_id, period_type, score_start, period_end, period_label
 --   FROM public.ascend_league_periods('2026-10-30 00:15:00+00') WHERE period_id LIKE '%@S%' ORDER BY period_end, period_id;
--- V5 the plain ids are unchanged (want W:2026-W44 from Oct 30 to Nov 2, M:2026-10 from Oct 30 to Nov 1):
+-- Check 5 the plain ids are unchanged (want W:2026-W44 from Oct 30 to Nov 2, M:2026-10 from Oct 30 to Nov 1):
 --   SELECT period_id, score_start, period_end, period_label
 --   FROM public.ascend_league_periods('2026-11-02 00:15:00+00') WHERE period_id IN ('W:2026-W44', 'M:2026-10');
--- V6 next season start: W:2027-W04@S2 [Jan 25, Jan 28) and M:2027-01@S2 [Jan 1, Jan 28) besides the
+-- Check 6 next season start: W:2027-W04@S2 [Jan 25, Jan 28) and M:2027-01@S2 [Jan 1, Jan 28) besides the
 --   two Season 1 parts (want exactly 4 rows; none for W:2026-W31, M:2026-07 or M:2026-08):
 --   SELECT period_id, score_start, period_end, period_label
 --   FROM public.ascend_league_periods('2027-01-28 00:15:00+00') WHERE period_id LIKE '%@S%' ORDER BY period_end;
 -- After the 2026-10-30 00:15 UTC run (05:15 PKT), read-only:
--- V7 provisional rows exist (one per member with points in [period start, Oct 30)):
+-- Check 7 provisional rows exist (one per member with points in [period start, Oct 30)):
 --   SELECT id, count(*) FROM public.league_archives WHERE id LIKE '%@S%' AND deleted_at IS NULL GROUP BY id;
--- V8 (2026-11-01 00:15 UTC on) the parts are final:
+-- Check 8 (2026-11-01 00:15 UTC on) the parts are final:
 --   SELECT period_id, finalized_at FROM public.ascend_league_archive_state WHERE period_id LIKE '%@S%';
 --
 -- ---------------------------------------------------------------------------------------------

@@ -1,5 +1,5 @@
 // Two loads of one account in one tab, the first thrown away by the generation check, as on a woken
-// laptop on 2026-11-30 (knowledge/mode-a-stale-copy-third-2026-12-02.md): the thrown-away load moved
+// laptop on 2026-11-30 (knowledge/mode-a-stale-copy-yahya-book-2026-12-02.md): the thrown-away load moved
 // the shared baseline and this tab's row versions to the server rows, so the applied load kept the
 // device's old copies (a finished book back at chapter 9, a ticked time tracker day back to its
 // template) and its save sent them as fresh edits. Each load here is the sync part of
@@ -244,10 +244,10 @@ putRow('time_tracker_activities', activity, iso(28, 9), true);
   noteEditTimes(UID, sameAgain, pulled, NOW, () => readBaseline(UID));
   assert(readEditTimes(UID).tasks?.t1 === undefined, 'L5 content equal to the baseline gets no edit time');
 
-  const edited = cacheOf([book9], [], [task('Essay v2', true), t2], []);
+  const edited = cacheOf([book9], [], [task('Essay edited', true), t2], []);
   noteEditTimes(UID, pulled, edited, NOW, () => readBaseline(UID));
   const entry = readEditTimes(UID).tasks?.t1;
-  assert(entry?.[0] === hashOf('tasks', task('Essay v2', true)) && entry?.[1] === NOW, 'L5 an edit made on screen gets its edit time');
+  assert(entry?.[0] === hashOf('tasks', task('Essay edited', true)) && entry?.[1] === NOW, 'L5 an edit made on screen gets its edit time');
 }
 
 console.log('doubleLoad: all passed');

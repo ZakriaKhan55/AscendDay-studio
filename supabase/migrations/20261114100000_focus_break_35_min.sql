@@ -3,7 +3,7 @@
 -- never be taken (25 focused AND 5 left meet only at the instant 25:00), and 31-34 had a window of 1-4 min.
 -- Only ascend_focus_session_break changes: one more refusal, planned focus_minutes < 35. Everything else
 -- (25 focused min, 5/10/15, max 2, not in the last 5 min, Continue + 10 min grace) is unchanged from
--- 20261113140000_focus_break_v2.sql. A break already running is not touched. Re-runnable.
+-- 20261113140000_focus_break_pause_no_auto_resume.sql. A break already running is not touched. Re-runnable.
 
 -- Break: a running session planned for 35 minutes or more, with at least 25 focused minutes, pauses for
 -- 5, 10 or 15 minutes. At most 2 per session; not with less than 5 minutes of focus left. It runs again

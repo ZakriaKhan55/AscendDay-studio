@@ -1,11 +1,11 @@
 // Shared story for staleBootVersions.hook.test.ts (and its StrictMode twin): a cold boot from a
 // device cache whose stored tab versions lag one save behind the shared baseline, after another
 // device made newer edits. Incident: knowledge/mode-a-stale-copy-rollback-2026-11-22.md.
-//   Device cache = V1 (what its last save sent; baseline V1), stored tab versions = V0 (stored with
-//   the cache before that save's diff). Server = V2 (the other device's newer edits):
+//   Device cache = CACHED (what its last save sent; baseline CACHED), stored tab versions = STORED (stored with
+//   the cache before that save's diff). Server = the other device's copy (the other device's newer edits):
 //   h1 ticked on another day, h2 renamed, task t1 retitled. Plus goal g1 with a real unsent edit
 //   in the cache (cache ≠ baseline and ≠ tab version, server unchanged).
-//   S1  every state after load shows V2 for h1, h2, t1; no write to habits or tasks within 4 s;
+//   S1  every state after load shows the other device's copy for h1, h2, t1; no write to habits or tasks within 4 s;
 //       the server rows keep their updated_at and content.
 //   S2  the goal's unsent edit (with its recorded edit time) is kept and uploaded.
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -41,8 +41,8 @@ export async function runStaleBoot(name: string, strict: boolean) {
         habitItem('h1', 'TickMe', { '2026-11-03': day(t1) }, t1),
         habitItem('h1', 'TickMe', { '2026-11-03': day(t1), '2026-11-02': day(otherAt) }, otherAt),
       ],
-      h2: [habitItem('h2', 'RenameMe', {}, t0), habitItem('h2', 'H2-v1', {}, t1), habitItem('h2', 'H2-v2-other-device', {}, otherAt)],
-      t1: [taskItem('Task'), taskItem('Task-v1'), taskItem('Task-v2-other-device')],
+      h2: [habitItem('h2', 'RenameMe', {}, t0), habitItem('h2', 'H2-this-device-edit', {}, t1), habitItem('h2', 'H2-other-device-rename', {}, otherAt)],
+      t1: [taskItem('Task'), taskItem('Task-this-device-edit'), taskItem('Task-other-device-title')],
     };
     const goalSynced = goalItem('Goal');
     const goalEdited = goalItem('Goal-edited-offline');
@@ -106,7 +106,7 @@ export async function runStaleBoot(name: string, strict: boolean) {
         ls.setItem(`ascend_outbox_${UID}`, '{}');
         fake.resetCounts();
       },
-      // Every state shown once the account is loaded (so a V1 that flashed and healed still fails).
+      // Every state shown once the account is loaded (so an old copy that flashed and healed still fails).
       use: (store: any) => {
         const loaded = store.state.currentUser?.id === UID && !store.isAuthChecking && !store.isSessionLoading && store.isServerDataApplied;
         if (loaded) shownAfterLoad.push(snapshot(store.state));
@@ -121,20 +121,20 @@ export async function runStaleBoot(name: string, strict: boolean) {
     };
     assert(shownAfterLoad.length > 0, 'a loaded state was rendered');
     const first = shownAfterLoad[0];
-    assert(first.h2 === 'H2-v2-other-device', `S1: first state after load shows the other device's rename (got ${first.h2})`);
-    assert(first.t1 === 'Task-v2-other-device', `S1: first state after load shows the other device's task title (got ${first.t1})`);
+    assert(first.h2 === 'H2-other-device-rename', `S1: first state after load shows the other device's rename (got ${first.h2})`);
+    assert(first.t1 === 'Task-other-device-title', `S1: first state after load shows the other device's task title (got ${first.t1})`);
     assert(first.h1.join() === '2026-11-02,2026-11-03', `S1: first state after load has both ticks (got ${first.h1.join()})`);
     pass('S1 first state after load = server rows');
 
     await quiet(4000);
     for (const s of shownAfterLoad) {
-      assert(s.h2 === 'H2-v2-other-device' && s.t1 === 'Task-v2-other-device', `S1: no loaded state showed the old copy (${JSON.stringify(s)})`);
+      assert(s.h2 === 'H2-other-device-rename' && s.t1 === 'Task-other-device-title', `S1: no loaded state showed the old copy (${JSON.stringify(s)})`);
     }
     const writes = fake.log.filter((r: any) => r.method !== 'GET' && r.method !== 'HEAD' && (r.table === 'habits' || r.table === 'tasks'));
     assert(writes.length === 0, `S1: no write to habits or tasks at boot (got ${JSON.stringify(writes.map((w: any) => ({ m: w.method, t: w.table, body: w.body })))})`);
     const h2Row = rows('habits').find((r: any) => r.id === 'h2');
     const t1Row = rows('tasks').find((r: any) => r.id === 't1');
-    assert(h2Row?.data?.name === 'H2-v2-other-device' && t1Row?.title === 'Task-v2-other-device', 'S1: the server keeps the newer rows');
+    assert(h2Row?.data?.name === 'H2-other-device-rename' && t1Row?.title === 'Task-other-device-title', 'S1: the server keeps the newer rows');
     assert(
       h2Row?.updated_at === serverBefore.h2 && t1Row?.updated_at === serverBefore.t1 && rows('habits').find((r: any) => r.id === 'h1')?.updated_at === serverBefore.h1,
       'S1: server updated_at unchanged'

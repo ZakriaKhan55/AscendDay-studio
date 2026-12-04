@@ -2,7 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
-// Design v3 type: Geist for the interface, Instrument Serif for the big moments (page titles,
+// Type: Geist for the interface, Instrument Serif for the big moments (page titles,
 // hero numbers), Geist Mono for small labels, timers and counters.
 import '@fontsource-variable/geist';
 import '@fontsource-variable/geist-mono';

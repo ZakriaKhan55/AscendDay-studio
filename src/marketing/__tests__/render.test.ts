@@ -163,7 +163,7 @@ assert(
 const ranksPage = renderMarketingPage(MARKETING_ROUTES.find((r) => r.slug === 'ranks')!, assets);
 TIERS.forEach((tier, i) => assert(ranksPage.includes(`${i + 1}. ${tier.name}`) && ranksPage.includes(pts(fmt(tier.minPoints))), `ranks page lists ${tier.name} at ${tier.minPoints}`));
 // Penalties by rank (1.8.0): the habits, bad-habits and ranks pages and the home page say a miss costs
-// a flat 1 point at Beginner (v2) and half to Trainer, with worked numbers from getMissPenalty; never "−0",
+// a flat 1 point at Beginner and half to Trainer, with worked numbers from getMissPenalty; never "−0",
 // and nowhere that a Beginner loses nothing.
 {
   const squash = (html: string) => textOf(html).replace(/\s+/g, ' ').replace(/ ([.,;)])/g, '$1');

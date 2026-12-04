@@ -1,4 +1,4 @@
-// Focus Break v2 (2026-11-13) through the REAL FocusSessionProvider, rendered in Node (no Supabase
+// Focus break as a pause, no auto-resume (2026-11-13), through the REAL FocusSessionProvider, rendered in Node (no Supabase
 // env = device-only mode, so every action stays in the queue for the server): Break after 25 focused
 // min, no auto-resume at the break end (cue once, only when the app is open at that moment), Continue
 // (button and notification), the 10-min grace deadline closing the session at the break start, the

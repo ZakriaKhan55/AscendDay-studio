@@ -5,7 +5,7 @@
 //   P1  every order of tab A's and tab B's four writes (all 24): matching pair or fallback; the
 //       interleaving A-cache, B-cache, B-versions, A-versions gives the fallback; in-order writes
 //       give the last writer's pair. Same through the snapshot and the lazy read.
-//   P2  a legacy record (plain Baseline, before v2) is still taken; the next write replaces it.
+//   P2  a legacy record (plain Baseline, no v:2 marker) is still taken; the next write replaces it.
 //   P3  storeTabSyncedHashesOver after another tab's cache write (before or during it) never leaves
 //       a mismatched pair that a read takes.
 import type { Baseline } from '../tabVersions';
@@ -112,7 +112,7 @@ function classify(cacheRaw: string | null, versions: Baseline | null, what: stri
 }
 console.log("  ok  P1 every order of two tabs' cache + versions writes: matching pair or fallback");
 
-// P2: a legacy record is taken as before (with or without a cache), and the next write is v2.
+// P2: a legacy record is taken as before (with or without a cache), and the next write carries the v:2 marker.
 {
   reset();
   const legacy = { tasks: { t1: 'legacy-hash' } };
@@ -137,7 +137,7 @@ console.log("  ok  P1 every order of two tabs' cache + versions writes: matching
   store.set(VERSIONS, '{broken');
   assert(readDeviceCacheSnapshot(UID).versions === null, 'P2: an unreadable record is not taken');
 }
-console.log('  ok  P2 legacy records taken; next write is v2');
+console.log('  ok  P2 legacy records taken; next write carries the v:2 marker');
 
 // P3: storeTabSyncedHashesOver after another tab's cache write.
 {

@@ -1,7 +1,7 @@
 // Hook test (real useAppState + in-process fake Supabase, see harness/): a second auth event for the
 // same account while its first load is still reading (SIGNED_IN, as when a woken laptop's tab turns
 // visible) waits for that load instead of starting a second one beside it. Incident:
-// knowledge/mode-a-stale-copy-third-2026-12-02.md (two full pulls in one page; the thrown-away load
+// knowledge/mode-a-stale-copy-yahya-book-2026-12-02.md (two full pulls in one page; the thrown-away load
 // moved this tab's row versions, and the applied one kept the device's old copy of a finished book
 // and a ticked time tracker day and uploaded them as fresh edits).
 //   Device cache = the old copies (book at chapter 9, the day's template, an open task), baseline and

@@ -136,7 +136,7 @@ export default {
         'brand-glow': '0 6px 18px -8px rgb(16 185 129 / 0.45)',
       },
       fontFamily: {
-        // Design v3: Geist runs the interface (and bold display numbers); Instrument Serif is reserved
+        // Geist runs the interface (and bold display numbers); Instrument Serif is reserved
         // for the big moments via font-serif; Geist Mono carries labels, timers and counters.
         sans: ['Geist Variable', 'system-ui', 'sans-serif'],
         display: ['Geist Variable', 'system-ui', 'sans-serif'],
@@ -291,7 +291,7 @@ export default {
       // Small end of the type scale (Tailwind's xs = 12px and up cover the rest). Size only, so
       // line height keeps following the surrounding text, as the arbitrary sizes they replace did.
       fontSize: {
-        // Design v3: one step up for readability (was 9/10/11px).
+        // One step up for readability (was 9/10/11px).
         '3xs': '0.625rem', // 10px: tiny chips and counters
         '2xs': '0.6875rem', // 11px: badges, meta labels
         micro: '0.75rem', // 12px: captions, helper text, nav labels

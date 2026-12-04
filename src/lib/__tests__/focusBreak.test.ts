@@ -1,6 +1,6 @@
-// Focus Break v2 (2026-11-13): the pure break rules in focusSession.ts, the row mapping and the
+// Focus break as a pause, no auto-resume (2026-11-13): the pure break rules in focusSession.ts, the row mapping and the
 // queued break action in focusServerSession.ts. They mirror
-// supabase/migrations/20261113140000_focus_break_v2.sql (PGlite-tested in work/v2/pglite-test.mjs):
+// supabase/migrations/20261113140000_focus_break_pause_no_auto_resume.sql (PGlite-tested in work/focus-break-pglite/pglite-test.mjs):
 // 5/10/15 min after 25 focused min, only in sessions planned for 35+ min (Zakria 2026-11-13; the SQL
 // guard for 35 is a separate migration), max 2, not under 5 min left; no auto-resume: Continue during
 // the break or within 10 min after it, else the session closes at the break start; logout in a break =

@@ -38,13 +38,13 @@ COMMIT;
 
 -- ---------------------------------------------------------------------------------------------
 -- Verify (read-only):
--- V1 policies (want partnerships: 1 row SELECT {authenticated}; user_data: INSERT, SELECT, UPDATE,
+-- Check 1 policies (want partnerships: 1 row SELECT {authenticated}; user_data: INSERT, SELECT, UPDATE,
 --    all {authenticated}, expressions as before):
 --   SELECT tablename, policyname, cmd, roles, qual, with_check FROM pg_policies
 --   WHERE tablename IN ('partnerships', 'user_data') ORDER BY 1, 3;
--- V2 grants (want partnerships authenticated=r/postgres, user_data authenticated=arw/postgres):
+-- Check 2 grants (want partnerships authenticated=r/postgres, user_data authenticated=arw/postgres):
 --   SELECT relname, relacl FROM pg_class WHERE oid IN ('public.partnerships'::regclass, 'public.user_data'::regclass);
--- V3 the writers still run as definer (want 3 rows, prosecdef true):
+-- Check 3 the writers still run as definer (want 3 rows, prosecdef true):
 --   SELECT oid::regprocedure, prosecdef FROM pg_proc WHERE proname IN
 --   ('accept_partner_invite_atomic', 'profiles_propagate_username', 'end_partnership_atomic');
 -- Browser: save a change (user_data upsert), accept an invite, rename (partner name copies), remove a

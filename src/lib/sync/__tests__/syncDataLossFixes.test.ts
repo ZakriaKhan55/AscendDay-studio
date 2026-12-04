@@ -140,16 +140,16 @@ const row = (table: string, item: unknown, at: string, deleted = false) => ({
 {
   reset();
   const s0 = base({ libraryBooks: [book(10, T0)] });
-  const v0 = synced(s0);
+  const syncedVersions = synced(s0);
   // Tab A edits the book and broadcasts before its save's diff: the message carries the old version.
   const edited = base({ libraryBooks: [book(20, NOW)] });
-  const sentVersions = v0;
+  const sentVersions = syncedVersions;
   // A's save then records the edit (baseline = edit) ...
-  setTabSyncedHashes(UID, v0);
-  const result = diffSyncedCollections(edited, readBaseline(UID), {}, NOW, v0);
+  setTabSyncedHashes(UID, syncedVersions);
+  const result = diffSyncedCollections(edited, readBaseline(UID), {}, NOW, syncedVersions);
   store.set(`ascend_sync_baseline_${UID}`, JSON.stringify(result.baseline));
   // ... and tab B adopts A's (late) broadcast: the copy equals the baseline, so B takes that version.
-  const adopted = adoptTabState(edited, sentVersions, s0, readBaseline(UID), v0);
+  const adopted = adoptTabState(edited, sentVersions, s0, readBaseline(UID), syncedVersions);
   assert(adopted.tabHashes.libraryBooks['book-1'] === hashOf('reading_books', book(20, NOW)), 'B holds the baseline version for the copy');
   // The phone moves the book on; B's pull replaces its copy instead of keeping it as an "unsent edit".
   setTabSyncedHashes(UID, adopted.tabHashes);
@@ -165,15 +165,15 @@ const row = (table: string, item: unknown, at: string, deleted = false) => ({
 {
   reset();
   const s0 = base({ libraryBooks: [book(10, T0)] });
-  const v0 = synced(s0);
+  const syncedVersions = synced(s0);
   const edited = base({ libraryBooks: [book(20, NOW)] });
   recordSyncedChanges(edited);
   assert(events.includes(SYNC_VERSIONS_EVENT), 'a save that moves the versions announces them');
   const after = tabSyncedHashes(UID);
-  const matching = takePeerVersions(edited, v0, after);
+  const matching = takePeerVersions(edited, syncedVersions, after);
   assert(matching.libraryBooks['book-1'] === hashOf('reading_books', book(20, NOW)), 'a tab holding the same copy takes the version');
-  const other = takePeerVersions(base({ libraryBooks: [book(15, NOW)] }), v0, after);
-  assert(other === v0, 'a tab holding other content keeps its own version');
+  const other = takePeerVersions(base({ libraryBooks: [book(15, NOW)] }), syncedVersions, after);
+  assert(other === syncedVersions, 'a tab holding other content keeps its own version');
 }
 
 // A save diffs against the versions it started with: a pull taken in during the save does not turn
@@ -202,18 +202,18 @@ const row = (table: string, item: unknown, at: string, deleted = false) => ({
 {
   reset();
   const s0 = base({ tasks: [task('t1', 'Write essay', false)] });
-  const v0 = synced(s0);
+  const syncedVersions = synced(s0);
   const mine = base({ tasks: [task('t5', 'Made here, save pending', false), task('t1', 'Write essay', false)] });
   const incoming = base({ tasks: [task('t1', 'Write essay', false)] }); // a woken tab that never saw t5
-  const adopted = adoptTabState(incoming, v0, mine, readBaseline(UID), v0);
+  const adopted = adoptTabState(incoming, syncedVersions, mine, readBaseline(UID), syncedVersions);
   assert(itemOf(adopted.state, 'tasks', 't5') !== undefined, 'the unsaved new item stays on screen');
   assert(!('t5' in (adopted.tabHashes.tasks || {})), 'it has no version, so the save uploads it');
   const out = diffSyncedCollections(adopted.state, readBaseline(UID), {}, NOW, adopted.tabHashes);
   assert('tasks:t5' in out.outbox, 'the save after the broadcast uploads it');
 
-  const deleted = adoptTabState({ ...incoming, deletedEntityIds: ['t5'] }, v0, mine, readBaseline(UID), v0);
+  const deleted = adoptTabState({ ...incoming, deletedEntityIds: ['t5'] }, syncedVersions, mine, readBaseline(UID), syncedVersions);
   assert(!itemOf(deleted.state, 'tasks', 't5'), 'an item the sender deleted is not kept');
-  const sentHasIt = adoptTabState(incoming, { ...v0, tasks: { ...v0.tasks, t5: 'x' } }, mine, readBaseline(UID), v0);
+  const sentHasIt = adoptTabState(incoming, { ...syncedVersions, tasks: { ...syncedVersions.tasks, t5: 'x' } }, mine, readBaseline(UID), syncedVersions);
   assert(!itemOf(sentHasIt.state, 'tasks', 't5'), 'an item the sender had and dropped is not kept');
 }
 

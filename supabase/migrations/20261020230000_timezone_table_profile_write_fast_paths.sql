@@ -15,7 +15,7 @@
 --     The table must track tzdata: after a Postgres upgrade re-run
 --       INSERT INTO public.ascend_timezones (name) SELECT name FROM pg_catalog.pg_timezone_names
 --       ON CONFLICT DO NOTHING;
---     (work/verify-a-tz-profile.sql V1 shows any drift).
+--     (work/verify-a-tz-profile.sql check 1 shows any drift).
 --     Read access: ascend_is_timezone is SECURITY INVOKER and runs as anon/authenticated inside
 --     profiles_guard_timezone, so those roles get SELECT (RLS on, one read-all policy; the names are
 --     public tzdata). No write grants.

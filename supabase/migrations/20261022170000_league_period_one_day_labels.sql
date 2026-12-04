@@ -106,18 +106,18 @@ COMMIT;
 
 -- ---------------------------------------------------------------------------------------------
 -- Verify, read-only:
--- V1 one overload, invoker, search_path pinned, ACL unchanged, the new label rule present
+-- Check 1 one overload, invoker, search_path pinned, ACL unchanged, the new label rule present
 --    (want 1 row: false, {search_path=""}, {postgres=X/postgres,service_role=X/postgres}, true):
 --   SELECT p.oid::regprocedure, p.prosecdef, p.proconfig, p.proacl, position('CASE WHEN' in p.prosrc) > 0
 --   FROM pg_proc p WHERE p.proname = 'ascend_league_periods';
 -- Verify, SELECT only but needs the postgres role (SQL editor):
--- V2 the one-day part (want W:2027-W30@S4 [2027-07-26, 2027-07-27) 'Jul 26 (Season 4)'):
+-- Check 2 the one-day part (want W:2027-W30@S4 [2027-07-26, 2027-07-27) 'Jul 26 (Season 4)'):
 --   SELECT period_id, score_start, period_end, period_label FROM public.ascend_league_periods('2027-07-27 00:15:00+00')
 --   WHERE period_id = 'W:2027-W30@S4';
--- V3 longer parts keep their range (want 'Oct 26 – Oct 29 (Season 1)' and 'Oct 1 – Oct 29, 2026 (Season 1)'):
+-- Check 3 longer parts keep their range (want 'Oct 26 – Oct 29 (Season 1)' and 'Oct 1 – Oct 29, 2026 (Season 1)'):
 --   SELECT period_id, period_label FROM public.ascend_league_periods('2026-10-30 00:15:00+00')
 --   WHERE period_id LIKE '%@S%' ORDER BY period_id;
--- V4 everything else identical: run V2-V6 of 20261022150000 again (same expected output).
+-- Check 4 everything else identical: run checks 2-6 of 20261022150000 again (same expected output).
 --
 -- ---------------------------------------------------------------------------------------------
 -- Rollback (needs Zakria's go; postgres role): restore the body this migration replaced, then

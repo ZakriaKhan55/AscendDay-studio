@@ -1,6 +1,6 @@
 // The miss penalty by rank (lib/points/missPenalty.ts) against its SQL pair ascend_miss_penalty /
 // ascend_miss_effective_multiplier (supabase/migrations/20261124120000_rank_penalties.sql): Beginner a
-// flat 1 (v2), Starter to Trainer half rounded up, Achiever and up unchanged. The expected values are the SQL's,
+// flat 1 (2026-11-24), Starter to Trainer half rounded up, Achiever and up unchanged. The expected values are the SQL's,
 // checked in PGlite when the migration was written. Change both sides together.
 import {
   BEGINNER_MISS_PENALTY,

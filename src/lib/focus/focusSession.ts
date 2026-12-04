@@ -9,7 +9,7 @@ import { FOCUS_MILESTONES, FOCUS_MIN_MINUTES, focusSessionAlonePoints } from '@/
  * A running session runs on wall time, like a normal timer app (Zakria 2026-11-04): it keeps
  * running while the app is in the background, the screen is locked, the tab is closed or the
  * device sleeps. When it is opened again after the planned end, it ends at the planned end.
- * Only a break or logout stops the time. A break (v2, 2026-11-13) is a pause of 5, 10 or 15 minutes,
+ * Only a break or logout stops the time. A break (since 2026-11-13) is a pause of 5, 10 or 15 minutes,
  * in a session planned for 35+ minutes, after 25 focused minutes, at most 2 per session, not with under
  * 5 minutes of focus left. It never
  * ends on its own: Continue runs the session again, during the break or within

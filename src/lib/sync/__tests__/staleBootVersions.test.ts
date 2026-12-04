@@ -49,26 +49,26 @@ function reset() {
   clearTabSyncedHashes(UID);
 }
 
-/** A stored versions record (v2), paired with the cache string it was written with. */
+/** A stored versions record (v:2 marker), paired with the cache string it was written with. */
 const versionsRecord = (cacheJson: string, hashes: unknown) => JSON.stringify({ v: 2, cache: cacheFingerprint(cacheJson), hashes });
 
 /**
- * The device as it cold-boots from its cache (`cached`): baseline = V1 (what the last save sent),
- * stored tab version = V0. Returns the cached state as the boot reads it.
+ * The device as it cold-boots from its cache (`cached`): baseline = CACHED (what the last save sent),
+ * stored tab version = STORED. Returns the cached state as the boot reads it.
  */
-function seedDevice(table: string, id: string, v0: unknown, v1: unknown, cached: AppState): AppState {
+function seedDevice(table: string, id: string, storedItem: unknown, cachedItem: unknown, cached: AppState): AppState {
   const key = keyOf(table);
-  store.set(`ascend_sync_baseline_${UID}`, JSON.stringify({ [key]: { [id]: hashOf(table, v1) } }));
+  store.set(`ascend_sync_baseline_${UID}`, JSON.stringify({ [key]: { [id]: hashOf(table, cachedItem) } }));
   clearTabSyncedHashes(UID);
   const cacheJson = JSON.stringify(cached);
   store.set(`ascend_user_cache_${UID}`, cacheJson);
-  store.set(`ascend_sync_tab_synced_${UID}`, versionsRecord(cacheJson, { [key]: { [id]: hashOf(table, v0) } }));
+  store.set(`ascend_sync_tab_synced_${UID}`, versionsRecord(cacheJson, { [key]: { [id]: hashOf(table, storedItem) } }));
   const snapshot = readDeviceCacheSnapshot(UID);
-  assert(snapshot.versions?.[key]?.[id] === hashOf(table, v0), 'seed: the stored versions pair with the cache');
+  assert(snapshot.versions?.[key]?.[id] === hashOf(table, storedItem), 'seed: the stored versions pair with the cache');
   return snapshot.cache as AppState;
 }
 
-/** The boot's full pull of the server row (another device's newer V2), applied to the cached state. */
+/** The boot's full pull of the server row (another device's newer SERVER), applied to the cached state. */
 function bootPull(state: AppState, table: string, serverItem: unknown): AppState {
   const collection = collectionByTable(table);
   const row = { ...collection.toRow(serverItem as never), user_id: UID, updated_at: T2, deleted_at: null };
@@ -111,18 +111,18 @@ interface Case {
   name: string;
   table: string;
   id: string;
-  /** The item in state form at V0 (the stored tab version), V1 (cache + baseline), V2 (server). */
+  /** The item in state form at STORED (the stored tab version), CACHED (cache + baseline), SERVER (server). */
   v: (version: 0 | 1 | 2) => unknown;
   /** The cached state holding an item. */
   state: (item: unknown) => Partial<AppState>;
   /** The server row as an item (time tracker days: the day row, not the state). */
   serverItem: () => unknown;
-  /** A real unsent edit made on this device after V1 (S2). */
+  /** A real unsent edit made on this device after CACHED (S2). */
   edit: () => unknown;
 }
 
-// A day holds b1 and, from V1 on, b2. The other device's V2 was written from a copy without b2 (no
-// deletedBlockIds), so merging V1 into it would bring b2 back and upload the merge.
+// A day holds b1 and, from CACHED on, b2. The other device's SERVER was written from a copy without b2 (no
+// deletedBlockIds), so merging CACHED into it would bring b2 back and upload the merge.
 const b2 = { id: 'b2', activityId: 'a1', startTime: '12:00', endTime: '13:00', updatedAt: T1 };
 const ttDay = (endTime: string, at: string, withB2: boolean) => ({
   date: '2026-11-21',
@@ -135,9 +135,9 @@ const cases: Case[] = [
     name: 'habits rename (jsonb document)',
     table: 'habits',
     id: 'h1',
-    v: (n) => habit(n === 0 ? 'Read' : n === 1 ? 'Read-v1' : 'Read-v2-other-device', {}, n === 0 ? T0 : n === 1 ? T1 : T2),
+    v: (n) => habit(n === 0 ? 'Read' : n === 1 ? 'Read-this-device-edit' : 'Read-other-device-rename', {}, n === 0 ? T0 : n === 1 ? T1 : T2),
     state: (item) => ({ habits: [item as never] }),
-    serverItem: () => habit('Read-v2-other-device', {}, T2),
+    serverItem: () => habit('Read-other-device-rename', {}, T2),
     edit: () => habit('Read-edited-offline', {}, T_EDIT),
   },
   {
@@ -158,27 +158,27 @@ const cases: Case[] = [
     name: 'tasks (relational, whole row)',
     table: 'tasks',
     id: 't1',
-    v: (n) => task(n === 0 ? 'Task' : n === 1 ? 'Task-v1' : 'Task-v2-other-device'),
+    v: (n) => task(n === 0 ? 'Task' : n === 1 ? 'Task-this-device-edit' : 'Task-other-device-title'),
     state: (item) => ({ tasks: [item as never] }),
-    serverItem: () => task('Task-v2-other-device'),
+    serverItem: () => task('Task-other-device-title'),
     edit: () => task('Task-edited-offline'),
   },
   {
     name: 'goals (relational, manual_mode false left out of the hash)',
     table: 'goals',
     id: 'g1',
-    v: (n) => goal(n === 0 ? 'Goal' : n === 1 ? 'Goal-v1' : 'Goal-v2-other-device'),
+    v: (n) => goal(n === 0 ? 'Goal' : n === 1 ? 'Goal-this-device-edit' : 'Goal-other-device-rename'),
     state: (item) => ({ goals: [item as never] }),
-    serverItem: () => goal('Goal-v2-other-device'),
+    serverItem: () => goal('Goal-other-device-rename'),
     edit: () => goal('Goal-edited-offline'),
   },
   {
     name: 'goals set by hand (manual_mode true)',
     table: 'goals',
     id: 'g1',
-    v: (n) => goal(n === 0 ? 'Goal' : n === 1 ? 'Goal-v1' : 'Goal-v2-other-device', true),
+    v: (n) => goal(n === 0 ? 'Goal' : n === 1 ? 'Goal-this-device-edit' : 'Goal-other-device-rename', true),
     state: (item) => ({ goals: [item as never] }),
-    serverItem: () => goal('Goal-v2-other-device', true),
+    serverItem: () => goal('Goal-other-device-rename', true),
     edit: () => goal('Goal-edited-offline', true),
   },
   {
@@ -196,11 +196,11 @@ const cases: Case[] = [
 ];
 
 for (const c of cases) {
-  // The case's own V0/V1/V2 must hash apart, or the test proves nothing.
+  // The case's own STORED, CACHED and SERVER copies must hash apart, or the test proves nothing.
   const [h0, h1, h2] = [0, 1, 2].map((n) => hashOf(c.table, c.v(n as 0 | 1 | 2)));
-  assert(h0 !== h1 && h1 !== h2 && h0 !== h2, `${c.name}: V0, V1, V2 hash apart`);
+  assert(h0 !== h1 && h1 !== h2 && h0 !== h2, `${c.name}: STORED, CACHED, SERVER hash apart`);
 
-  // S1: the cached copy equals the baseline (synced); the stored tab version lags (V0).
+  // S1: the cached copy equals the baseline (synced); the stored tab version lags (STORED).
   {
     reset();
     const cached = seedDevice(c.table, c.id, c.v(0), c.v(1), base(c.state(c.v(1))));
@@ -261,12 +261,12 @@ console.log('  ok  S1/S2 stale boot versions (habits rename + tick, tasks, goals
   const VERSIONS = `ascend_sync_tab_synced_${UID}`;
   const CACHE = `ascend_user_cache_${UID}`;
   const cacheA = JSON.stringify({ habits: [{ id: 'h1', name: 'A' }] });
-  const held = { habits: { h1: 'v0' } };
+  const held = { habits: { h1: 'hash-a' } };
   setTabSyncedHashes(UID, held);
   writeDeviceCache(UID, cacheA);
-  setTabSyncedHashes(UID, { habits: { h1: 'v1' } });
+  setTabSyncedHashes(UID, { habits: { h1: 'hash-b' } });
   storeTabSyncedHashesOver(UID, held);
-  assert(store.get(VERSIONS) === versionsRecord(cacheA, { habits: { h1: 'v1' } }), 'F2: stored over its own versions');
+  assert(store.get(VERSIONS) === versionsRecord(cacheA, { habits: { h1: 'hash-b' } }), 'F2: stored over its own versions');
 
   // Another tab wrote the shared cache and its versions meanwhile: left alone.
   const cacheB = JSON.stringify({ habits: [{ id: 'h1', name: 'B' }] });

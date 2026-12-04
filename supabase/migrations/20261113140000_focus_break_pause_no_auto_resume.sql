@@ -1,5 +1,5 @@
--- Deep Focus: Break v2 (Zakria's go 2026-11-13 12:45 PKT for code + this SQL;
--- knowledge/mode-b-focus-break-v2-2026-11-13.md). Replaces the auto-resume of 20261113120000_focus_break.sql.
+-- Deep Focus: break is a pause, no auto-resume (Zakria's go 2026-11-13 12:45 PKT for code + this SQL;
+-- knowledge/mode-b-focus-break-pause-2026-11-13.md). Replaces the auto-resume of 20261113120000_focus_break.sql.
 --
 -- Rules:
 --   * A break (5, 10 or 15 min) needs at least 25 FOCUSED minutes in the session (so its first 2 points
@@ -30,7 +30,7 @@
 -- settleSession, pauseForSignOut), src/lib/focus/focusServerSession.ts (row mapping).
 -- Unchanged: ascend_focus_session_start, ascend_focus_session_locked, get, claim, the points path.
 --
--- Rollback: work/snapshots/focus-break-v2-*-2026-11-13.json hold the replaced bodies (re-run their `d`,
+-- Rollback: work/snapshots/focus-break-pause-*-2026-11-13.json hold the replaced bodies (re-run their `d`,
 -- which also re-creates ascend_focus_session_back and ascend_focus_break_due with their grants), then
 -- DROP FUNCTION public.ascend_focus_resume_deadline. Revert the app first.
 

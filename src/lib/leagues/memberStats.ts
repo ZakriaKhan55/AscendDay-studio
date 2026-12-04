@@ -83,7 +83,7 @@ const obj = (v: unknown): Record<string, unknown> | null => (v && typeof v === '
 const instant = (v: unknown): string | null => (typeof v === 'string' && Number.isFinite(Date.parse(v)) ? v : null);
 
 /**
- * The card ascend_member_card returns (v2): only the known keys, numbers parsed and clamped, names
+ * The card ascend_member_card returns: only the known keys, numbers parsed and clamped, names
  * capped. Undefined for null (not shared with this viewer) or an unknown shape.
  */
 export function toSeasonCard(raw: unknown): MemberCard | undefined {

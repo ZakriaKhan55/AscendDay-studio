@@ -12,7 +12,7 @@ export type Baseline = Record<string, Record<string, string>>;
 /** The account's device cache (the state a cold boot starts from). */
 const userCacheKey = (userId: string) => `ascend_user_cache_${userId}`;
 /**
- * The row versions the cached state was built on. Format v2: `{"v":2,"cache":<fingerprint>,"hashes":
+ * The row versions the cached state was built on. Stored format (marker v:2): `{"v":2,"cache":<fingerprint>,"hashes":
  * Baseline}`, where `cache` is the fingerprint of the exact cache string they were written with.
  * Older app versions stored the Baseline alone (legacy, see readVersions).
  */
@@ -31,8 +31,8 @@ function versionsRecord(fingerprint: string, hashes: Baseline): string {
 
 /**
  * The versions a stored record gives for this cache string, or null (none, unreadable, or written
- * with another cache string). A legacy record (a plain Baseline from before v2) names no cache and
- * is taken as before: the app behaves as it did until this device's first v2 write replaces it.
+ * with another cache string). A legacy record (a plain Baseline without the v:2 marker) names no cache and
+ * is taken as before: the app behaves as it did until this device's first marked write replaces it.
  */
 function readVersions(recordRaw: string | null, cacheRaw: string | null): Baseline | null {
   if (!recordRaw) return null;

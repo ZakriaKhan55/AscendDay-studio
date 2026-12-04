@@ -31,7 +31,7 @@ export interface PageHeroProps {
 }
 
 /**
- * The top of a module page (Design v3): one card that says how you are doing here, in the
+ * The top of a module page (serif design, 2026-10-12): one card that says how you are doing here, in the
  * same shape as the Dashboard hero. Replaces rows of equal stat boxes.
  */
 export function PageHero({ ring, lead, stats = [], side, footer, ariaLabel, className }: PageHeroProps) {

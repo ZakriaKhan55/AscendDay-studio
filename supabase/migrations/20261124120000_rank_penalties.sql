@@ -1,4 +1,4 @@
--- Penalties by rank (2026-11-24, release 1.8.0, v2). Plan: knowledge/mode-a-rank-penalties-2026-11-24.md.
+-- Penalties by rank (2026-11-24, release 1.8.0). Plan: knowledge/mode-a-rank-penalties-2026-11-24.md.
 -- A missed library habit, a bad-habit slip and an unlogged bad-habit day now cost by the season rank:
 --   Beginner (< 200 season points)            a flat 1 point (any base > 0; never grows for misses in a row)
 --   Starter, Learner, Trainer (200 - 1399)     half of the full penalty, rounded UP (never 0, never more)

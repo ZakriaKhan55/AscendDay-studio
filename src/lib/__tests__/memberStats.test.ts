@@ -1,6 +1,6 @@
 // Member stats (lib/memberStats.ts): the legacy profiles.stats keys production app versions read (no
-// card any more: the server builds it, ascend_member_card), and the reader of the server's season card
-// (v2): known keys only, numeric strings parsed, numbers clamped, names capped, null = not shared.
+// card any more: the server builds it, ascend_member_card), and the reader of the server's season card:
+// known keys only, numeric strings parsed, numbers clamped, names capped, null = not shared.
 import type { AppState, Habit, WorkoutLog } from '@/types';
 
 // Node has no localStorage: a small in-memory one.

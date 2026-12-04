@@ -695,7 +695,7 @@
     box-shadow: var(--shadow-md);
   }
 
-  /* Design v3: a card inside a card is a section, not another box. Flat tint, hairline, no shadow,
+  /* A card inside a card is a section, not another box. Flat tint, hairline, no shadow,
      no shadow, so each screen keeps one level of elevation. :where() keeps the
      specificity at one class, so utilities on the inner card (selected, status tints) still win. */
   :where(.card) .card {
@@ -1243,11 +1243,11 @@
   }
 
   .page-title {
-    /* Design v3: page titles are the serif moment; one weight, set large. */
+    /* Page titles are the serif moment; one weight, set large. */
     @apply font-serif font-normal text-content-primary tracking-[-0.01em] text-[1.875rem] sm:text-[2.5rem] leading-[1.05];
   }
 
-  /* One plain line under every page title (Design v3). */
+  /* One plain line under every page title */
   .page-subtitle {
     @apply mt-1 max-w-prose text-sm text-content-muted;
   }
@@ -1302,7 +1302,7 @@
     mask-composite: intersect, add;
   }
 
-  /* Type roles (Design v3). One place for how content text looks, so pages stop hand-rolling bold:
+  /* Type roles. One place for how content text looks, so pages stop hand-rolling bold:
      section-title  heading of a block on a page (sans; serif is kept for page titles and hero numbers)
      item-name      the name of a thing in a list (a user, a rank, a habit), medium not bold
      figure         points, ranks, counts: even-width digits (mono only for running timers)
