@@ -1,6 +1,7 @@
 import { TierBadge } from './TierBadge';
 import { getCurrentTier, getNextTier, getProgressToNextTier } from '@/lib/leagues/tiers';
 import { ProgressBar } from './primitives/ProgressBar';
+import { ptsText } from '@/lib/leagues/leagues';
 
 interface RankChipProps {
   seasonPoints: number;
@@ -24,7 +25,7 @@ export function RankChip({ seasonPoints }: RankChipProps) {
           </span>
         </div>
         <span className="text-2xs text-content-muted tabular-nums shrink-0">
-          {seasonPoints.toLocaleString()} pts
+          {ptsText(seasonPoints)}
         </span>
       </div>
       <ProgressBar

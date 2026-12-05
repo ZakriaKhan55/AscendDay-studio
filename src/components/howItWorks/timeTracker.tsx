@@ -1,4 +1,5 @@
-import { Fig, Gain, pts, type HowItWorksGuide } from '@/components/ui/HowItWorks';
+import { Fig, Gain, type HowItWorksGuide } from '@/components/ui/HowItWorks';
+import { ptsText } from '@/lib/leagues/leagues';
 import { TIME_TRACKER_POINTS } from '@/lib/points/pointsConfig';
 import { TIME_TRACKER_GRACE_MINUTES } from '@/lib/points/timeTrackerAwards';
 
@@ -43,12 +44,12 @@ export const timeTrackerGuide: HowItWorksGuide = {
   ],
   points: [
     <>
-      Per day: <Fig>{high.minPercent}%</Fig> of blocks done or more = <Gain>{pts(high.points, true)}</Gain>,{' '}
+      Per day: <Fig>{high.minPercent}%</Fig> of blocks done or more = <Gain>{ptsText(high.points, true)}</Gain>,{' '}
       <Fig>
         {medium.minPercent}–{high.minPercent - 1}%
       </Fig>{' '}
-      = <Gain>{pts(medium.points, true)}</Gain>, under <Fig>{medium.minPercent}%</Fig> = <Fig>0</Fig>. Up to{' '}
-      <Fig>{pts(T.dailyCap)}</Fig> a day.
+      = <Gain>{ptsText(medium.points, true)}</Gain>, under <Fig>{medium.minPercent}%</Fig> = <Fig>0</Fig>. Up to{' '}
+      <Fig>{ptsText(T.dailyCap)}</Fig> a day.
     </>,
     <>
       Skipped blocks are left out of the count, up to <Fig>{skipPct}%</Fig> of the day’s blocks (rounded down, at most{' '}

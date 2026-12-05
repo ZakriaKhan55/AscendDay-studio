@@ -1,4 +1,5 @@
-import { Fig, Gain, pts, type HowItWorksGuide } from '@/components/ui/HowItWorks';
+import { Fig, Gain, type HowItWorksGuide } from '@/components/ui/HowItWorks';
+import { ptsText } from '@/lib/leagues/leagues';
 import { READING_POINTS } from '@/lib/points/pointsConfig';
 import { PAGES_PER_CHAPTER, READING_BONUS_COOLDOWN_DAYS, READING_BONUS_MIN_LOG_DAYS, READING_BONUS_MIN_SPAN_DAYS } from '@/lib/points/readingAwards';
 
@@ -30,10 +31,10 @@ export const readingGuide: HowItWorksGuide = {
   points: [
     <>
       Every <Fig>{READING_POINTS.pagesPerPoint}</Fig> pages = <Gain>1 pt</Gain>; in a book counted in chapters, every chapter ={' '}
-      <Gain>{pts(READING_POINTS.pointsPerChapter)}</Gain>. Up to <Fig>{pts(READING_POINTS.dailyCap)}</Fig> a day across all books.
+      <Gain>{ptsText(READING_POINTS.pointsPerChapter)}</Gain>. Up to <Fig>{ptsText(READING_POINTS.dailyCap)}</Fig> a day across all books.
     </>,
     <>
-      Finishing a book gives <Gain>{pts(READING_POINTS.completionBonus, true)}</Gain> once, when you logged reading on{' '}
+      Finishing a book gives <Gain>{ptsText(READING_POINTS.completionBonus, true)}</Gain> once, when you logged reading on{' '}
       <Fig>{READING_BONUS_MIN_LOG_DAYS}</Fig> separate days and the first was <Fig>{READING_BONUS_MIN_SPAN_DAYS}</Fig>+ days ago.
     </>,
     <>

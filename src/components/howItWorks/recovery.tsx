@@ -1,4 +1,5 @@
-import { Fig, Gain, pts, type HowItWorksGuide } from '@/components/ui/HowItWorks';
+import { Fig, Gain, type HowItWorksGuide } from '@/components/ui/HowItWorks';
+import { ptsText } from '@/lib/leagues/leagues';
 import { RECOVERY_POINTS } from '@/lib/points/pointsConfig';
 
 /**
@@ -23,11 +24,11 @@ export const recoveryGuide: HowItWorksGuide = {
   ],
   points: [
     <>
-      Clean today = <Gain>{pts(RECOVERY_POINTS.perCheckin, true)}</Gain>, once a day. No check-in, no point.
+      Clean today = <Gain>{ptsText(RECOVERY_POINTS.perCheckin, true)}</Gain>, once a day. No check-in, no point.
     </>,
     'The day you start a tracker, and a day you reset the streak, earn nothing. Points start the next day.',
     <>
-      Up to <Fig>{pts(RECOVERY_POINTS.seasonCap)}</Fig> a season. Your streak carries into the next season.
+      Up to <Fig>{ptsText(RECOVERY_POINTS.seasonCap)}</Fig> a season. Your streak carries into the next season.
     </>,
     'Undo today’s check-in and today’s point goes too. Check in again and it comes back, still once a day.',
     'Reset or Slipped: today’s check-in and its point go. Points from earlier days stay.',

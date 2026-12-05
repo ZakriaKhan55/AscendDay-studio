@@ -8,6 +8,7 @@ import { celebrationFeedback } from '@/lib/ui/actionFeedback';
 import type { LeagueResultCard } from '@/lib/leagues/leagueResults';
 import { leagueResultVibration, leagueStingHitMs, playLeagueResultSting } from '@/lib/leagues/leagueResultsSound';
 import type { LeagueType } from '@/types';
+import { ptsText } from '@/lib/leagues/leagues';
 
 /**
  * Full-screen league results moment, one card per league that just ended (week, month, then the
@@ -71,8 +72,7 @@ function deltaText(card: LeagueResultCard): string | null {
   const { places, points } = card.delta;
   const move =
     places > 0 ? `Up ${places} ${places === 1 ? 'place' : 'places'}` : places < 0 ? `Down ${-places} ${places === -1 ? 'place' : 'places'}` : 'Same place';
-  const pts = `${points >= 0 ? '+' : '−'}${Math.abs(points).toLocaleString()} pts`;
-  return `${move} · ${pts} on last ${PERIOD_WORD[card.type]}`;
+  return `${move} · ${ptsText(points, true)} on last ${PERIOD_WORD[card.type]}`;
 }
 
 /** Repeatable pseudo-random 0..1 per spark, so a render never reshuffles them. */
@@ -130,7 +130,7 @@ function Podium({ card }: { card: LeagueResultCard }) {
             <span className="truncate text-xs font-medium text-content-secondary">{entry.name}</span>
             {entry.isUser && <span className="badge badge-emerald shrink-0">You</span>}
           </span>
-          <span className="figure text-2xs text-content-muted">{entry.points.toLocaleString()} pts</span>
+          <span className="figure text-2xs text-content-muted">{ptsText(entry.points)}</span>
           <span
             className={cx('flex w-full items-start justify-center rounded-t-lg border-t-2 bg-overlay-subtle pt-1', height[entry.place])}
             style={{ borderColor: medalVar(entry.place) }}
@@ -249,7 +249,7 @@ function ResultCard({ card, reduced, forceSound, titleId, descId, onSettled }: C
           {title(card)}
         </h2>
         <p id={descId} className={cx('figure mt-2 text-sm text-content-secondary', rise)} style={{ '--ru-delay': '140ms' } as CSSProperties}>
-          {card.alone ? 'Only you scored in this league' : `#${card.place} of ${card.of}`} · {card.points.toLocaleString()} pts
+          {card.alone ? 'Only you scored in this league' : `#${card.place} of ${card.of}`} · {ptsText(card.points)}
         </p>
         {delta && (
           <p className={cx('figure mt-1 text-xs text-content-muted', rise)} style={{ '--ru-delay': '180ms' } as CSSProperties}>

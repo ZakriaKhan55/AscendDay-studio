@@ -1,4 +1,5 @@
-import { Fig, Gain, pts, type HowItWorksGuide } from '@/components/ui/HowItWorks';
+import { Fig, Gain, type HowItWorksGuide } from '@/components/ui/HowItWorks';
+import { ptsText } from '@/lib/leagues/leagues';
 import { WORKOUT_POINTS } from '@/lib/points/pointsConfig';
 
 /**
@@ -24,7 +25,7 @@ export const exerciseGuide: HowItWorksGuide = {
       full blocks count.
     </>,
     <>
-      Up to <Fig>{pts(WORKOUT_POINTS.dailyCap)}</Fig> a day. More workouts still save, without points.
+      Up to <Fig>{ptsText(WORKOUT_POINTS.dailyCap)}</Fig> a day. More workouts still save, without points.
     </>,
   ],
 };

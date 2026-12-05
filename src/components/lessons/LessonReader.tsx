@@ -3,8 +3,10 @@ import { ArrowRight, Check, Clock } from 'lucide-react';
 import type { Lesson } from '@/types';
 import { Dialog } from '@/components/ui/primitives';
 import { actionFeedback } from '@/lib/ui/actionFeedback';
+import { ptsText } from '@/lib/leagues/leagues';
 
-export const pointsLabel = (n: number) => `+${n} ${n === 1 ? 'pt' : 'pts'}`;
+/** A lesson's worth: "+5 pts". */
+export const pointsLabel = (n: number) => ptsText(n, true);
 
 /**
  * Read one lesson. Mark as read stays pinned under the text; once read, it offers the next

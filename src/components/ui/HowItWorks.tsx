@@ -41,12 +41,6 @@ export const Gain = ({ children }: { children: ReactNode }) => <span className="
 /** Points lost. */
 export const Loss = ({ children }: { children: ReactNode }) => <span className="figure text-danger-text">{children}</span>;
 
-/** "1 pt", "+5 pts", "−3 pts" (minus sign, not a hyphen). */
-export function pts(n: number, signed = false): string {
-  const sign = n < 0 ? '−' : signed && n > 0 ? '+' : '';
-  return `${sign}${Math.abs(n).toLocaleString('en-US')} ${Math.abs(n) === 1 ? 'pt' : 'pts'}`;
-}
-
 /** The trigger, on its own line under the page subtitle. */
 export function HowItWorksButton({ onClick }: { onClick: () => void }) {
   return (

@@ -1,4 +1,5 @@
-import { Fig, Gain, Loss, pts, type HowItWorksGuide } from '@/components/ui/HowItWorks';
+import { Fig, Gain, Loss, type HowItWorksGuide } from '@/components/ui/HowItWorks';
+import { ptsText } from '@/lib/leagues/leagues';
 import { BAD_HABIT_POINTS } from '@/lib/points/pointsConfig';
 import { PRESET_BAD_HABITS } from '@/lib/content/presets';
 import { missRule } from './penalties';
@@ -10,7 +11,7 @@ import { missRule } from './penalties';
  */
 const P = BAD_HABIT_POINTS;
 const presetPoints = PRESET_BAD_HABITS.map((h) => h.points);
-const penaltyRange = `−${Math.min(...presetPoints)} to ${pts(-Math.max(...presetPoints))}`;
+const penaltyRange = `−${Math.min(...presetPoints)} to ${ptsText(-Math.max(...presetPoints))}`;
 
 export const badHabitsGuide: HowItWorksGuide = {
   title: 'How bad habits work',
@@ -33,12 +34,12 @@ export const badHabitsGuide: HowItWorksGuide = {
   points: [
     <>
       Resisted: library bad habits earn their own points (shown when you add them), custom ones{' '}
-      <Gain>{pts(P.customResist, true)}</Gain>. Up to <Fig>{pts(P.dailyCap)}</Fig> a day for all of them together; the ones you log
+      <Gain>{ptsText(P.customResist, true)}</Gain>. Up to <Fig>{ptsText(P.dailyCap)}</Fig> a day for all of them together; the ones you log
       first count first.
     </>,
     <>
       Slipped, or a day not logged: the same as the habit’s resist points (library <Loss>{penaltyRange}</Loss>, custom{' '}
-      <Loss>{pts(-P.customResist)}</Loss>), counting from the day you added it.
+      <Loss>{ptsText(-P.customResist)}</Loss>), counting from the day you added it.
     </>,
     <>
       At most <Fig>{P.dailyPenaltyLimit}</Fig> bad habits lose points a day: the {P.dailyPenaltyLimit} largest penalties count, the rest

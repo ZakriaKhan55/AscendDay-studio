@@ -1,4 +1,5 @@
-import { Fig, Gain, pts, type HowItWorksGuide } from '@/components/ui/HowItWorks';
+import { Fig, Gain, type HowItWorksGuide } from '@/components/ui/HowItWorks';
+import { ptsText } from '@/lib/leagues/leagues';
 import { WEEKLY_GOALS_POINTS, WEEKLY_REFLECTION_POINTS } from '@/lib/points/pointsConfig';
 
 /**
@@ -38,11 +39,11 @@ export const weeklyGoalsGuide: HowItWorksGuide = {
   ],
   points: [
     <>
-      Each goal you reach = <Gain>{pts(G.pointsPerGoal, true)}</Gain>. Only the first <Fig>{G.maxGoalsCounted}</Fig> you reach count, so up to{' '}
-      <Fig>{pts(G.maxWeeklyPoints)}</Fig> a week.
+      Each goal you reach = <Gain>{ptsText(G.pointsPerGoal, true)}</Gain>. Only the first <Fig>{G.maxGoalsCounted}</Fig> you reach count, so up to{' '}
+      <Fig>{ptsText(G.maxWeeklyPoints)}</Fig> a week.
     </>,
     <>
-      The first reflection written in its window = <Gain>{pts(WEEKLY_REFLECTION_POINTS.awarded, true)}</Gain>.
+      The first reflection written in its window = <Gain>{ptsText(WEEKLY_REFLECTION_POINTS.awarded, true)}</Gain>.
     </>,
     'Linked and manual goals earn the same. A goal on a skill count earns like any other goal.',
     'Goals earn only during their own week, the reflection only inside its window.',

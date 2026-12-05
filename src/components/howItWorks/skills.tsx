@@ -1,4 +1,5 @@
-import { Fig, Gain, pts, type HowItWorksGuide } from '@/components/ui/HowItWorks';
+import { Fig, Gain, type HowItWorksGuide } from '@/components/ui/HowItWorks';
+import { ptsText } from '@/lib/leagues/leagues';
 import { SKILLS_POINTS, WEEKLY_GOALS_POINTS } from '@/lib/points/pointsConfig';
 import { SKILL_LEVELS } from '@/lib/content/skillLevels';
 
@@ -36,12 +37,12 @@ export const skillsGuide: HowItWorksGuide = {
   ],
   points: [
     <>
-      Every <Fig>{SKILLS_POINTS.minutesPerPoint}</Fig> min of practice = <Gain>1 pt</Gain>, up to <Fig>{pts(SKILLS_POINTS.dailyCap)}</Fig> a day
+      Every <Fig>{SKILLS_POINTS.minutesPerPoint}</Fig> min of practice = <Gain>1 pt</Gain>, up to <Fig>{ptsText(SKILLS_POINTS.dailyCap)}</Fig> a day
       across all skills.
     </>,
     'Only minutes earn points. Counts earn none on their own, so every log needs its minutes.',
     <>
-      A weekly goal on a count earns like any weekly goal: <Gain>{pts(WEEKLY_GOALS_POINTS.pointsPerGoal, true)}</Gain> if it’s one of the
+      A weekly goal on a count earns like any weekly goal: <Gain>{ptsText(WEEKLY_GOALS_POINTS.pointsPerGoal, true)}</Gain> if it’s one of the
       first <Fig>{WEEKLY_GOALS_POINTS.maxGoalsCounted}</Fig> you reach that week.
     </>,
   ],

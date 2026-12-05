@@ -1,6 +1,7 @@
 import { getCurrentTier } from '@/lib/leagues/tiers';
 import { LucideIcon } from 'lucide-react';
 import { Compass, Rocket, BookOpen, Dumbbell, Trophy, Swords, Crosshair, Flag, Crown } from 'lucide-react';
+import { ptsText } from '@/lib/leagues/leagues';
 
 /** Lucide icon per tier `icon` name (tiers.ts); the one map every rank view uses. */
 export const TIER_ICONS: Record<string, LucideIcon> = {
@@ -54,7 +55,7 @@ export function TierBadge({ totalPoints, size = 'md', showName = false }: TierBa
             {tier.name}
           </div>
           {size === 'lg' || size === 'xl' ? (
-            <div className="figure text-xs text-content-disabled mt-1">{totalPoints.toLocaleString()} pts</div>
+            <div className="figure text-xs text-content-disabled mt-1">{ptsText(totalPoints)}</div>
           ) : null}
         </div>
       )}

@@ -1,4 +1,5 @@
-import { Fig, Gain, Loss, pts, type HowItWorksGuide } from '@/components/ui/HowItWorks';
+import { Fig, Gain, Loss, type HowItWorksGuide } from '@/components/ui/HowItWorks';
+import { ptsText } from '@/lib/leagues/leagues';
 import { PRESET_HABIT_POINTS } from '@/lib/points/pointsConfig';
 import { CUSTOM_HABIT_POINTS } from '@/lib/points/habitAwards';
 import { missRule } from './penalties';
@@ -28,8 +29,8 @@ export const habitsGuide: HowItWorksGuide = {
   ],
   points: [
     <>
-      Library habits earn their own points, daily custom habits <Gain>{pts(CUSTOM_HABIT_POINTS, true)}</Gain> each, up to{' '}
-      <Fig>{pts(PRESET_HABIT_POINTS.dailyCap)}</Fig> a day for all of them together. The ones you tick first count first.
+      Library habits earn their own points, daily custom habits <Gain>{ptsText(CUSTOM_HABIT_POINTS, true)}</Gain> each, up to{' '}
+      <Fig>{ptsText(PRESET_HABIT_POINTS.dailyCap)}</Fig> a day for all of them together. The ones you tick first count first.
     </>,
     'Weekly custom habits earn no points.',
     <>

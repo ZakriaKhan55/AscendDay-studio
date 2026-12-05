@@ -1,4 +1,5 @@
-import { Fig, Gain, pts, type HowItWorksGuide } from '@/components/ui/HowItWorks';
+import { Fig, Gain, type HowItWorksGuide } from '@/components/ui/HowItWorks';
+import { ptsText } from '@/lib/leagues/leagues';
 import { PFC_POINTS } from '@/lib/points/pointsConfig';
 import { FOCUS_MINUTES_PER_POINT, FOCUS_MIN_MINUTES, focusPointsForMinutes } from '@/lib/points/focusPoints';
 import {
@@ -55,16 +56,16 @@ export const prefrontalCortexGuide: HowItWorksGuide = {
   ],
   points: [
     <>
-      <Gain>{pts(1, true)}</Gain> for every <Fig>{FOCUS_MINUTES_PER_POINT}</Fig> min of focus. A session counts from <Fig>{FOCUS_MIN_MINUTES}</Fig> min.
+      <Gain>{ptsText(1, true)}</Gain> for every <Fig>{FOCUS_MINUTES_PER_POINT}</Fig> min of focus. A session counts from <Fig>{FOCUS_MIN_MINUTES}</Fig> min.
       Break and paused time don’t count.
     </>,
     <>
-      The minutes of all of today’s sessions add up, so two 30-min sessions give <Fig>{pts(focusPointsForMinutes(60))}</Fig>. Any length
+      The minutes of all of today’s sessions add up, so two 30-min sessions give <Fig>{ptsText(focusPointsForMinutes(60))}</Fig>. Any length
       works the same way: {FOCUS_PRESETS.map((p) => p.focus).join(' / ')} min on their own give{' '}
       {FOCUS_PRESETS.map((p) => focusFinishedPoints(p.focus)).join(' / ')} pts.
     </>,
     <>
-      Up to <Fig>{pts(PFC_POINTS.focus.dailyCap)}</Fig> a day (<Fig>{capMinutes}</Fig> min). Minutes before midnight count on that day.
+      Up to <Fig>{ptsText(PFC_POINTS.focus.dailyCap)}</Fig> a day (<Fig>{capMinutes}</Fig> min). Minutes before midnight count on that day.
     </>,
     'Only today’s sessions earn, plus one that ended yesterday while the app was closed.',
     'Breaks, decisions and emotions earn no points.',

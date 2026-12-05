@@ -1,4 +1,5 @@
-import { Fig, Gain, pts, type HowItWorksGuide } from '@/components/ui/HowItWorks';
+import { Fig, Gain, type HowItWorksGuide } from '@/components/ui/HowItWorks';
+import { ptsText } from '@/lib/leagues/leagues';
 import { JOURNAL_POINTS } from '@/lib/points/pointsConfig';
 import { MIN_JOURNAL_CONTENT_LENGTH } from '@/lib/items/journalRules';
 
@@ -19,7 +20,7 @@ export const journalGuide: HowItWorksGuide = {
   ],
   points: [
     <>
-      Today’s entry with at least <Fig>{MIN_JOURNAL_CONTENT_LENGTH}</Fig> characters = <Gain>{pts(JOURNAL_POINTS.entryCompleted, true)}</Gain>,
+      Today’s entry with at least <Fig>{MIN_JOURNAL_CONTENT_LENGTH}</Fig> characters = <Gain>{ptsText(JOURNAL_POINTS.entryCompleted, true)}</Gain>,
       once a day.
     </>,
     'Editing an entry earns nothing extra.',
