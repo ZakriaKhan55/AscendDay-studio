@@ -8,7 +8,6 @@ import {
 import {
   DAYS_OF_WEEK,
   timeStringToMinutes,
-  formatTime12h,
   formatDurationHuman,
   calculateBlockDurationMinutes,
   normalizeOrSplitMidnightBlock,
@@ -26,6 +25,7 @@ import { useUnsavedChanges } from '@/lib/ui/unsavedChanges';
 import { TAP_TARGET_Y } from '@/components/ui/primitives/shared';
 import { toUserMessage } from '@/lib/app/userMessage';
 import { nameTaken } from '@/lib/items/uniqueNames';
+import { blockName, blockRange } from './dayMeta';
 
 interface TemplateEditorModalProps {
   open: boolean;
@@ -87,7 +87,8 @@ export function TemplateEditorModal({
     if (editingTemplate) {
       setTitle(editingTemplate.title);
       setActiveDays(templateDays(editingTemplate));
-      setBlocks(editingTemplate.blocks || []);
+      // Shown in time order, like after an add or edit (a synced template can be stored unsorted).
+      setBlocks([...(editingTemplate.blocks || [])].sort((a, b) => timeStringToMinutes(a.startTime) - timeStringToMinutes(b.startTime)));
     } else {
       setTitle('');
       setActiveDays([]);
@@ -351,6 +352,7 @@ export function TemplateEditorModal({
                   const duration = calculateBlockDurationMinutes(block.startTime, block.endTime);
                   const theme = appliedTheme();
                   const resolvedColor = getActivityDisplayColor(act, theme);
+                  const rowLabel = `${blockName(block, act, 'Block')}, ${blockRange(block)}`;
                   return (
                     <div
                       key={block.id}
@@ -369,7 +371,7 @@ export function TemplateEditorModal({
                         <div className="min-w-0">
                           <div className="flex items-center gap-2">
                             <p className="item-name text-xs text-content-secondary truncate">
-                              {block.customTitle || act?.name || 'Block'}
+                              {blockName(block, act, 'Block')}
                             </p>
                             {block.secondaryActivityIds &&
                               block.secondaryActivityIds.map((secId) => {
@@ -387,7 +389,7 @@ export function TemplateEditorModal({
                               })}
                           </div>
                           <p className="figure text-micro text-content-muted">
-                            {formatTime12h(block.startTime)} – {formatTime12h(block.endTime)} ({formatDurationHuman(duration)})
+                            {blockRange(block)} ({formatDurationHuman(duration)})
                           </p>
                         </div>
                       </div>
@@ -398,7 +400,7 @@ export function TemplateEditorModal({
                           onClick={() => handleOpenEditBlock(block)}
                           className={`p-1.5 rounded-lg text-content-muted hover:text-content-secondary hover:bg-overlay-subtle transition-colors cursor-pointer ${TAP_TARGET_Y}`}
                           title="Edit block"
-                          aria-label="Edit block"
+                          aria-label={`Edit ${rowLabel}`}
                         >
                           <Edit2 size={14} />
                         </button>
@@ -407,7 +409,7 @@ export function TemplateEditorModal({
                           onClick={() => handleRemoveBlock(block.id)}
                           className={`p-1.5 rounded-lg text-content-muted hover:text-rose-theme hover:bg-rose-500/10 transition-colors cursor-pointer ${TAP_TARGET_Y}`}
                           title="Remove block"
-                          aria-label="Remove block"
+                          aria-label={`Remove ${rowLabel}`}
                         >
                           <Trash2 size={14} />
                         </button>
