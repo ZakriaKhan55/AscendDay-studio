@@ -4,9 +4,9 @@ import type { WeeklyGoalReflection } from '@/types';
 import { AppStore } from '@/lib/store/store';
 import { getWeeklyReflectionNetPoints, isWeeklyReflectionAwarded, weeklyReflectionAwardedToday } from '@/lib/points/weeklyGoalPoints';
 import { WEEKLY_REFLECTION_POINTS } from '@/lib/points/pointsConfig';
-import { reflectionWindow } from '@/lib/points/weeklyAwards';
+import { isReflectionWindowOpen, reflectionWindow } from '@/lib/points/weeklyAwards';
 import { trustedNow } from '@/lib/time/clock';
-import { parseDate } from '@/lib/time/dates';
+import { offsetWeekKey, parseDate, weekKey as weekKeyOf } from '@/lib/time/dates';
 import { EmptyState, Form, Textarea, useFocusOnRender, useFormController } from '@/components/ui/primitives';
 import { TAP_TARGET_Y } from '@/components/ui/primitives/shared';
 import { ConfirmDeleteModal } from '@/components/ui/ConfirmDeleteModal';
@@ -39,27 +39,27 @@ export function ReflectionsCard({
   store,
   weekKey,
   weekText,
-  lastWeekWindowOpen,
-  onOpenLastWeek,
-  thisWeekWindowOpen = false,
-  onOpenThisWeek,
+  onOpenWeek,
 }: {
   store: AppStore;
   weekKey: string;
   /** "this week", "last week", or the dates. */
   weekText: string;
-  /** Viewing this week while last week's window is still open (Mondays). */
-  lastWeekWindowOpen: boolean;
-  onOpenLastWeek: () => void;
-  /** Viewing next week while this week's window is open (Friday 6 AM to the end of Monday). */
-  thisWeekWindowOpen?: boolean;
-  onOpenThisWeek?: () => void;
+  /** Shows another week's goals (the "Write it now" links). */
+  onOpenWeek: (weekKey: string) => void;
 }) {
   const { showSuccessToast } = useToast();
   const { isKeyLoading, executeWithKey } = useAsyncActionKey();
   // Re-checked every minute, so a page left open shows the window opening and closing on time.
   useMinuteTick();
-  const status = windowStatus(weekKey, trustedNow());
+  const now = trustedNow();
+  const status = windowStatus(weekKey, now);
+  // A link to a neighbouring week whose window is open: on this week while last week's is still
+  // open (Mondays), on next week while this week's is open (Friday 6 AM to the end of Monday).
+  const currentWeekKey = weekKeyOf(now);
+  const lastWeekKey = offsetWeekKey(currentWeekKey, -1);
+  const lastWeekWindowOpen = weekKey === currentWeekKey && isReflectionWindowOpen(lastWeekKey, now);
+  const thisWeekWindowOpen = weekKey === offsetWeekKey(currentWeekKey, 1) && isReflectionWindowOpen(currentWeekKey, now);
   const reflections = store.state.weeklyGoals.find((w) => w.weekKey === weekKey)?.reflections || [];
   const notYetRewarded = getWeeklyReflectionNetPoints(store.state, weekKey) <= 0;
 
@@ -145,13 +145,13 @@ export function ReflectionsCard({
       </div>
 
       {lastWeekWindowOpen && (
-        <button type="button" onClick={onOpenLastWeek} className="text-left text-xs font-medium text-brand-text hover:underline">
+        <button type="button" onClick={() => onOpenWeek(lastWeekKey)} className="text-left text-xs font-medium text-brand-text hover:underline">
           Last week’s reflection is open until the end of today. Write it now
         </button>
       )}
 
-      {thisWeekWindowOpen && onOpenThisWeek && (
-        <button type="button" onClick={onOpenThisWeek} className="text-left text-xs font-medium text-brand-text hover:underline">
+      {thisWeekWindowOpen && (
+        <button type="button" onClick={() => onOpenWeek(currentWeekKey)} className="text-left text-xs font-medium text-brand-text hover:underline">
           This week’s reflection is open until the end of Monday. Write it now
         </button>
       )}
