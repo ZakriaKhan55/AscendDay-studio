@@ -377,6 +377,10 @@ export function GoalFormDialog({
             {emptyList.text}{' '}
             <a
               {...pageLinkProps(emptyList.view, (view) => {
+                // With typing, the page change asks "Discard changes?" itself: Keep editing keeps
+                // this dialog as it is, Discard leaves the page and the dialog goes with it.
+                // Closing first would drop the typing before the user answered.
+                if (form.dirty) return onNavigate(view);
                 onClose();
                 onNavigate(view);
               })}
