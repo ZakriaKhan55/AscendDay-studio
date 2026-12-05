@@ -308,7 +308,6 @@ export function useReadingActions(setState: StoreSetState, afterCommit: (fn: () 
         const readingHabit = prev.habits.find((h) => h.linkedModule === 'reading');
         let updatedHabits = prev.habits;
         let updatedChallenges = prev.sharedChallenges;
-        let habitExcisedIds: string[] = [];
 
         if (readingHabit) {
           const today = todayKey();
@@ -343,7 +342,6 @@ export function useReadingActions(setState: StoreSetState, afterCommit: (fn: () 
           ...(prev.deletedEntityIds || []),
           ...idsArray,
           ...bookLogs.map((l) => l.id),
-          ...habitExcisedIds,
           ...linkedRemoval.removedGoalIds,
         ].slice(-500);
 
