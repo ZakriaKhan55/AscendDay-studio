@@ -4,7 +4,7 @@ import { formatDurationHuman, formatTime12h, getActivityDisplayColor, minutesToT
 import { ProgressBar } from '@/components/ui/primitives';
 import { ActivityIcon } from './ActivityIcon';
 import { LiveCountdown } from './LiveCountdown';
-import { blockName, blockRange, launchModules, MODULE_LABELS } from './dayMeta';
+import { blockName, blockRange, launchModules, moduleLabel } from './dayMeta';
 
 interface NowCardProps {
   activeBlock: TimeTrackerBlock | null;
@@ -68,7 +68,7 @@ export function NowCard({
           </button>
           {modules.map((m) => (
             <button key={m.moduleId} type="button" onClick={() => onOpenModule(activeBlock, m.moduleId)} className="btn-secondary">
-              <Play size={14} /> Open {MODULE_LABELS[m.moduleId] || m.moduleId}
+              <Play size={14} /> Open {moduleLabel(m.moduleId)}
             </button>
           ))}
         </div>

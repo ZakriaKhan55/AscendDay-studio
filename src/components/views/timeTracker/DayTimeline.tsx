@@ -9,7 +9,7 @@ import {
   timeStringToMinutes,
 } from '@/lib/timeTracker/timeTracker';
 import { cx, TAP_TARGET } from '@/components/ui/primitives/shared';
-import { blockEndMinutes as endOf, blockName, launchModules, MODULE_LABELS, plannableGap } from './dayMeta';
+import { blockEndMinutes as endOf, blockName, launchModules, moduleLabel, plannableGap } from './dayMeta';
 
 /** Free time this long or longer shows as a row you can tap to plan it. */
 const MIN_GAP_MINUTES = 15;
@@ -287,7 +287,7 @@ function BlockRow({
           )}
           {modules.map((m) => (
             <button key={m.moduleId} type="button" onClick={() => onOpenModule(block, m.moduleId)} className="btn-secondary text-xs">
-              <Play size={13} /> Open {MODULE_LABELS[m.moduleId] || m.moduleId}
+              <Play size={13} /> Open {moduleLabel(m.moduleId)}
             </button>
           ))}
           {canEdit && (

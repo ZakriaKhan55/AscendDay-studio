@@ -13,6 +13,7 @@ import { formatClock } from '../focusSession';
 import { getBlockContextualMessage, getSkipToastMessage } from '../scheduleMessages';
 import { ActivityTile, SCHEDULE_ACTION as ACTION, StopScheduleButton, blockRange, blockTitle, hhmm, type Theme } from './shared';
 import { TakeBreakDialog } from './TakeBreakDialog';
+import { moduleLabel } from '@/components/views/timeTracker/dayMeta';
 import { actionFeedback } from '@/lib/ui/actionFeedback';
 
 /** The block happening now: countdown to its end, break, skip, complete. */
@@ -126,7 +127,7 @@ export function ScheduleActiveBlock({
                   onClick={() => openModule(activity.ascendModule, activity.name)}
                   className="min-h-8 text-2xs text-success-text inline-flex items-center hover:underline"
                 >
-                  {activity.ascendModule}
+                  {moduleLabel(activity.ascendModule)}
                   <ChevronRight size={12} aria-hidden="true" />
                 </button>
               )}

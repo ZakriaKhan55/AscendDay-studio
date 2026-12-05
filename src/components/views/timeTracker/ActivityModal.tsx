@@ -14,6 +14,7 @@ import { AscendLoadingIndicator } from '@/components/ui/AscendLoadingIndicator';
 import { Shapes, Check } from 'lucide-react';
 import { toUserMessage } from '@/lib/app/userMessage';
 import { categoryNameTaken } from './categoryNames';
+import { canonicalModule, MODULE_LABELS, moduleLabel } from './dayMeta';
 
 interface ActivityModalProps {
   open: boolean;
@@ -31,12 +32,7 @@ interface ActivityModalProps {
 
 const MODULE_OPTIONS = [
   { label: 'Not linked', value: '' },
-  { label: 'Deep Focus', value: 'Deep Focus' },
-  { label: 'Exercise', value: 'Exercise' },
-  { label: 'Reading', value: 'Reading' },
-  { label: 'Habits', value: 'Habits' },
-  { label: 'Skills', value: 'Skills' },
-  { label: 'Recovery', value: 'Recovery' },
+  ...Object.entries(MODULE_LABELS).map(([value, label]) => ({ label, value })),
 ];
 
 export function ActivityModal({
@@ -63,7 +59,8 @@ export function ActivityModal({
       setName(editingActivity.name);
       setColor(resolveActivityColor(editingActivity) ?? editingActivity.color);
       setIcon(editingActivity.icon);
-      setAscendModule(editingActivity.ascendModule || '');
+      // An old section name shows as its current option (one that opens nothing as Not linked).
+      setAscendModule(canonicalModule(editingActivity.ascendModule));
     } else {
       setName('');
       setColor('');
@@ -151,7 +148,7 @@ export function ActivityModal({
               {name.trim() || 'Category name'}
             </p>
             <p className="text-xs text-content-muted">
-              {ascendModule ? `Opens ${ascendModule}` : 'Not linked'}
+              {ascendModule ? `Opens ${moduleLabel(ascendModule)}` : 'Not linked'}
             </p>
           </div>
         </div>

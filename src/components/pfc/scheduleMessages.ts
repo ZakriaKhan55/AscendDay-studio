@@ -1,4 +1,5 @@
 import { DEFAULT_TIME_TRACKER_ACTIVITIES } from '@/types';
+import { canonicalModule } from '@/components/views/timeTracker/dayMeta';
 
 /** Lines shown in Follow schedule for a block's activity: exact default activity, then its Ascend module, then a generic line. */
 type ActivityLike = { id?: string; name: string; ascendModule?: string } | null | undefined;
@@ -45,9 +46,9 @@ export function getBlockContextualMessage(activity?: ActivityLike): string {
   }
 
   // 2. Ascend Module match
-  if (activity.ascendModule && MODULE_CONTEXTUAL_MESSAGES[activity.ascendModule]) {
-    return MODULE_CONTEXTUAL_MESSAGES[activity.ascendModule];
-  }
+  // Old section names ('Prefrontal Cortex', …) get their current section's line.
+  const moduleLine = MODULE_CONTEXTUAL_MESSAGES[canonicalModule(activity.ascendModule)];
+  if (moduleLine) return moduleLine;
 
   // 3. Fallback for custom / unlinked categories
   return `Focus on ${activity.name}.`;
@@ -92,9 +93,9 @@ export function getEarlyCompletionContextualMessage(activity?: ActivityLike): st
     }
   }
 
-  if (activity.ascendModule && EARLY_COMPLETION_MODULE_MESSAGES[activity.ascendModule]) {
-    return EARLY_COMPLETION_MODULE_MESSAGES[activity.ascendModule];
-  }
+  // Old section names ('Prefrontal Cortex', …) get their current section's line.
+  const moduleLine = EARLY_COMPLETION_MODULE_MESSAGES[canonicalModule(activity.ascendModule)];
+  if (moduleLine) return moduleLine;
 
   return `Finished ${activity.name} early. Take a break or start the next task.`;
 }
@@ -143,9 +144,9 @@ export function getSkipContextualMessage(activity?: ActivityLike): string {
     }
   }
 
-  if (activity.ascendModule && SKIP_MODULE_MESSAGES[activity.ascendModule]) {
-    return SKIP_MODULE_MESSAGES[activity.ascendModule];
-  }
+  // Old section names ('Prefrontal Cortex', …) get their current section's line.
+  const moduleLine = SKIP_MODULE_MESSAGES[canonicalModule(activity.ascendModule)];
+  if (moduleLine) return moduleLine;
 
   return `${activity.name} skipped. Regroup and prepare for what is ahead.`;
 }

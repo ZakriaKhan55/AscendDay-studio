@@ -8,7 +8,7 @@ import { useToast } from '@/components/ui/Toast';
 import { Dialog, FieldGroup, Form, useFormController } from '@/components/ui/primitives';
 import { cx, FOCUS_RING, TAP_TARGET } from '@/components/ui/primitives/shared';
 import { toUserMessage } from '@/lib/app/userMessage';
-import { MODULE_LABELS } from './dayMeta';
+import { moduleLabel } from './dayMeta';
 import { categoryDisplayNames } from './categoryNames';
 import { LIST_ORDER_KEYS } from '@/lib/items/listOrder';
 import { LazyReorderList, ReorderButton } from '@/components/ui/Reorder';
@@ -68,7 +68,7 @@ export function ActivitiesTab({ store, activities, today, onCreateCategory, onEd
               <div className="min-w-0 flex-1">
                 <p className="item-name truncate text-sm">{names.get(act.id) ?? act.name}</p>
                 <p className="text-xs text-content-muted">
-                  {act.ascendModule ? `Opens ${MODULE_LABELS[act.ascendModule] || act.ascendModule}` : 'Not linked'}
+                  {act.ascendModule ? `Opens ${moduleLabel(act.ascendModule)}` : 'Not linked'}
                   {act.isSystemDefault ? ' · Built-in' : ''}
                 </p>
               </div>

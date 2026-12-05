@@ -69,18 +69,33 @@ export function launchModules(
   return out;
 }
 
-/** Section names as the app's navigation calls them. */
-export const MODULE_LABELS: Record<string, string> = {
-  'Deep Focus': 'Deep Focus',
+/** A category's linked section as stored now; old names are read as their current one. */
+const MODULE_ALIASES: Record<string, string> = {
   'Prefrontal Cortex': 'Deep Focus',
-  Exercise: 'Exercise',
-  Reading: 'Reading',
-  Skills: 'Skills',
   'Skill Mastery': 'Skills',
-  Habits: 'Habits',
-  Recovery: 'Recovery',
   'Addiction Recovery': 'Recovery',
 };
+
+/** Section names as the pages call them (stored value → page title). */
+export const MODULE_LABELS: Record<string, string> = {
+  'Deep Focus': 'Focus',
+  Exercise: 'Exercise',
+  Reading: 'Reading Hub',
+  Habits: 'Habits',
+  Skills: 'Skills',
+  Recovery: 'Recovery',
+};
+
+/** The current stored name of a linked section; '' when it opens no section (old 'Journal'). */
+export function canonicalModule(module: string | undefined): string {
+  const name = module ? (MODULE_ALIASES[module] ?? module) : '';
+  return MODULE_LABELS[name] ? name : '';
+}
+
+/** A linked section's name as its page calls it ('Prefrontal Cortex' → 'Focus'). */
+export function moduleLabel(module: string | undefined): string {
+  return MODULE_LABELS[canonicalModule(module)] || module || '';
+}
 
 /** Minutes since midnight a block ends at; a block ending at 00:00 ends at 1440 (midnight). */
 export const blockEndMinutes = (b: TimeTrackerBlock) => {
