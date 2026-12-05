@@ -80,7 +80,7 @@ import { clearDirtyAfterSave, dirtyMark, markDirty } from '../sync/dirtyFlag';
 import { isStaleOwnEcho } from '../sync/ownWrites';
 import { adoptTabState, applyRemoteChanges, commitLoadedRows, isOlderRowEvent, prepareRemoteRows, pullSyncedRows, pullTodayLedger, takePeerVersions, type RemoteChange } from '../sync/pull';
 import { SYNCED_COLLECTIONS, cacheWithHydratedCollections, itemsOf, rowIdOf, syncKeyOf, withHydratedPartnerData, withLivePartnerData } from '../sync/syncedCollections';
-import { mergeAppState, mergeAppStateWithGuardResult, signInMergeBase } from './stateMerger';
+import { applyConfirmedDrop, mergeAppState, mergeAppStateWithGuardResult, restoreDroppedItems, signInMergeBase } from './stateMerger';
 import { toUserMessage } from '../app/userMessage';
 import { disablePush } from '../app/push';
 import { keepIfUnchanged } from './stateEquality';
@@ -505,20 +505,33 @@ export function useAppState() {
       setDestructiveWipeModal(null);
       return;
     }
-    // Drop the items its own tombstones remove, as the save itself does: keeping them in the
+    const { stateToRetry, stateBeforeAction } = destructiveWipeModal;
+    const accountId = stateToRetry.currentUser?.id;
+    // Signed out or switched while the prompt was open: it was about that account, not this one.
+    if (stateRef.current.currentUser?.id !== accountId) {
+      setDestructiveWipeModal(null);
+      return;
+    }
+    // The drop applied to the state on screen now (rows pulled while the prompt was open stay), with
+    // the items its own tombstones remove dropped, as the save itself does: keeping them in the
     // cache and on screen brought the same prompt back on the next load.
-    const stateToSave = mergeAppState(destructiveWipeModal.stateToRetry, destructiveWipeModal.stateToRetry, 'writeSync');
+    const confirmOnto = (current: AppState) => applyConfirmedDrop(current, stateBeforeAction, stateToRetry);
+    const base = stateRef.current;
+    const stateToSave = confirmOnto(base);
     setIsSavingDestructiveWipe(true);
     try {
       await enqueuePersist(stateToSave, { allowDestructiveWipe: true });
       lastPersistedStateRef.current = stateToSave;
       lastKnownGoodStateRef.current = stateToSave;
-      setStateRaw(stateToSave);
+      setStateRaw((current) => {
+        if (current.currentUser?.id !== accountId) return current;
+        return current === base ? stateToSave : confirmOnto(current);
+      });
       if (typeof window !== 'undefined') {
         try {
-          if (stateToSave.currentUser?.id) {
-            writeUserDeviceCache(stateToSave.currentUser.id, stateToSave);
-            localStorage.removeItem(`ascend_dirty_${stateToSave.currentUser.id}`);
+          if (accountId) {
+            writeUserDeviceCache(accountId, stateToSave);
+            localStorage.removeItem(`ascend_dirty_${accountId}`);
           } else {
             localStorage.setItem(GUEST_STORAGE_KEY, JSON.stringify(stateToSave));
           }
@@ -526,8 +539,8 @@ export function useAppState() {
           /* ignore */
         }
       }
-      if (stateToSave.currentUser?.id) {
-        resetUserDataWatermark(stateToSave.currentUser.id, stateToSave);
+      if (accountId) {
+        resetUserDataWatermark(accountId, stateToSave);
       }
       setDestructiveWipeModal(null);
       if (typeof window !== 'undefined') {
@@ -540,7 +553,7 @@ export function useAppState() {
           })
         );
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('[CONFIRM DESTRUCTIVE SAVE] Error persisting confirmed state:', err);
       if (typeof window !== 'undefined') {
         window.dispatchEvent(
@@ -558,18 +571,27 @@ export function useAppState() {
   }, [destructiveWipeModal, enqueuePersist]);
 
   const handleCancelDestructiveWipe = useCallback(() => {
-    if (destructiveWipeModal?.stateBeforeAction) {
-      const preDeleteState = destructiveWipeModal.stateBeforeAction;
-      lastPersistedStateRef.current = preDeleteState;
-      lastKnownGoodStateRef.current = preDeleteState;
-      setStateRaw(preDeleteState);
+    const modal = destructiveWipeModal;
+    const accountId = modal?.stateToRetry.currentUser?.id;
+    if (modal?.stateBeforeAction && stateRef.current.currentUser?.id === accountId) {
+      // The dropped items come back onto the state on screen now; rows pulled while the prompt was
+      // open stay (the whole older snapshot made them older copies, uploaded as edits next save).
+      const restoreOnto = (current: AppState) => restoreDroppedItems(current, modal.stateBeforeAction, modal.stateToRetry);
+      const base = stateRef.current;
+      const restored = restoreOnto(base);
+      lastPersistedStateRef.current = restored;
+      lastKnownGoodStateRef.current = restored;
+      setStateRaw((current) => {
+        if (current.currentUser?.id !== accountId) return current;
+        return current === base ? restored : restoreOnto(current);
+      });
       if (typeof window !== 'undefined') {
         try {
-          if (preDeleteState.currentUser?.id) {
-            writeUserDeviceCache(preDeleteState.currentUser.id, preDeleteState);
-            localStorage.removeItem(`ascend_dirty_${preDeleteState.currentUser.id}`);
+          if (accountId) {
+            writeUserDeviceCache(accountId, restored);
+            localStorage.removeItem(`ascend_dirty_${accountId}`);
           } else {
-            localStorage.setItem(GUEST_STORAGE_KEY, JSON.stringify(preDeleteState));
+            localStorage.setItem(GUEST_STORAGE_KEY, JSON.stringify(restored));
           }
         } catch {
           /* ignore */

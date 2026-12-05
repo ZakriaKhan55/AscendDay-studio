@@ -28,7 +28,7 @@ import { parseDate } from '../time/dates';
 import { calculateSeasonalTotal } from '../leagues/leagues';
 import { leagueNow, getSeasonNumber, getSeasonStart } from '../time/leagueTime';
 import { isWeeklyGoalSeasonSplitEntryId } from '../leagues/weeklyGoalSeasons';
-import { computeStateDataWeight, type UserDataWeight } from './dataWeight';
+import { computeStateDataWeight, isGuardedKey, type UserDataWeight } from './dataWeight';
 import { trustedNow, trustedNowMs } from '../time/clock';
 import { mergeRankCelebrated } from '../leagues/rankCelebration';
 import { mergeLeagueResultsSeen } from '../leagues/leagueResults';
@@ -1453,6 +1453,87 @@ function withoutTombstonesFor(retained: AppState, merged: AppState): AppState {
     ...retained,
     deletedEntityIds: (retained.deletedEntityIds || []).filter((id) => !kept.has(id)),
   };
+}
+
+/** Id of an item of a guarded key: its `id`, or the item itself for id lists (readLessonIds). */
+function guardedItemId(item: unknown): string | null {
+  if (typeof item === 'string') return item;
+  const id = (item as { id?: unknown } | null)?.id;
+  return typeof id === 'string' ? id : null;
+}
+
+/** Ids of the items the data-loss guard counts (its keys and the recovery tracker). */
+function guardedItemIds(state: AppState): Set<string> {
+  const ids = new Set<string>();
+  for (const [key, value] of Object.entries(state)) {
+    if (!isGuardedKey(key) || !Array.isArray(value)) continue;
+    for (const item of value) {
+      const id = guardedItemId(item);
+      if (id) ids.add(id);
+    }
+  }
+  if (state.addictionTracker?.id) ids.add(state.addictionTracker.id);
+  return ids;
+}
+
+/** The items `kept` holds that `dropping` lost: what the data-loss prompt asks about. */
+function droppedItemIds(kept: AppState, dropping: AppState): Set<string> {
+  const left = guardedItemIds(dropping);
+  return new Set([...guardedItemIds(kept)].filter((id) => !left.has(id)));
+}
+
+/**
+ * Cancel on the data-loss prompt ("keep my data"), applied to the state on screen now: the items
+ * the drop lost come back from `kept` (and lose any tombstone), everything else stays as it is on
+ * screen. Rows a pull or another tab brought while the prompt was open are kept; putting the whole
+ * older snapshot back made them older copies that the next save uploaded as edits.
+ */
+export function restoreDroppedItems(onScreen: AppState, kept: AppState, dropping: AppState): AppState {
+  const dropped = droppedItemIds(kept, dropping);
+  if (dropped.size === 0) return onScreen;
+  const next: Record<string, unknown> = { ...onScreen };
+  for (const [key, keptValue] of Object.entries(kept)) {
+    if (!isGuardedKey(key) || !Array.isArray(keptValue)) continue;
+    const current = Array.isArray(next[key]) ? (next[key] as unknown[]) : [];
+    const present = new Set(current.map(guardedItemId));
+    const back = keptValue.filter((item) => {
+      const id = guardedItemId(item);
+      return id !== null && dropped.has(id) && !present.has(id);
+    });
+    if (back.length > 0) next[key] = [...current, ...back];
+  }
+  const restored = next as unknown as AppState;
+  if (!restored.addictionTracker && kept.addictionTracker?.id && dropped.has(kept.addictionTracker.id)) {
+    restored.addictionTracker = kept.addictionTracker;
+  }
+  restored.deletedEntityIds = (onScreen.deletedEntityIds || []).filter((id) => !dropped.has(id));
+  return restored;
+}
+
+/**
+ * Save on the data-loss prompt, applied to the state on screen now: the items the drop lost are
+ * removed (with the drop's own tombstones for them), everything else stays as it is on screen, and
+ * items tombstoned in it are dropped (as the save does). Same reason as restoreDroppedItems.
+ */
+export function applyConfirmedDrop(onScreen: AppState, kept: AppState, dropping: AppState): AppState {
+  const dropped = droppedItemIds(kept, dropping);
+  const next: Record<string, unknown> = { ...onScreen };
+  if (dropped.size > 0) {
+    for (const [key, value] of Object.entries(onScreen)) {
+      if (!isGuardedKey(key) || !Array.isArray(value)) continue;
+      const left = value.filter((item) => {
+        const id = guardedItemId(item);
+        return id === null || !dropped.has(id);
+      });
+      if (left.length !== value.length) next[key] = left;
+    }
+  }
+  const pruned = next as unknown as AppState;
+  if (pruned.addictionTracker?.id && dropped.has(pruned.addictionTracker.id)) pruned.addictionTracker = null;
+  const tombstones = new Set(pruned.deletedEntityIds || []);
+  const added = (dropping.deletedEntityIds || []).filter((id) => dropped.has(id) && !tombstones.has(id));
+  if (added.length > 0) pruned.deletedEntityIds = [...(pruned.deletedEntityIds || []), ...added];
+  return mergeAppStateInternal(pruned, pruned, 'writeSync');
 }
 
 export function mergeAppStateWithGuardResult(
