@@ -3,10 +3,8 @@ import {
   AlertTriangle,
   Award,
   Bell,
-  BookOpen,
   CalendarCheck,
   CheckCircle2,
-  Dumbbell,
   Flag,
   Hand,
   Heart,
@@ -201,22 +199,6 @@ export function describeNotification(n: AppNotification): NotificationView {
         message: withPenalty(when ? `${habit} · ${when}` : habit, n),
       };
     }
-    case 'missed_exercise_target': {
-      const logged = typeof p.logged === 'number' ? p.logged : null;
-      const target = typeof p.target === 'number' ? p.target : null;
-      const when = periodLabel(str(p.weekKey));
-      const counts = logged !== null && target !== null ? `${logged} of ${target} workouts` : 'Fewer workouts than your goal';
-      return {
-        ...base,
-        icon: Dumbbell,
-        tone: 'rose',
-        link: 'exercise',
-        title: 'Weekly exercise goal missed',
-        message: withPenalty(when ? `${counts} in ${when}` : counts, n),
-      };
-    }
-    case 'missed_book_deadline':
-      return { ...base, icon: BookOpen, tone: 'rose', link: 'reading', title: 'Reading deadline missed', message: withPenalty(n.message || '', n) };
     case 'addiction_milestone': {
       const substance = str(p.substance);
       const milestones = Array.isArray(p.milestones) ? p.milestones.filter((m): m is string => typeof m === 'string') : [];

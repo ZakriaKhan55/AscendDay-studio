@@ -36,7 +36,6 @@ const SAMPLES: AppNotification[] = [
   n({ type: 'missed_habit', title: 'Habit Missed Penalty', message: 'You missed your habit "Walk" for period 2026-10-17. 4 points deducted.', payload: { habitName: 'Walk', period: '2026-10-17' } }),
   n({ type: 'missed_habit', title: 'Habit Missed Penalty', message: 'You missed your habit "Gym" for period 2026-W42. ', payload: { habitName: 'Gym', period: '2026-W42' } }),
   n({ type: 'bad_habit_no_report', title: 'Bad Habit No-Report Penalty', message: 'No status reported for "Doomscrolling" on 2026-10-17. 3 points deducted.', payload: { badHabitName: 'Doomscrolling', date: '2026-10-17' } }),
-  n({ type: 'missed_exercise_target', title: 'Exercise Goal Missed', message: 'You logged 1/3 workout sessions for week 2026-W41. 5 points deducted.', payload: { weekKey: '2026-W41', logged: 1, target: 3 } }),
   n({ type: 'addiction_milestone', title: 'Sobriety Milestone Reached! 🎉', message: 'Congratulations! You unlocked milestone(s): 1 Week Clean for Smoking.', payload: { substance: 'Smoking', milestones: ['1 Week Clean'] } }),
   n({ type: 'daily_reminder', actorUsername: 'Ascend System', actorAvatar: '⚡', title: 'Evening Tracker Check-in 🌙', message: "Don't break your momentum!", payload: { date: '2026-10-17', missing: ['Journal', 'Read'] } }),
   n({ type: 'sunday_planning', title: 'Plan next week', message: 'Set a few goals for next week, and look back at this one.', payload: { weekKey: '2026-W46', planWeekKey: '2026-W47', dedupKey: 'sunday_planning_2026-W46' } }),
@@ -74,7 +73,6 @@ function runFixtures() {
   assert(unreadable.link === 'weekly-goals' && unreadable.search === undefined, 'no readable week: opens Weekly goals on this week');
   assert(byType('addiction_milestone').link === 'recovery', 'milestone opens Recovery');
   assert(byType('daily_reminder').link === 'dashboard', 'daily reminder opens Dashboard');
-  assert(byType('missed_exercise_target').link === 'exercise', 'exercise target opens Exercise');
   assert(byType('bad_habit_no_report').message.endsWith('−3 pts'), 'penalty shown in points');
   assert(byType('addiction_milestone').message === '1 week clean from Smoking.', 'milestone copy');
   assert(byType('daily_reminder').showActor === false, 'system notices hide their emoji avatar');
