@@ -59,7 +59,7 @@ export function MoodPicker({ value, onChange }: { value: Mood; onChange: (mood: 
             )}
             style={selected ? { borderColor: m.color, backgroundColor: `${m.color}15`, color: m.text } : undefined}
           >
-            <Icon size={18} />
+            <Icon size={18} aria-hidden="true" />
             {m.label}
           </button>
         );
