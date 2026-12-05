@@ -1,6 +1,6 @@
 import type { PostgrestError } from '@supabase/supabase-js';
 import type { AppState } from '../../types';
-import { supabase } from '../auth/supabase';
+import { hasSessionFor, supabase } from '../auth/supabase';
 import { SYNCED_COLLECTIONS, itemsOf, rowIdOf, syncKeyOf } from './syncedCollections';
 import { trustedNow } from '../time/clock';
 import { clearTabSyncedHashes, setTabSyncedHashes, storeTabSyncedHashesOver, tabSyncedHashes, type Baseline } from './tabVersions';
@@ -420,6 +420,15 @@ function isPermanent(error: PostgrestError): boolean {
   return /^(22|23|42)/.test(error.code || '');
 }
 
+/**
+ * A permanent error drops the op only while this tab still holds the account's session. A request
+ * that went out after the session ended (sign-out during a flush) runs as anon and is refused with
+ * 42501, which says nothing about the op: it stays queued for the next sign-in.
+ */
+async function isRejectedForGood(userId: string, error: PostgrestError): Promise<boolean> {
+  return isPermanent(error) && (await hasSessionFor(userId));
+}
+
 export interface DroppedOp {
   table: string;
   id: string;
@@ -519,12 +528,12 @@ async function sendUpserts(userId: string, table: string, ops: UpsertOp[]): Prom
     settle(userId, ops);
     return true;
   }
-  if (!isPermanent(error)) return false;
+  if (!(await isRejectedForGood(userId, error))) return false;
 
   // One bad row must not block the rest: retry singly and drop only the rows that fail.
   for (const op of ops) {
     const single = await supabase.from(table).upsert(toRow(op), { onConflict: 'user_id,id' }).select(columns);
-    if (single.error && !isPermanent(single.error)) return false;
+    if (single.error && !(await isRejectedForGood(userId, single.error))) return false;
     if (single.error) {
       console.error(`[SYNC OUTBOX] Dropped ${table}:${op.id}:`, single.error.message);
       noteDropped(userId, table, 'upsert', [op.id], single.error);
@@ -549,7 +558,7 @@ async function sendDeletes(userId: string, table: string, ops: DeleteOp[]): Prom
         'id',
         chunk.map((op) => op.id)
       );
-    if (error && !isPermanent(error)) return false;
+    if (error && !(await isRejectedForGood(userId, error))) return false;
     if (error) {
       console.error(`[SYNC OUTBOX] Dropped ${chunk.length} ${table} deletes:`, error.message);
       noteDropped(
@@ -575,6 +584,9 @@ async function flushOnce(userId: string): Promise<boolean> {
   const ops = Object.values(readJson<Outbox>(outboxKey(userId)) || {});
   let sentPoints = false;
   for (const table of new Set(ops.map((op) => op.table))) {
+    // Re-checked per table: the session can end while earlier tables are sent (logout, sign-out
+    // in another tab), and the rest would go out as anon.
+    if (!(await hasSessionFor(userId))) return sentPoints;
     const forTable = ops.filter((op) => op.table === table);
     const upserts = forTable.filter((op): op is UpsertOp => op.kind === 'upsert');
     const deletes = forTable.filter((op): op is DeleteOp => op.kind === 'delete');
