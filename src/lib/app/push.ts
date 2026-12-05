@@ -214,10 +214,16 @@ export async function disablePush(): Promise<void> {
     /* storage blocked: the card is not offered anyway */
   }
   if (!isPushSupported()) return;
-  writeOwner(null);
+  // The owner is cleared only once this browser holds no subscription: a step that fails or runs out
+  // of time (logout's budget) leaves it with its account, so the next account here never takes over
+  // a subscription it did not turn on (syncPushSubscription claims only an unowned one).
   const subscription = await currentSubscription();
-  if (!subscription) return;
+  if (!subscription) {
+    writeOwner(null);
+    return;
+  }
   const { error } = await supabase.rpc('remove_push_subscription', { p_endpoint: subscription.endpoint });
-  await subscription.unsubscribe().catch(() => undefined);
+  const unsubscribed = await subscription.unsubscribe().catch(() => false);
+  if (unsubscribed) writeOwner(null);
   if (error) throw error;
 }
