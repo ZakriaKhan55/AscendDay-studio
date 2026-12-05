@@ -13,11 +13,42 @@ export function useConnectionStatus(): ConnectionStatus {
     typeof navigator !== 'undefined' ? navigator.onLine : true
   );
   const [showRestored, setShowRestored] = useState<boolean>(false);
+  // The latest value, read by the handlers below (state updaters stay pure: no timers in them).
+  const isOnlineRef = useRef(isOnline);
   const wasOfflineRef = useRef<boolean>(!isOnline);
+  const restoredTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastReachableMarkRef = useRef<number | null>(null);
   // Bumped by every check and every offline event: a check whose answer arrives after either no
   // longer describes the connection and is dropped (a server reply landing after "offline").
   const checkSeqRef = useRef(0);
+
+  const clearRestoredTimer = useCallback(() => {
+    if (restoredTimerRef.current) clearTimeout(restoredTimerRef.current);
+    restoredTimerRef.current = null;
+  }, []);
+
+  const goOffline = useCallback(() => {
+    if (isOnlineRef.current) wasOfflineRef.current = true;
+    isOnlineRef.current = false;
+    setIsOnline(false);
+    clearRestoredTimer();
+    setShowRestored(false);
+  }, [clearRestoredTimer]);
+
+  // Back after being offline: "restored" for 4 s; a newer return restarts the 4 s.
+  const goOnline = useCallback(() => {
+    if (!isOnlineRef.current || wasOfflineRef.current) {
+      wasOfflineRef.current = false;
+      clearRestoredTimer();
+      setShowRestored(true);
+      restoredTimerRef.current = setTimeout(() => {
+        restoredTimerRef.current = null;
+        setShowRestored(false);
+      }, 4000);
+    }
+    isOnlineRef.current = true;
+    setIsOnline(true);
+  }, [clearRestoredTimer]);
 
   /** True when the app's own server answered; null when a newer check or an offline event replaced it. */
   const performHeartbeatCheck = useCallback(async (): Promise<boolean | null> => {
@@ -26,11 +57,7 @@ export function useConnectionStatus(): ConnectionStatus {
 
     // Fast check: if browser explicitly says offline, set false immediately
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-      setIsOnline((prev) => {
-        if (prev) wasOfflineRef.current = true;
-        return false;
-      });
-      setShowRestored(false);
+      goOffline();
       return false;
     }
 
@@ -50,36 +77,20 @@ export function useConnectionStatus(): ConnectionStatus {
 
       if (res.ok) {
         lastReachableMarkRef.current = elapsedMark();
-        setIsOnline((prev) => {
-          if (!prev || wasOfflineRef.current) {
-            setShowRestored(true);
-            setTimeout(() => setShowRestored(false), 4000);
-            wasOfflineRef.current = false;
-          }
-          return true;
-        });
+        goOnline();
         return true;
-      } else {
-        setIsOnline((prev) => {
-          if (prev) wasOfflineRef.current = true;
-          return false;
-        });
-        setShowRestored(false);
-        return false;
       }
+      goOffline();
+      return false;
     } catch {
       if (seq !== checkSeqRef.current) return null;
-      setIsOnline((prev) => {
-        if (prev) wasOfflineRef.current = true;
-        return false;
-      });
-      setShowRestored(false);
+      goOffline();
       return false;
     }
-  }, []);
+  }, [goOffline, goOnline]);
 
   useEffect(() => {
-    let heartbeatInterval: any = null;
+    let heartbeatInterval: ReturnType<typeof setInterval> | null = null;
     // A check still on its way at cleanup must not start a heartbeat afterwards.
     let disposed = false;
 
@@ -119,9 +130,8 @@ export function useConnectionStatus(): ConnectionStatus {
     const handleOffline = () => {
       checkSeqRef.current++;
       stopHeartbeat();
-      setIsOnline(false);
+      goOffline();
       wasOfflineRef.current = true;
-      setShowRestored(false);
     };
 
     const handleNetworkErrorEvent = () => {
@@ -150,9 +160,8 @@ export function useConnectionStatus(): ConnectionStatus {
     if (typeof navigator === 'undefined' || navigator.onLine) {
       void check();
     } else {
-      setIsOnline(false);
+      goOffline();
       wasOfflineRef.current = true;
-      setShowRestored(false);
     }
 
     return () => {
@@ -162,8 +171,9 @@ export function useConnectionStatus(): ConnectionStatus {
       window.removeEventListener('app-network-error', handleNetworkErrorEvent);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       stopHeartbeat();
+      clearRestoredTimer();
     };
-  }, [performHeartbeatCheck]);
+  }, [performHeartbeatCheck, goOffline, clearRestoredTimer]);
 
   if (!isOnline) return 'offline';
   if (showRestored) return 'restored';

@@ -47,6 +47,19 @@ await until(() => pending.length === 1, `back online starts a fresh check (${pen
 pending.shift()!(true);
 await until(() => status() === 'restored', `a check started after coming back shows restored (${seen.join(', ')})`);
 
+// Full audit 2026-12-05 #8: dropping off and coming back within the 4 s gets a full 4 s of
+// "restored" again; the first return's timer no longer cuts the second one short.
+await tick(2000);
+setOnline(false);
+await until(() => status() === 'offline', `offline again (${seen.join(', ')})`);
+setOnline(true);
+await until(() => pending.length === 1, `the second return starts a check (${pending.length})`);
+pending.shift()!(true);
+await until(() => status() === 'restored', `the second return shows restored (${seen.join(', ')})`);
+await tick(2600);
+assert(status() === 'restored', `still restored 4.6 s after the first return (${seen.join(', ')})`);
+await until(() => status() === 'online', `restored ends 4 s after the second return (${seen.join(', ')})`);
+
 root.unmount();
 console.log('offlineBannerStale: all passed');
-(globalThis as unknown as { process: { exit: (code: number) => never } }).process.exit(0); // the 4 s "restored" timer is not waited for
+(globalThis as unknown as { process: { exit: (code: number) => never } }).process.exit(0);
