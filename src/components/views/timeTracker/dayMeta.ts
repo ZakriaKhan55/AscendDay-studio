@@ -66,7 +66,10 @@ export function useNowTick(intervalMs = 15000): Date {
   return now;
 }
 
-/** Sections a block can open: its category's and its extra categories' linked sections. */
+/**
+ * Sections a block can open: its category's and its extra categories' linked sections, by their
+ * current name (so an old name and its new one open once), never one that opens no section.
+ */
 export function launchModules(
   block: TimeTrackerBlock,
   activityMap: Map<string, TimeTrackerActivity>
@@ -74,8 +77,9 @@ export function launchModules(
   const out: { moduleId: string; activityId: string }[] = [];
   for (const id of [block.activityId, ...(block.secondaryActivityIds || [])]) {
     const act = activityMap.get(id);
-    if (act?.ascendModule && !out.some((m) => m.moduleId === act.ascendModule)) {
-      out.push({ moduleId: act.ascendModule, activityId: act.id });
+    const moduleId = canonicalModule(act?.ascendModule);
+    if (act && moduleId && !out.some((m) => m.moduleId === moduleId)) {
+      out.push({ moduleId, activityId: act.id });
     }
   }
   return out;

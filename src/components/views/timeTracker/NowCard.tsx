@@ -4,7 +4,7 @@ import { formatDurationHuman, formatTime12h, getActivityDisplayColor, minutesToT
 import { ProgressBar } from '@/components/ui/primitives';
 import { ActivityIcon } from './ActivityIcon';
 import { LiveCountdown } from './LiveCountdown';
-import { blockName, blockRange, launchModules, moduleLabel } from './dayMeta';
+import { blockName, blockRange, launchModules, moduleLabel, plannableGap } from './dayMeta';
 
 interface NowCardProps {
   activeBlock: TimeTrackerBlock | null;
@@ -76,9 +76,10 @@ export function NowCard({
     );
   }
 
-  const nowString = minutesToTimeString(Math.ceil(currentMinutes));
   const freeUntil = nextBlock ? nextBlock.startTime : '24:00';
   const freeMinutes = Math.max(0, Math.floor(timeStringToMinutes(freeUntil) - currentMinutes));
+  // Starts where the timeline's free-gap row does: now, rounded up to 5 minutes.
+  const plannable = plannableGap(currentMinutes, timeStringToMinutes(freeUntil), currentMinutes, 15);
   return (
     <section className="card flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5" aria-label="Now">
       <div className="min-w-0">
@@ -90,8 +91,8 @@ export function NowCard({
           </p>
         )}
       </div>
-      {freeMinutes >= 15 && (
-        <button type="button" onClick={() => onAddBlock(nowString, freeUntil)} className="btn-secondary self-start sm:self-auto">
+      {plannable && (
+        <button type="button" onClick={() => onAddBlock(minutesToTimeString(plannable.start), freeUntil)} className="btn-secondary self-start sm:self-auto">
           <Plus size={16} /> Plan this time
         </button>
       )}

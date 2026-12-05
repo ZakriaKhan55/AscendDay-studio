@@ -13,7 +13,7 @@ import { formatClock } from '../focusSession';
 import { getBlockContextualMessage, getSkipToastMessage } from '../scheduleMessages';
 import { ActivityTile, SCHEDULE_ACTION as ACTION, StopScheduleButton, hhmm, type Theme } from './shared';
 import { TakeBreakDialog } from './TakeBreakDialog';
-import { blockName, blockRange, moduleLabel } from '@/components/views/timeTracker/dayMeta';
+import { blockName, blockRange, canonicalModule, moduleLabel } from '@/components/views/timeTracker/dayMeta';
 import { actionFeedback } from '@/lib/ui/actionFeedback';
 
 /** The block happening now: countdown to its end, break, skip, complete. */
@@ -62,6 +62,8 @@ export function ScheduleActiveBlock({
   const breakBlockedReason = progress < 50 ? 'Finish at least half of this block first.' : maxBreakMinutes < 5 ? 'Not enough time left in this block.' : null;
 
   const title = blockName(block, activity, 'Scheduled block');
+  // Linked sections by their current name; an old one that opens no section (Journal) gets no link.
+  const mainModule = canonicalModule(activity?.ascendModule);
   const openModule = (module?: string, name?: string) => {
     if (!onNavigate || !module) return;
     const view = getAscendViewForModule(module, name);
@@ -121,13 +123,13 @@ export function ScheduleActiveBlock({
             <div className="inline-flex flex-wrap items-center justify-center gap-2 text-xs">
               <ActivityTile activity={activity} theme={theme} />
               <span className="item-name !text-content-secondary">{activity?.name || 'Active task'}</span>
-              {activity?.ascendModule && onNavigate && (
+              {activity && mainModule && onNavigate && (
                 <button
                   type="button"
-                  onClick={() => openModule(activity.ascendModule, activity.name)}
+                  onClick={() => openModule(mainModule, activity.name)}
                   className="min-h-8 text-2xs text-success-text inline-flex items-center hover:underline"
                 >
-                  {moduleLabel(activity.ascendModule)}
+                  {moduleLabel(mainModule)}
                   <ChevronRight size={12} aria-hidden="true" />
                 </button>
               )}
@@ -155,12 +157,13 @@ export function ScheduleActiveBlock({
                 {block.secondaryActivityIds.map((id) => {
                   const sec = activityMap.get(id);
                   if (!sec) return null;
-                  const linked = Boolean(sec.ascendModule && onNavigate);
+                  const secModule = canonicalModule(sec.ascendModule);
+                  const linked = Boolean(secModule && onNavigate);
                   return linked ? (
                     <button
                       type="button"
                       key={id}
-                      onClick={() => openModule(sec.ascendModule, sec.name)}
+                      onClick={() => openModule(secModule, sec.name)}
                       className="min-h-8 text-xs font-medium text-success-text bg-emerald-500/15 hover:bg-emerald-500/25 px-2.5 rounded-lg inline-flex items-center gap-1 max-w-full"
                     >
                       <span className="truncate">+ {sec.name}</span>

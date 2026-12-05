@@ -2,10 +2,12 @@
 // ("Focus", "Reading Hub"), old stored names ('Prefrontal Cortex', 'Skill Mastery', 'Addiction
 // Recovery') read as their current section everywhere (labels, the category form, Follow schedule
 // lines), and a name that opens no section (old 'Journal') shows as Not linked in the form.
-import { canonicalModule, moduleLabel } from '../views/timeTracker/dayMeta';
+import type { TimeTrackerActivity, TimeTrackerBlock } from '@/types';
+import { canonicalModule, launchModules, moduleLabel } from '../views/timeTracker/dayMeta';
 import { getBlockContextualMessage, getEarlyCompletionContextualMessage, getSkipContextualMessage } from '../pfc/scheduleMessages';
 import activityModalSrc from '../views/timeTracker/ActivityModal.tsx?raw';
 import activeBlockSrc from '../pfc/schedule/ScheduleActiveBlock.tsx?raw';
+import activitiesTabSrc from '../views/timeTracker/ActivitiesTab.tsx?raw';
 
 function assert(condition: boolean, msg: string) {
   if (!condition) throw new Error(`Assertion failed: ${msg}`);
@@ -29,6 +31,17 @@ assert(getBlockContextualMessage({ name: 'Lift', ascendModule: 'Skill Mastery' }
 
 assert(/setAscendModule\(canonicalModule\(editingActivity\.ascendModule\)\)/.test(activityModalSrc), 'form prefills the current option');
 assert(!activityModalSrc.includes("label: 'Deep Focus'"), 'form option reads Focus');
-assert(/\{moduleLabel\(activity\.ascendModule\)\}/.test(activeBlockSrc), 'Follow schedule shows the section label, not the stored name');
+assert(/\{moduleLabel\(mainModule\)\}/.test(activeBlockSrc), 'Follow schedule shows the section label, not the stored name');
+assert(/const mainModule = canonicalModule\(activity\?\.ascendModule\)/.test(activeBlockSrc), 'Follow schedule links only a section that opens (recheck N5)');
+assert(/const secModule = canonicalModule\(sec\.ascendModule\)/.test(activeBlockSrc), 'extra categories link only a section that opens');
+assert(/canonicalModule\(act\.ascendModule\) \? `Opens/.test(activitiesTabSrc), 'list shows Not linked for Journal, like the form');
+
+// Block buttons (recheck N5): an old name opens once under its current name; Journal gets no button.
+const cat = (id: string, ascendModule?: string) => ({ id, name: id, ascendModule }) as TimeTrackerActivity;
+const map = new Map([cat('a', 'Prefrontal Cortex'), cat('b', 'Deep Focus'), cat('c', 'Journal'), cat('d', 'Reading')].map((a) => [a.id, a]));
+const block = { activityId: 'a', secondaryActivityIds: ['b', 'c', 'd'] } as TimeTrackerBlock;
+const mods = launchModules(block, map).map((m) => m.moduleId);
+assert(JSON.stringify(mods) === JSON.stringify(['Deep Focus', 'Reading']), `one Open Focus, no Open Journal (got ${mods.join(',')})`);
+assert(launchModules({ activityId: 'c' } as TimeTrackerBlock, map).length === 0, 'Journal-only block: no Open button');
 
 console.log('timeTrackerSectionNames: all checks passed');
