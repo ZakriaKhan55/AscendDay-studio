@@ -56,6 +56,33 @@ const SEVERITY_LABELS: Record<string, string> = {
   annoying: 'Gets in the way',
   blocking: 'Blocks me',
 };
+/**
+ * The pages a message can name ("Which page?" in src/components/views/FeedbackView.tsx: Dashboard,
+ * every sidebar page, Settings). Only these become an `area: <page>` label, so a sender cannot create
+ * new labels in the feedback repo. Kept equal to the sidebar labels in src/components/nav/navConfig.ts
+ * by src/lib/__tests__/feedbackServer.test.ts (the function does not import the nav, which pulls in icons).
+ */
+export const FEEDBACK_AREAS: readonly string[] = [
+  'Dashboard',
+  'Habits',
+  'Bad habits',
+  'Exercise',
+  'Reading Hub',
+  'Skills',
+  'Time Tracker',
+  'Focus / PFC',
+  'Journal',
+  'Recovery',
+  'Neuro',
+  'Weekly Goals',
+  'Projects & Goals',
+  'Plans',
+  'Lessons',
+  'Leagues',
+  'Ranks',
+  'Partners',
+  'Settings',
+];
 const IMPACT_LABELS: Record<string, string> = {
   nice: 'Nice to have',
   weekly: "I'd use it weekly",
@@ -356,10 +383,12 @@ export function buildIssue(input: IssueInput): { title: string; body: string; la
     replyTo = `${sender.email} (account email, the sender asked for a reply)`;
   }
 
+  // One table row per entry: line breaks become spaces and a pipe becomes '/', in keys and values.
+  const cell = (value: unknown, max: number) => defuseMentions(text(value, max).replace(/\s+/g, ' ').replace(/\|/g, '/'));
   const contextRows = Object.entries(context)
-    .map(([key, value]) => [defuseMentions(text(key, 30)), defuseMentions(text(value, 120))])
+    .map(([key, value]) => [cell(key, 30), cell(value, 120)])
     .filter(([key, value]) => key && value)
-    .map(([key, value]) => `| ${key} | ${value.replace(/\|/g, '/')} |`);
+    .map(([key, value]) => `| ${key} | ${value} |`);
 
   const body = [
     sections.filter(Boolean).join('\n'),
@@ -371,12 +400,14 @@ export function buildIssue(input: IssueInput): { title: string; body: string; la
     .filter(Boolean)
     .join('\n');
 
+  // Labels only from fixed lists: an unknown page or severity adds no label.
   const area = text(fields.area, 40);
+  const severity = text(fields.severity, 20);
   const labels = [
     kind === 'other' ? 'feedback' : kind,
     sender.type === 'public' ? CONTACT_LABEL : '',
-    area && `area: ${area}`,
-    kind === 'bug' && sender.type === 'account' && fields.severity ? `severity: ${text(fields.severity, 20)}` : '',
+    FEEDBACK_AREAS.includes(area) ? `area: ${area}` : '',
+    kind === 'bug' && sender.type === 'account' && Object.keys(SEVERITY_LABELS).includes(severity) ? `severity: ${severity}` : '',
   ].filter(Boolean) as string[];
 
   return { title: `[${ref}] ${title}`, body, labels };

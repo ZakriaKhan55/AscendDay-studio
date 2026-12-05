@@ -3,7 +3,8 @@
 // defused), and the signed-out gate (no Turnstile secret = refused, bad or missing token = refused
 // before anything reaches GitHub, a good token files an issue labelled "contact"). The signed-in
 // path never needs the Turnstile secret.
-import { POST, PUBLIC_SENDER_NOTE, buildIssue, defuseMentions, issueTitle, parseKind, parseRating } from '../../../api/feedback';
+import { FEEDBACK_AREAS, POST, PUBLIC_SENDER_NOTE, buildIssue, defuseMentions, issueTitle, parseKind, parseRating } from '../../../api/feedback';
+import { NAV_DASHBOARD, NAV_GROUPS, NAV_SETTINGS } from '@/components/nav/navConfig';
 
 function assert(condition: boolean, msg: string) {
   if (!condition) throw new Error(`Assertion failed: ${msg}`);
@@ -49,6 +50,16 @@ const bugWithRating = buildIssue({
   context: {}, imageLines: [], sender: account, replyOk: false,
 });
 assert(!bugWithRating.body.includes('/ 5') && bugWithRating.labels.includes('severity: blocking'), 'bug: no rating, severity label');
+// Labels only from fixed lists (2026-12-05): a made-up page or severity adds no label.
+const madeUp = buildIssue({
+  kind: 'bug', ref: 'ASC-6', title: 'x', fields: { whatHappened: 'x', severity: 'urgent!!', area: 'Free text label' },
+  context: { 'Line\nkey|x': 'one\ntwo | three' }, imageLines: [], sender: account, replyOk: false,
+});
+assert(madeUp.labels.join() === 'bug', 'unknown area and severity: no labels');
+assert(madeUp.body.includes('| Line key/x | one two / three |'), 'context: line breaks and pipes kept inside one row');
+// FEEDBACK_AREAS = the "Which page?" pages: Dashboard, every sidebar page, Settings.
+const navAreas = [NAV_DASHBOARD.label, ...NAV_GROUPS.flatMap((group) => group.items.map((item) => item.label)), NAV_SETTINGS.label];
+assert(JSON.stringify([...FEEDBACK_AREAS]) === JSON.stringify(navAreas), `FEEDBACK_AREAS matches the sidebar (${navAreas.join(', ')})`);
 
 // ---- The handler, with a fake fetch ------------------------------------------------------------
 type Call = { url: string; init?: RequestInit };
