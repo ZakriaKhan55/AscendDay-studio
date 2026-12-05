@@ -24,7 +24,7 @@ interface MobileZoneBarProps {
  */
 export const MobileZoneBar = memo(function MobileZoneBar({ onDashboard, activeZone, playBadge, sheetOpen, zoneViews, onGoDashboard, onZone }: MobileZoneBarProps) {
   const slots = [
-    { id: 'dashboard' as const, icon: NAV_DASHBOARD.icon, label: 'Today', active: onDashboard, view: NAV_DASHBOARD.id, onClick: onGoDashboard, badge: false },
+    { id: 'dashboard' as const, icon: NAV_DASHBOARD.icon, label: NAV_DASHBOARD.label, active: onDashboard, view: NAV_DASHBOARD.id, onClick: onGoDashboard, badge: false },
     ...NAV_GROUPS.map((group) => ({
       id: group.id,
       icon: group.icon,

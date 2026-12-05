@@ -214,7 +214,7 @@ export function AppShell({ currentView, navigationKind, pendingView = null, onVi
   );
 
   useEffect(() => {
-    document.title = currentView === 'dashboard' ? 'Today · AscendDay' : `${getViewLabel(currentView)} · AscendDay`;
+    document.title = `${getViewLabel(currentView)} · AscendDay`;
   }, [currentView]);
 
   const isDarkTheme = store.resolvedTheme === 'dark';
