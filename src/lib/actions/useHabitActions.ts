@@ -14,7 +14,9 @@ import { applyHabitAwardsInternal } from '../points/stateAwards';
 import { trustedNow } from '../time/clock';
 import type { StoreSetState } from '../store/storeSetState';
 
-export function useHabitActions(setState: StoreSetState, get: () => AppState, afterCommit: (fn: () => void) => void, sendLinkedPactTicks: (ticks: readonly LinkedPactTick[], saved: string) => void, inFlightHabitToggles: { current: Set<string> }) {
+export function useHabitActions(setState: StoreSetState, get: () => AppState, afterCommit: (fn: () => void) => void, sendLinkedPactTicks: (ticks: readonly LinkedPactTick[], saved: string) => void,
+  // Unused: the toggle guard was removed (it never blocked a tap). Kept until store.ts stops passing it.
+  _inFlightHabitToggles?: { current: Set<string> }) {
   const addPresetHabit = useCallback((preset: PresetHabit) => {
     const normalizedName = preset.name.trim().toLowerCase();
     const nowIso = trustedNow().toISOString();
@@ -196,86 +198,77 @@ export function useHabitActions(setState: StoreSetState, get: () => AppState, af
 
   const toggleHabit = useCallback(
     (habitId: string) => {
-      if (inFlightHabitToggles.current.has(habitId)) {
-        return;
-      }
-      inFlightHabitToggles.current.add(habitId);
-
       let completed = false;
       let pactTicks: LinkedPactTick[] = [];
 
-      try {
-        setState(
-          (prev) => {
-            pactTicks = [];
-            const habit = prev.habits.find((h) => h.id === habitId);
-            if (habit?.linkedModule === 'reading') {
-              return prev;
+      setState(
+        (prev) => {
+          pactTicks = [];
+          const habit = prev.habits.find((h) => h.id === habitId);
+          if (habit?.linkedModule === 'reading') {
+            return prev;
+          }
+
+          const nowIso = trustedNow().toISOString();
+
+          const currentKey = habit ? periodKey(habit.frequency) : todayKey();
+          const prevCompletions = habit
+            ? (habit.completions || {})
+            : {};
+          const isCurrentlyDone = prevCompletions[currentKey]?.done === true;
+          completed = !isCurrentlyDone;
+
+          let habits = prev.habits.map((h) => {
+            if (h.id !== habitId) return h;
+            const key = periodKey(h.frequency);
+            const currentCompletions = (h.completions || {});
+            if (!completed) {
+              return {
+                ...h,
+                completions: {
+                  ...currentCompletions,
+                  [key]: { done: false, updatedAt: nowIso, pointsAwarded: 0 },
+                },
+                updatedAt: nowIso,
+              };
+            } else {
+              return {
+                ...h,
+                completions: {
+                  ...currentCompletions,
+                  [key]: { done: true, updatedAt: nowIso, pointsAwarded: isDailyHabit(h) && presetHabitPoints(h) > 0 ? 0 : h.points },
+                },
+                updatedAt: nowIso,
+              };
             }
+          });
 
-            const nowIso = trustedNow().toISOString();
+          let runningState = prev;
 
-            const currentKey = habit ? periodKey(habit.frequency) : todayKey();
-            const prevCompletions = habit
-              ? (habit.completions || {})
-              : {};
-            const isCurrentlyDone = prevCompletions[currentKey]?.done === true;
-            completed = !isCurrentlyDone;
+          // Daily habits that earn points (presets and custom) share the daily cap; weekly ones earn none.
+          if (habit && isDailyHabit(habit) && presetHabitPoints(habit) > 0) {
+            const awards = applyHabitAwardsInternal(runningState, habits, todayKey());
+            runningState = { ...runningState, ...awards.points };
+            habits = awards.habits;
+          }
 
-            let habits = prev.habits.map((h) => {
-              if (h.id !== habitId) return h;
-              const key = periodKey(h.frequency);
-              const currentCompletions = (h.completions || {});
-              if (!completed) {
-                return {
-                  ...h,
-                  completions: {
-                    ...currentCompletions,
-                    [key]: { done: false, updatedAt: nowIso, pointsAwarded: 0 },
-                  },
-                  updatedAt: nowIso,
-                };
-              } else {
-                return {
-                  ...h,
-                  completions: {
-                    ...currentCompletions,
-                    [key]: { done: true, updatedAt: nowIso, pointsAwarded: isDailyHabit(h) && presetHabitPoints(h) > 0 ? 0 : h.points },
-                  },
-                  updatedAt: nowIso,
-                };
-              }
-            });
+          let updatedChallenges = prev.sharedChallenges;
+          if (habit) {
+            const linked = tickPactsLinkedTo(prev, habit, completed);
+            updatedChallenges = linked.challenges;
+            pactTicks = linked.ticks;
+          }
 
-            let runningState = prev;
+          return reconcileLinkedWeeklyGoals({
+            ...runningState,
+            habits,
+            sharedChallenges: updatedChallenges,
+          });
+        },
+        { immediate: true }
+      );
 
-            // Daily habits that earn points (presets and custom) share the daily cap; weekly ones earn none.
-            if (habit && isDailyHabit(habit) && presetHabitPoints(habit) > 0) {
-              const awards = applyHabitAwardsInternal(runningState, habits, todayKey());
-              runningState = { ...runningState, ...awards.points };
-              habits = awards.habits;
-            }
-
-            let updatedChallenges = prev.sharedChallenges;
-            if (habit) {
-              const linked = tickPactsLinkedTo(prev, habit, completed);
-              updatedChallenges = linked.challenges;
-              pactTicks = linked.ticks;
-            }
-
-            return reconcileLinkedWeeklyGoals({
-              ...runningState,
-              habits,
-              sharedChallenges: updatedChallenges,
-            });
-          },
-          { immediate: true }
-        );
-
-        afterCommit(() => sendLinkedPactTicks(pactTicks, 'Your habit is saved.'));
-      } finally {
-        inFlightHabitToggles.current.delete(habitId);
-      }
+      afterCommit(() => sendLinkedPactTicks(pactTicks, 'Your habit is saved.'));
     },
     // False positive: setState/enqueuePersist/get are stable (useCallback with empty deps array)
     // eslint-disable-next-line react-hooks/exhaustive-deps
