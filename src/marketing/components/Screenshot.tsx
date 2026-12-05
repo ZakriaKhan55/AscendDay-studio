@@ -17,16 +17,36 @@ export function Screenshot({
   alt: string;
   width: number;
   height: number;
-  /** The first screen's picture: loaded at once instead of when it scrolls near. */
+  /**
+   * The first screen's picture: only the theme on screen is fetched, at once and at high priority,
+   * picked by the device's setting like HeroShot; a saved theme that differs swaps in a lazy copy.
+   */
   eager?: boolean;
   className?: string;
 }) {
-  const loading = eager ? 'eager' : 'lazy';
   const img = 'block h-auto w-full';
+  const src = (theme: 'dark' | 'light') => `/screens/${name}-${theme}.webp`;
+  const frame = cx('overflow-hidden rounded-2xl border border-overlay-default bg-bg-800 shadow-sm', className);
+  if (eager) {
+    const high = { fetchpriority: 'high' } as Record<string, string>; // React 18 knows only the lowercase attribute
+    return (
+      <div className={frame}>
+        <picture className="m-hero-auto">
+          <source media="(prefers-color-scheme: light)" srcSet={src('light')} width={width} height={height} />
+          <img src={src('dark')} alt={alt} width={width} height={height} loading="eager" {...high} className={img} />
+        </picture>
+        {(['dark', 'light'] as const).map((theme) => (
+          <picture key={theme} className={`m-hero-${theme}`}>
+            <img src={src(theme)} alt={alt} width={width} height={height} loading="lazy" decoding="async" className={img} />
+          </picture>
+        ))}
+      </div>
+    );
+  }
   return (
-    <div className={cx('overflow-hidden rounded-2xl border border-overlay-default bg-bg-800 shadow-sm', className)}>
-      <img src={`/screens/${name}-dark.webp`} alt={alt} width={width} height={height} loading={loading} decoding="async" className={cx('m-shot-dark', img)} />
-      <img src={`/screens/${name}-light.webp`} alt={alt} width={width} height={height} loading={loading} decoding="async" className={cx('m-shot-light', img)} />
+    <div className={frame}>
+      <img src={src('dark')} alt={alt} width={width} height={height} loading="lazy" decoding="async" className={cx('m-shot-dark', img)} />
+      <img src={src('light')} alt={alt} width={width} height={height} loading="lazy" decoding="async" className={cx('m-shot-light', img)} />
     </div>
   );
 }

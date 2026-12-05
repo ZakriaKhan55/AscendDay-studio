@@ -154,6 +154,11 @@ for (const route of MARKETING_ROUTES.filter((r) => r.kind === 'feature' && r.slu
   featureTexts.push(textOf(html));
 }
 assert(featureTexts.length === FEATURE_SLUGS.length, 'every feature page is checked');
+// The hero screen fetches only the theme on screen: one eager picture, the other theme lazy (audit L9).
+for (const slug of FEATURE_SLUGS) {
+  const html = renderMarketingPage(MARKETING_ROUTES.find((r) => r.slug === slug)!, assets);
+  assert(count(html, /loading="eager"/g) === 1, `/features/${slug}: one eager hero image`);
+}
 assert(
   APP_SECTION_COUNT === NAV_GROUPS.flatMap((group) => group.items).length,
   'the section count on the site matches the app menu',
