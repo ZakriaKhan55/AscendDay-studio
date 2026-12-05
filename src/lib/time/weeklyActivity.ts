@@ -81,7 +81,10 @@ export const habitDayPercent = (d: DayHabits): number => (d.total > 0 ? (d.done 
  * The habits "today" counts on the Dashboard (its ring and "All done for today"): every daily
  * habit, and a weekly habit once it is done this week or on Sunday, the last day of its week (the
  * week it is missed in ends that night). Earlier in the week an open weekly habit does not hold up
- * today, the same as the Last 7 days chart, which counts daily habits only.
+ * today, the same as the Last 7 days chart, which counts daily habits only. The nav Habits circle
+ * (src/lib/ui/navStatus.ts) calls this too, and the 20:00 reminder (ascend_send_daily_reminder,
+ * supabase/migrations/20261205160000_daily_reminder_weekly_habits_due_rule.sql) mirrors it in SQL:
+ * keep in sync.
  */
 export function habitsDueToday(habits: Habit[], isDone: (habit: Habit) => boolean, today = todayKey()): Habit[] {
   const lastDayOfWeek = parseDate(today)?.getDay() === 0;

@@ -3,6 +3,8 @@
 // 2026-11-13: Exercise gets an open state. No workouts -> no status; one today -> done; any other
 // workout in state -> pending 'no workout today', never risk (rest days are normal).
 // 2026-12-05: Journal is open only once an entry exists (like Exercise).
+// 2026-12-05: Habits count only the habits due today (habitsDueToday, the Dashboard/Habits rings): an
+// open weekly habit counts on Sunday (the last day of its week) only; open -> risk from 20:00.
 // 2026-11-13: all done shows the tick, not a count. Habits all done and Time tracker with every
 // block done/skipped carry no meta (Nav/ZoneSheet render meta text instead of the tick); while
 // open they keep "N left" / "done/total".
@@ -157,11 +159,44 @@ const habitsStatus = (habits: Habit[], doneIds: string[], now: Date) =>
   const open = habitsStatus(hs, ['h1'], MORNING);
   eq(open?.tone, 'pending', 'habits open: pending');
   eq(open?.meta, '2 left', 'habits open: meta "2 left"');
-  eq(open?.label, '2 habits left', 'habits open: label');
+  eq(open?.label, '2 habits left today', 'habits open: label');
   eq(habitsStatus(hs, ['h1'], AT_RISK)?.tone, 'risk', 'daily habit open after 20:00: risk');
   eq(habitsStatus(hs, ['h1', 'h2'], MORNING)?.meta, '1 left', 'one habit open: meta "1 left"');
 }
 eq(habitsStatus([], [], MORNING), undefined, 'no habits: no status');
+
+// 12b. Weekly habits follow the rings' due rule (2026-12-05). The app week runs Monday to Sunday;
+// 2026-11-12 is a Thursday, 11-14 Saturday, 11-15 Sunday, 11-16 Monday (local dates, any zone).
+{
+  const SATURDAY_LATE = new Date(2026, 10, 14, 21, 0, 0);
+  const SUNDAY = new Date(2026, 10, 15, 9, 0, 0);
+  const SUNDAY_LATE = new Date(2026, 10, 15, 20, 0, 0);
+  const MONDAY = new Date(2026, 10, 16, 9, 0, 0);
+  const weekly = [habit('w1', 'weekly')];
+  // Not Sunday: an open weekly habit is not due -> no status at all (the rings show 0/0).
+  eq(habitsStatus(weekly, [], MORNING), undefined, 'open weekly only, Thursday: no status');
+  eq(habitsStatus(weekly, [], SATURDAY_LATE), undefined, 'open weekly only, Saturday 21:00: no status');
+  eq(habitsStatus(weekly, [], MONDAY), undefined, 'open weekly only, Monday (new week): no status');
+  // Done this week -> due (the ring counts it) and done, any day.
+  eq(habitsStatus(weekly, ['w1'], MORNING)?.tone, 'done', 'weekly done, Thursday: done');
+  eq(habitsStatus(weekly, ['w1'], MONDAY)?.tone, 'done', 'weekly done, Monday: done');
+  // Sunday: the open weekly habit is due today; risk from 20:00 (its week ends that night).
+  const sunday = habitsStatus(weekly, [], SUNDAY);
+  eq(sunday?.tone, 'pending', 'open weekly, Sunday: pending');
+  eq(sunday?.meta, '1 left', 'open weekly, Sunday: meta "1 left"');
+  eq(sunday?.label, '1 habit left today', 'open weekly, Sunday: label');
+  eq(habitsStatus(weekly, [], SUNDAY_LATE)?.tone, 'risk', 'open weekly, Sunday 20:00: risk');
+  eq(habitsStatus(weekly, ['w1'], SUNDAY_LATE)?.tone, 'done', 'weekly done, Sunday: done');
+  // Mixed: only the daily habit counts before Sunday; both on Sunday.
+  const mixed = [habit('d1'), habit('w1', 'weekly')];
+  eq(habitsStatus(mixed, [], MORNING)?.meta, '1 left', 'daily + weekly open, Thursday: only the daily');
+  eq(habitsStatus(mixed, ['d1'], MORNING)?.tone, 'done', 'daily done, weekly open, Thursday: done');
+  eq(habitsStatus(mixed, [], SUNDAY)?.meta, '2 left', 'daily + weekly open, Sunday: both');
+  eq(habitsStatus(mixed, ['d1'], SUNDAY)?.meta, '1 left', 'daily done, weekly open, Sunday: the weekly');
+  // Only an exact 'weekly' waits for Sunday; a missing frequency is daily.
+  const noFreq = { ...habit('n1'), frequency: undefined as unknown as Habit['frequency'] };
+  eq(habitsStatus([noFreq], [], MORNING)?.meta, '1 left', 'missing frequency: due every day');
+}
 
 // --- Time tracker ---
 const block = (id: string, patch: Partial<TimeTrackerBlock> = {}): TimeTrackerBlock => ({
@@ -240,4 +275,4 @@ eq(tt([]), undefined, 'no blocks today: no status');
   eq(journal([entry('j1', YESTERDAY)], AT_RISK)?.tone, 'risk', 'journal: risk from 20:00');
 }
 
-console.log('navStatus recovery + exercise + habits + time tracker + pfc + journal: all assertions passed');
+console.log('navStatus recovery + exercise + habits (weekly due rule) + time tracker + pfc + journal: all assertions passed');

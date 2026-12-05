@@ -3,7 +3,7 @@ import type { View } from '@/lib/app/views';
 import { todayKey } from '@/lib/time/dates';
 import { dayProgress } from '@/lib/timeTracker/timeTracker';
 import { getActiveBadHabitsOrdered } from '@/lib/points/badHabitEligibility';
-import { isDailyHabit } from '@/lib/points/habitAwards';
+import { habitsDueToday } from '@/lib/time/weeklyActivity';
 import { trustedNow } from '../time/clock';
 import { recoveryCheckinBlock } from '@/lib/points/recoveryAwards';
 
@@ -27,7 +27,7 @@ const RISK_HOUR = 20;
  * Today's status for each page that has a clear daily task. Pages without one get no entry
  * (no status is better than a made-up one). Pure and computed on every render, never cached.
  *
- * Keep in sync with ascend_send_daily_reminder (supabase/migrations/20261205140000_daily_reminder_follows_nav_status.sql):
+ * Keep in sync with ascend_send_daily_reminder (supabase/migrations/20261205160000_daily_reminder_weekly_habits_due_rule.sql):
  * the 20:00 reminder lists exactly the pages this marks pending or risk, on the profile zone's day.
  * Change both together (src/lib/ui/__tests__/navReminderParity.test.ts checks the shared fixtures).
  */
@@ -36,20 +36,23 @@ export function getNavStatuses(state: AppState, isHabitDone: (habit: Habit) => b
   const late = now.getHours() >= RISK_HOUR;
   const statuses: NavStatuses = {};
 
-  // Habits: every habit done for its current period (daily: today, weekly: this week).
-  const habits = state.habits ?? [];
-  if (habits.length > 0) {
-    const open = habits.filter((h) => !isHabitDone(h));
+  // Habits: the habits due today, the same set the Dashboard and Habits rings count (habitsDueToday):
+  // every daily habit, and a weekly habit once it is done this week or on Sunday, the last day of its
+  // week. An open weekly habit earlier in the week holds up nothing today, so it is not counted here
+  // (and the evening reminder does not list it). No habit due today (only weekly ones, none done, not
+  // Sunday) -> no status, like the rings' 0/0.
+  const dueHabits = habitsDueToday(state.habits ?? [], isHabitDone, today);
+  if (dueHabits.length > 0) {
+    const open = dueHabits.filter((h) => !isHabitDone(h));
     if (open.length === 0) {
       // Done shows the tick (no meta), like Journal/Exercise/Reading.
       statuses.habits = { tone: 'done', label: 'all habits done' };
     } else {
-      const dailyOpen = open.some(isDailyHabit);
+      // Every open habit here is due today (a weekly one only on Sunday, the night its week ends).
       statuses.habits = {
-        tone: late && dailyOpen ? 'risk' : 'pending',
+        tone: late ? 'risk' : 'pending',
         meta: `${open.length} left`,
-        // Counts weekly habits still open this week too, so no "today".
-        label: `${open.length} ${open.length === 1 ? 'habit' : 'habits'} left`,
+        label: `${open.length} ${open.length === 1 ? 'habit' : 'habits'} left today`,
       };
     }
   }
