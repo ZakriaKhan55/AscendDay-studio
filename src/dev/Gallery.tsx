@@ -21,8 +21,8 @@ import { DockGroup } from './gallery/dock';
 import { DashboardGroup } from './gallery/dashboard';
 import { ExcludedGroup } from './gallery/excluded';
 
-// Classes: Tailwind scans src/dev too, so a utility used only here ships in the prod CSS. Use classes the
-// app already uses, or inline styles (as below), so the prod bundle stays byte-for-byte the same.
+// Classes: Tailwind scans src/dev only on the dev server (tailwind.config.js), so any utility works here and
+// none of them reaches the prod CSS.
 const SCROLL_MARGIN = { scrollMarginTop: '7rem' } as const;
 
 // Dev-only test bed for the real UI components with fake data (no store, no Supabase).

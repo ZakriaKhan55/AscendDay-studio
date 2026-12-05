@@ -15,7 +15,9 @@ export default {
     // on touch screens never leaves a stuck hover state behind.
     hoverOnlyWhenSupported: true,
   },
-  content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
+  // src/dev (the Gallery, never in a production build) is scanned only by the dev server, so its
+  // own utilities never ship in the production CSS (vite build sets NODE_ENV=production).
+  content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}', ...(process.env.NODE_ENV === 'production' ? ['!./src/dev/**'] : [])],
   theme: {
     extend: {
       colors: {
