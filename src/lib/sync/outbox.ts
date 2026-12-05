@@ -588,40 +588,52 @@ async function flushOnce(userId: string): Promise<boolean> {
   return sentPoints;
 }
 
-let flushing: Promise<void> | null = null;
-let flushAgain = false;
+/** The running flush of each account in this tab, and whether a call asked for one more round. */
+const flushes = new Map<string, { promise: Promise<void>; again: boolean }>();
+/** Wait before trying again when another tab of this browser holds the account's flush lock. */
+const LOCK_HELD_RETRY_MS = 3000;
 
 /**
- * Sends pending ops; safe to call often. One tab flushes at a time. The promise settles once
- * the running flush (including a repeat this call asked for) is done.
+ * Sends pending ops; safe to call often. One flush per account at a time in this tab, and one tab at
+ * a time per account. The promise settles once that account's running flush (including a repeat
+ * this call asked for) is done. Another account's call never joins it.
  */
 export function flushOutbox(userId: string): Promise<void> {
   if (typeof window === 'undefined') return Promise.resolve();
-  if (flushing) {
-    flushAgain = true;
-    return flushing;
+  const running = flushes.get(userId);
+  if (running) {
+    running.again = true;
+    return running.promise;
   }
-  flushing = runFlush(userId);
-  return flushing;
+  const entry = { promise: Promise.resolve(), again: false };
+  flushes.set(userId, entry);
+  entry.promise = runFlush(userId, entry);
+  return entry.promise;
 }
 
-async function runFlush(userId: string): Promise<void> {
+async function runFlush(userId: string, entry: { again: boolean }): Promise<void> {
   let sentPoints = false;
   try {
     do {
-      flushAgain = false;
+      entry.again = false;
       if (navigator.locks) {
         await navigator.locks.request(`ascend_outbox_flush_${userId}`, { ifAvailable: true }, async (lock) => {
-          if (lock && (await flushOnce(userId))) sentPoints = true;
+          if (!lock) {
+            // Another tab is flushing this account. Ops queued here since its flush read the outbox
+            // would wait for the next save or sync: try again shortly instead.
+            setTimeout(() => void flushOutbox(userId), LOCK_HELD_RETRY_MS);
+            return;
+          }
+          if (await flushOnce(userId)) sentPoints = true;
         });
       } else if (await flushOnce(userId)) {
         sentPoints = true;
       }
-    } while (flushAgain);
+    } while (entry.again);
     if (sentPoints) window.dispatchEvent(new CustomEvent(LEDGER_SETTLE_EVENT, { detail: { userId } }));
   } catch (err) {
     console.error('[SYNC OUTBOX] Flush failed, will retry:', err);
   } finally {
-    flushing = null;
+    flushes.delete(userId);
   }
 }
