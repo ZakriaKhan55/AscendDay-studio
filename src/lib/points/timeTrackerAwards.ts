@@ -26,11 +26,16 @@ export function timeTrackerGraceDay(now: Date): string | null {
   return now.getHours() * 60 + now.getMinutes() < TIME_TRACKER_GRACE_MINUTES ? addDays(todayKey(now), -1) : null;
 }
 
+/** Last millisecond of a local day (a new award row is never stamped after it). */
+const dayLastMs = (day: string): number => new Date(`${addDays(day, 1)}T00:00:00`).getTime() - 1;
+
 /**
  * Mirror of ascend_recompute_time_tracker_award: the award entry of one local day, or null when
  * the day earns nothing. The percentage is rounded half up with integers, as in SQL. An existing row
- * (existing, the live ledger row) keeps its time when the score changes; a new row is stamped now.
- * A rise over the existing row stamps gainedAt (awardGainedAt).
+ * (existing, the live ledger row) keeps its time when the score changes; a new row is stamped now,
+ * but never after the day's last millisecond, so yesterday's row made in the grace window stays in
+ * yesterday (20261205122000_time_tracker_late_award_in_its_day.sql). A rise over the existing row
+ * stamps gainedAt (awardGainedAt).
  */
 export function computeTimeTrackerAward(
   blocks: TimeTrackerBlock[],
@@ -49,7 +54,7 @@ export function computeTimeTrackerAward(
     amount: pointsAwarded,
     reason: `Time Tracker daily routine completed (${percentage}%): ${pointsAwarded} pts`,
     source: 'time_tracker',
-    timestamp: existing && existing.id === id ? existing.timestamp : new Date(nowMs).toISOString(),
+    timestamp: kept ? kept.timestamp : new Date(Math.min(nowMs, dayLastMs(day))).toISOString(),
     metadata: { date: day, percentage, pointsAwarded },
     ...gainedAtField(awardGainedAt(kept, pointsAwarded, nowMs)),
   };
