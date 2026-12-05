@@ -34,6 +34,7 @@ import { mergeRankCelebrated } from '../leagues/rankCelebration';
 import { mergeLeagueResultsSeen } from '../leagues/leagueResults';
 import { normalizeThemePreference } from '../ui/theme';
 import { mergeLastSeenRelease } from '../content/whatsNew';
+import { NOTIFICATION_MAX_AGE_DAYS, NOTIFICATION_WINDOW } from '../auth/supabase';
 
 /**
  * A stored time as epoch ms, for comparing: an ISO string in any offset (`…Z`, `…+00:00` from
@@ -137,9 +138,7 @@ function mergeHabitCompletions(
     if (!baseEntry) {
       merged[dateKey] = incEntry;
     } else {
-      const baseTime = baseEntry.updatedAt || '';
-      const incTime = incEntry.updatedAt || '';
-      if (incTime >= baseTime) {
+      if (timeMs(incEntry.updatedAt) >= timeMs(baseEntry.updatedAt)) {
         merged[dateKey] = incEntry;
       }
     }
@@ -252,7 +251,7 @@ export function deduplicatePresetHabits(
 }
 
 /** When a goal last changed: updatedAt, or createdAt for goals saved before updatedAt existed. */
-const goalTime = (g: WeeklyGoalItem): string => g.updatedAt || g.createdAt || '';
+const goalTime = (g: WeeklyGoalItem): number => timeMs(g.updatedAt || g.createdAt);
 
 /**
  * Week docs merge by week, and the goals inside merge goal by goal: the copy changed last wins
@@ -324,8 +323,8 @@ function mergeWeeklyGoals(
           if (!exR) {
             refMap.set(r.id, r);
           } else {
-            const exTime = exR.updatedAt || exR.createdAt || '';
-            const inTime = r.updatedAt || r.createdAt || '';
+            const exTime = timeMs(exR.updatedAt || exR.createdAt);
+            const inTime = timeMs(r.updatedAt || r.createdAt);
             if (inTime >= exTime) {
               refMap.set(r.id, { ...exR, ...r });
             } else {
@@ -492,7 +491,7 @@ function mergeAppStateInternal(
     (baseH: Habit, incH: Habit) => {
       const baseTime = baseH.updatedAt || baseH.createdAt || '';
       const incTime = incH.updatedAt || incH.createdAt || '';
-      const winner = incTime >= baseTime ? incH : baseH;
+      const winner = timeMs(incTime) >= timeMs(baseTime) ? incH : baseH;
       const baseComps = normalizeHabitCompletions(baseH.completions, baseTime || trustedNow().toISOString());
       const incComps = normalizeHabitCompletions(incH.completions, incTime || trustedNow().toISOString());
       const mergedComps = mergeHabitCompletions(baseComps, incComps);
@@ -845,8 +844,9 @@ function mergeAppStateInternal(
       let resolvedStatus: UserBookStatus;
 
       if (baseUpdated && incUpdated) {
-        primary = incUpdated >= baseUpdated ? incB : baseB;
-        secondary = incUpdated >= baseUpdated ? baseB : incB;
+        const incNewer = timeMs(incUpdated) >= timeMs(baseUpdated);
+        primary = incNewer ? incB : baseB;
+        secondary = incNewer ? baseB : incB;
         resolvedCurrentAmount = primary.currentAmount ?? primary.currentPage ?? 0;
         resolvedStatus = primary.status;
       } else if (incUpdated && !baseUpdated) {
@@ -861,10 +861,9 @@ function mergeAppStateInternal(
         resolvedStatus = baseB.status;
       } else {
         // Fallback for legacy records that both predate updatedAt tracking:
-        const baseTime = baseB.addedAt || '';
-        const incTime = incB.addedAt || '';
-        primary = incTime >= baseTime ? incB : baseB;
-        secondary = incTime >= baseTime ? baseB : incB;
+        const incNewer = timeMs(incB.addedAt) >= timeMs(baseB.addedAt);
+        primary = incNewer ? incB : baseB;
+        secondary = incNewer ? baseB : incB;
         resolvedCurrentAmount = Math.max(
           baseB.currentAmount ?? baseB.currentPage ?? 0,
           incB.currentAmount ?? incB.currentPage ?? 0
@@ -930,9 +929,7 @@ function mergeAppStateInternal(
         primary = baseP;
       } else {
         // Both are 'synced' or both are unconfirmed ('pending'/'failed'): fall back to timestamp
-        const baseTime = baseP.createdAt || '';
-        const incTime = incP.createdAt || '';
-        primary = incTime >= baseTime ? incP : baseP;
+        primary = timeMs(incP.createdAt) >= timeMs(baseP.createdAt) ? incP : baseP;
       }
 
       const notes = (primary.reflectionNotes || []).filter((n) => !n.id || !tombstoneSet.has(n.id));
@@ -952,9 +949,7 @@ function mergeAppStateInternal(
     incomingState.followedPlans || [],
     tombstoneSet,
     (baseF: UserPlanFollow, incF: UserPlanFollow) => {
-      const baseTime = baseF.createdAt || '';
-      const incTime = incF.createdAt || '';
-      const primary = incTime >= baseTime ? incF : baseF;
+      const primary = timeMs(incF.createdAt) >= timeMs(baseF.createdAt) ? incF : baseF;
       const notes = (primary.reflectionNotes || []).filter((n) => !n.id || !tombstoneSet.has(n.id));
       return {
         ...primary,
@@ -1063,16 +1058,16 @@ function mergeAppStateInternal(
     }
   }
 
-  // Apply 30-day TTL + 50-item cap pruning
-  const thirtyDaysAgoMs = trustedNowMs() - 30 * 24 * 60 * 60 * 1000;
+  // Same age limit and cap as the load (loadedState.ts).
+  const oldestKeptMs = trustedNowMs() - NOTIFICATION_MAX_AGE_DAYS * 24 * 60 * 60 * 1000;
   const notifications = Array.from(notifMap.values())
     .filter((n) => {
       // No readable time: kept, as before (never pruned as old).
       const created = timeMs(n.createdAt);
-      return created === -Infinity || created >= thirtyDaysAgoMs;
+      return created === -Infinity || created >= oldestKeptMs;
     })
     .sort((a, b) => timeMs(b.createdAt) - timeMs(a.createdAt) || 0)
-    .slice(0, 50);
+    .slice(0, NOTIFICATION_WINDOW);
 
   // 15. Leagues, Lessons, Trackers
   const leagueArchives = mergeLeagueArchives(baseState.leagueArchives, incomingState.leagueArchives);
