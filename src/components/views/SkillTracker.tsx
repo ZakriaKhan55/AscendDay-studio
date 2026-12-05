@@ -447,7 +447,7 @@ export function SkillTracker({ store, onNavigate }: { store: AppStore; onNavigat
       // Throws only when another write took a new name since the check above.
       await executeLog(async () => {
         await store.logSkillPractice(logSkillId, Number(duration), note.trim(), cleaned.counts, cleaned.newDrills);
-      setLogModalOpen(false);
+        setLogModalOpen(false);
         showSuccessToast('Practice logged', previewPoints > 0 && !timezoneWait ? ptsText(previewPoints, true) : `${nameOf(logSkillId)} saved.`);
       });
     } catch (err) {

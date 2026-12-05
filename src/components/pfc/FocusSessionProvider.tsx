@@ -71,7 +71,7 @@ import { breakOverFeedback, showFocusNotification } from './focusNotifications';
  * functions), the device-only rules above run as before.
  */
 
-export interface FocusStartInput {
+interface FocusStartInput {
   taskName: string;
   skillId?: string;
   focusMinutes: number;

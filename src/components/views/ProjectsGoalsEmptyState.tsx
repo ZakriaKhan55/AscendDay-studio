@@ -1,7 +1,7 @@
 import { Plus, Target, FolderKanban, CheckSquare, SearchX } from 'lucide-react';
 import { EmptyState as EmptyStateBase } from '@/components/ui/primitives';
 
-export type HierarchyTier = 'goals' | 'projects' | 'tasks';
+type HierarchyTier = 'goals' | 'projects' | 'tasks';
 
 interface EmptyStateProps {
   tier: HierarchyTier;

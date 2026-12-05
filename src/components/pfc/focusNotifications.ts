@@ -14,7 +14,7 @@ import { playActionSound, type ActionSound } from '@/lib/ui/actionSounds';
 
 const SW_READY_TIMEOUT_MS = 2000;
 
-export const notificationsSupported = (): boolean => typeof window !== 'undefined' && 'Notification' in window;
+const notificationsSupported = (): boolean => typeof window !== 'undefined' && 'Notification' in window;
 
 export function notificationPermission(): NotificationPermission | 'unsupported' {
   return notificationsSupported() ? Notification.permission : 'unsupported';

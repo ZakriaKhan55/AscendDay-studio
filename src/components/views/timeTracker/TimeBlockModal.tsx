@@ -30,7 +30,7 @@ export interface BlockDraft {
  * Where the block goes. A day: a block past midnight saves its second part on the next day, so
  * that part is checked against the next day's blocks. A template: both parts stay in the template.
  */
-export type BlockContext =
+type BlockContext =
   | { kind: 'day'; dateKey: string; dayBlocks: TimeTrackerBlock[]; nextDayBlocks: TimeTrackerBlock[] }
   | { kind: 'template'; blocks: TimeTrackerBlock[] };
 
