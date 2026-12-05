@@ -9,8 +9,7 @@ import { verifyAccountPassword } from '@/lib/auth/supabase';
 import { newPasswordProblem } from '@/lib/auth/passwordRules';
 import { PasswordInput } from '@/components/ui/PasswordInput';
 import { PasswordStaircase } from '@/components/ui/PasswordStaircase';
-import { GuestLogoutWarningModal } from '@/components/ui/GuestLogoutWarningModal';
-import { LogoutConfirmModal } from '@/components/ui/LogoutConfirmModal';
+import { LogoutDialogs, useLogoutFlow } from '@/components/ui/LogoutDialogs';
 import { Button, Form, FormAlert, Input, focusStillInForm, useFocusOnRender, useFormController } from '@/components/ui/primitives';
 import { AscendLoadingIndicator, AscendLoadingOverlay } from '@/components/ui/AscendLoadingIndicator';
 import { useAsyncAction } from '@/lib/actions/useAsyncAction';
@@ -115,31 +114,8 @@ export function AccountSection({ store, onOpenAuth }: AccountSectionProps) {
   };
 
   // ── Log out ──
-  const [showGuestLogoutWarning, setShowGuestLogoutWarning] = useState(false);
-  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
-  const { isLoading: isLoggingOut, executeFn: executeLogout } = useAsyncAction();
-
-  const handleConfirmLogout = async () => {
-    await executeLogout(async () => {
-      try {
-        await store.logout();
-      } catch (err) {
-        console.error('Logout error in Settings:', err);
-      } finally {
-        setShowLogoutConfirm(false);
-      }
-    });
-  };
-
-  const handleGuestLogoutAnyway = async () => {
-    await executeLogout(async () => {
-      try {
-        if (await store.logoutGuest()) setShowGuestLogoutWarning(false);
-      } catch (err) {
-        console.error('Guest logout error in Settings:', err);
-      }
-    });
-  };
+  const logoutFlow = useLogoutFlow(store);
+  const isLoggingOut = logoutFlow.isLoggingOut;
 
   // ── Delete account (not for guests: their Log out already deletes the guest account, D-S4) ──
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -354,7 +330,7 @@ export function AccountSection({ store, onOpenAuth }: AccountSectionProps) {
       <div className="border-t border-overlay-subtle pt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <Button
           variant="secondary"
-          onClick={() => (isGuest ? setShowGuestLogoutWarning(true) : setShowLogoutConfirm(true))}
+          onClick={logoutFlow.start}
           className="min-h-11 sm:min-h-10"
         >
           <LogOut size={16} aria-hidden="true" />
@@ -376,21 +352,7 @@ export function AccountSection({ store, onOpenAuth }: AccountSectionProps) {
         )}
       </div>
 
-      <GuestLogoutWarningModal
-        open={showGuestLogoutWarning}
-        onClose={() => setShowGuestLogoutWarning(false)}
-        onSaveProgressFirst={() => {
-          if (onOpenAuth) onOpenAuth();
-        }}
-        onLogoutAnyway={handleGuestLogoutAnyway}
-        isLoggingOut={isLoggingOut}
-      />
-      <LogoutConfirmModal
-        open={showLogoutConfirm}
-        onClose={() => setShowLogoutConfirm(false)}
-        onConfirm={handleConfirmLogout}
-        isLoggingOut={isLoggingOut}
-      />
+      <LogoutDialogs flow={logoutFlow} onSaveProgressFirst={() => onOpenAuth?.()} />
       {!isGuest && hasPassword !== null && (
         <DeleteAccountDialog
           open={showDeleteConfirm}

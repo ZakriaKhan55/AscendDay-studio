@@ -39,10 +39,9 @@ import { RELEASE_NOTE } from '@/lib/releaseNote';
 import { WhatsNewDialog } from './ui/WhatsNewDialog';
 import { ViewEntrance } from './ViewEntrance';
 import { AppStore } from '@/lib/store/store';
-import { GuestLogoutWarningModal } from './ui/GuestLogoutWarningModal';
 import { ProfileSetupDialog } from './auth/ProfileSetupDialog';
 import { isProfileSetupDue } from '@/lib/auth/auth';
-import { LogoutConfirmModal } from './ui/LogoutConfirmModal';
+import { LogoutDialogs, useLogoutFlow } from './ui/LogoutDialogs';
 import { NotificationCenter } from './ui/NotificationCenter';
 import { AppLogo } from './ui/AppLogo';
 import { ThemeToggle } from './ui/ThemeToggle';
@@ -104,9 +103,6 @@ export function AppShell({ currentView, navigationKind, pendingView = null, onVi
     if (openQuickLog) setQuickLogOpen(true);
   }
   const [accountOpen, setAccountOpen] = useState(false);
-  const [guestLogoutWarningOpen, setGuestLogoutWarningOpen] = useState(false);
-  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
-  const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [sidebarCollapsed, toggleSidebar] = useSidebarCollapsed();
 
@@ -250,36 +246,7 @@ export function AppShell({ currentView, navigationKind, pendingView = null, onVi
   // The Dashboard's offer cards (install, push) wait while any of these is up or queued.
   const bootDialogOpen = Boolean(profileSetupFor) || rankUpPending || Boolean(celebration) || whatsNewPending || Boolean(leagueResults);
 
-  const handleLogoutClick = () => {
-    if (currentUser?.isAnonymous) {
-      setGuestLogoutWarningOpen(true);
-    } else {
-      setLogoutConfirmOpen(true);
-    }
-  };
-
-  const handleConfirmLogout = async () => {
-    setIsLoggingOut(true);
-    try {
-      await store.logout();
-    } catch (err) {
-      console.error('Logout error in AppShell:', err);
-    } finally {
-      setLogoutConfirmOpen(false);
-      setIsLoggingOut(false);
-    }
-  };
-
-  const handleGuestLogoutAnyway = async () => {
-    setIsLoggingOut(true);
-    try {
-      if (await store.logoutGuest()) setGuestLogoutWarningOpen(false);
-    } catch (err) {
-      console.error('Guest logout error in AppShell:', err);
-    } finally {
-      setIsLoggingOut(false);
-    }
-  };
+  const logoutFlow = useLogoutFlow(store);
 
   const currentUsername = store.state.username || '';
   const currentUserId = store.state.currentUser?.id;
@@ -331,7 +298,7 @@ export function AppShell({ currentView, navigationKind, pendingView = null, onVi
               currentView={currentView}
               onOpenView={goTo}
               onOpenAuth={onOpenAuth}
-              onLogout={handleLogoutClick}
+              onLogout={logoutFlow.start}
             />
           )}
         />
@@ -466,20 +433,7 @@ export function AppShell({ currentView, navigationKind, pendingView = null, onVi
 
       {RELEASE_NOTE && <WhatsNewDialog open={whatsNewOpen} onClose={closeWhatsNew} note={RELEASE_NOTE} />}
 
-      <GuestLogoutWarningModal
-        open={guestLogoutWarningOpen}
-        onClose={() => setGuestLogoutWarningOpen(false)}
-        onSaveProgressFirst={() => onOpenAuth?.()}
-        onLogoutAnyway={handleGuestLogoutAnyway}
-        isLoggingOut={isLoggingOut}
-      />
-
-      <LogoutConfirmModal
-        open={logoutConfirmOpen}
-        onClose={() => setLogoutConfirmOpen(false)}
-        onConfirm={handleConfirmLogout}
-        isLoggingOut={isLoggingOut}
-      />
+      <LogoutDialogs flow={logoutFlow} onSaveProgressFirst={() => onOpenAuth?.()} />
 
       <Dialog
         open={accountOpen}
@@ -549,7 +503,7 @@ export function AppShell({ currentView, navigationKind, pendingView = null, onVi
               fullWidth
               onClick={() => {
                 setAccountOpen(false);
-                handleLogoutClick();
+                logoutFlow.start();
               }}
             >
               Log out
