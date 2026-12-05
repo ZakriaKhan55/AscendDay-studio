@@ -12,10 +12,10 @@ import { useAsyncActionKey } from '@/lib/actions/useAsyncAction';
 import { applyListOrder, LIST_ORDER_KEYS, reorderInSlots, savedOrderIds } from '@/lib/items/listOrder';
 import { confirmLeave } from '@/lib/ui/unsavedChanges';
 import { LazyReorderList, ReorderButton } from '@/components/ui/Reorder';
-import { trustedNow } from '@/lib/time/clock';
+import { trustedNow, trustedNowMs } from '@/lib/time/clock';
 import { weekKey, getWeekDates, offsetWeekKey, formatWeekRange, parseDate, localDayStartMs } from '@/lib/time/dates';
 import { useLocalDayKey } from '@/lib/time/useLocalDayKey';
-import { isReflectionWindowOpen, weeklyScoringGoals } from '@/lib/points/weeklyAwards';
+import { isReflectionWindowOpen, reflectionWindow, weeklyScoringGoals } from '@/lib/points/weeklyAwards';
 import { WeeklyGoalItem } from '@/types';
 import { computeLinkedGoalProgress, GoalProgressResult, linkedItemExists } from '@/lib/items/linkedGoalMetrics';
 import { TAP_TARGET } from '@/components/ui/primitives/shared';
@@ -64,6 +64,16 @@ export function WeeklyGoalsView({
   const nextWeekKey = offsetWeekKey(currentWeekKey, 1);
   const selectedLabel = weekLabel(selectedWeekKey, currentWeekKey);
   const selectedText = weekLabelInline(selectedWeekKey, currentWeekKey);
+
+  // This week's Reflection Window opens Friday 06:00, not at midnight: re-render then, so a page
+  // left open shows the reflection prompt on time (midnight is covered by `today`).
+  const [, setWindowTick] = useState(0);
+  useEffect(() => {
+    const delay = reflectionWindow(currentWeekKey).opensAt.getTime() - trustedNowMs();
+    if (delay <= 0) return;
+    const timer = setTimeout(() => setWindowTick((n) => n + 1), delay + 1000);
+    return () => clearTimeout(timer);
+  }, [currentWeekKey]);
 
   useEffect(() => {
     store.syncLinkedWeeklyGoals();
