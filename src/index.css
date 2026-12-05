@@ -56,7 +56,6 @@
     --color-warning-text: #f59e0b;
     --color-warning-text-muted: #fbbf24;
     --color-error-text: #ef4444;
-    --color-rose-text-muted: #fda4af;
     --color-info-text: #0ea5e9;
 
     /* Semantic Status Tokens - Soft Background Tints (Dark mode defaults) */
@@ -131,9 +130,6 @@
     --badge-red-border: rgba(239, 68, 68, 0.30);
 
     /* League Leaderboard Tokens */
-    --league-user-bg: rgba(2, 44, 34, 0.40);
-    --league-user-border: rgba(16, 185, 129, 0.80);
-    --league-user-shadow: 0 10px 15px -3px rgba(2, 44, 34, 0.20), 0 4px 6px -4px rgba(2, 44, 34, 0.20);
     --medal-gold: #fbbf24;
     --medal-silver: #c0c0c0;
     --medal-bronze: #cd7f32;
@@ -268,7 +264,6 @@
     --color-warning-text: #b45309;
     --color-warning-text-muted: #92400e;
     --color-error-text: #dc2626;
-    --color-rose-text-muted: #9f1239;
     --color-info-text: #0369a1;
 
     /* Semantic Status Tokens - Soft Background Tints */
@@ -343,9 +338,6 @@
     --badge-red-border: #fca5a5;
 
     /* League Leaderboard Tokens */
-    --league-user-bg: #d1fae5;
-    --league-user-border: #10b981;
-    --league-user-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
     --medal-gold: #d97706;
     --medal-silver: #64748b;
     --medal-bronze: #92400e;
@@ -587,10 +579,6 @@
 @layer components {
   .glass {
     @apply bg-bg-800/80 backdrop-blur-xl border border-overlay-subtle;
-  }
-
-  .glass-strong {
-    @apply bg-bg-700/90 backdrop-blur-xl border border-overlay-default;
   }
 
   /* Card surface: a lit top edge and soft depth (tokens per theme). Utilities such as shadow-md or a
@@ -903,97 +891,8 @@
     color: var(--badge-cyan-text);
   }
 
-  .text-blue-theme {
-    color: var(--badge-blue-text);
-  }
-
-  .text-sky-theme {
-    color: var(--badge-sky-text);
-  }
-
-  .text-indigo-theme {
-    color: var(--badge-indigo-text);
-  }
-
-  .text-violet-theme {
-    color: var(--badge-violet-text);
-  }
-
-  .text-teal-theme {
-    color: var(--badge-teal-text);
-  }
-
   .text-rose-theme {
     color: var(--badge-rose-text);
-  }
-
-  .text-rose-theme-muted {
-    color: var(--color-rose-text-muted);
-  }
-
-  /* Activity Summary Card 4-Sided Theme Borders (100% Original -500 in Dark Mode, Contrast-Adjusted in Light Mode) */
-  .border-emerald-theme, .border-l-emerald-theme {
-    border-color: #10b981 !important;
-  }
-  .border-amber-theme, .border-l-amber-theme {
-    border-color: #f59e0b !important;
-  }
-  .border-purple-theme, .border-l-purple-theme {
-    border-color: #a855f7 !important;
-  }
-  .border-rose-theme, .border-l-rose-theme {
-    border-color: #f43f5e !important;
-  }
-  .border-red-theme, .border-l-red-theme {
-    border-color: #ef4444 !important;
-  }
-  .border-cyan-theme, .border-l-cyan-theme {
-    border-color: #06b6d4 !important;
-  }
-  .border-indigo-theme, .border-l-indigo-theme {
-    border-color: #6366f1 !important;
-  }
-
-  [data-theme='light'] .border-emerald-theme, [data-theme='light'] .border-l-emerald-theme {
-    border-color: var(--badge-emerald-text) !important;
-  }
-  [data-theme='light'] .border-amber-theme, [data-theme='light'] .border-l-amber-theme {
-    border-color: var(--badge-amber-text) !important;
-  }
-  [data-theme='light'] .border-purple-theme, [data-theme='light'] .border-l-purple-theme {
-    border-color: var(--badge-purple-text) !important;
-  }
-  [data-theme='light'] .border-cyan-theme, [data-theme='light'] .border-l-cyan-theme {
-    border-color: var(--badge-cyan-text) !important;
-  }
-  [data-theme='light'] .border-indigo-theme, [data-theme='light'] .border-l-indigo-theme {
-    border-color: var(--badge-indigo-text) !important;
-  }
-  [data-theme='light'] .border-rose-theme, [data-theme='light'] .border-l-rose-theme {
-    border-color: var(--badge-rose-text) !important;
-  }
-  [data-theme='light'] .border-red-theme, [data-theme='light'] .border-l-red-theme {
-    border-color: var(--badge-red-text) !important;
-  }
-
-  /* List-Row & Banner Left-Border Accent Rules (Scoped strictly to border-left-color) */
-  .border-l-sky-400, .border-l-sky-500 {
-    border-left-color: var(--badge-sky-text) !important;
-  }
-  .border-l-amber-400, .border-l-amber-500 {
-    border-left-color: var(--badge-amber-text) !important;
-  }
-  .border-l-purple-400, .border-l-purple-500 {
-    border-left-color: var(--badge-purple-text) !important;
-  }
-  .border-l-slate-400, .border-l-slate-500 {
-    border-left-color: #94a3b8 !important;
-  }
-  .border-l-emerald-400, .border-l-emerald-500 {
-    border-left-color: var(--badge-emerald-text) !important;
-  }
-  .border-l-rose-400, .border-l-rose-500 {
-    border-left-color: var(--badge-rose-text) !important;
   }
 
   /* Hero glows (restored lighter, static): a soft emerald tint on a hero card. Purely
@@ -1010,13 +909,6 @@
   [data-theme='light'] .hero-glow { background: radial-gradient(ellipse 560px 300px at 50% 0%, rgb(16 185 129 / 0.08) 0%, transparent 70%); }
   [data-theme='light'] .hero-glow-corner { background: radial-gradient(ellipse 520px 320px at 100% 0%, rgb(16 185 129 / 0.08) 0%, transparent 70%); }
 
-
-  /* League Current User Row Highlight (Theme-Aware via CSS Tokens) */
-  .league-user-row {
-    background-color: var(--league-user-bg) !important;
-    border-color: var(--league-user-border);
-    box-shadow: var(--league-user-shadow) !important;
-  }
 
   /* Interactive card: lifts a step on a deeper neutral shadow under the pointer, border and surface
      brighten, presses back on click. Pointer devices only (no sticky hover on touch). */
