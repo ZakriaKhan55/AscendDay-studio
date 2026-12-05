@@ -87,3 +87,5 @@ assert(held.length === 0, 'no request while skipped');
 
 root.unmount();
 console.log('usernameCheck: all checks passed');
+// A handle stays open after the checks (the process never exits on its own); end it like the other DOM tests.
+(globalThis as unknown as { process: { exit: (code: number) => never } }).process.exit(0);
