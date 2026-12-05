@@ -49,7 +49,7 @@ export const TIERS: Tier[] = [
     minPoints: 2000,
     color: '#a78bfa',
     icon: 'Swords',
-    description: 'From this rank up, misses in a row cost more points.',
+    description: 'From this rank up, the cost of misses in a row climbs faster.',
   },
   {
     name: 'Expert',
