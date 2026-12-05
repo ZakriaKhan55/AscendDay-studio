@@ -1,5 +1,5 @@
 import { FEATURE_SLUGS, FEATURES, featurePath, type FeatureSlug } from './features/catalog';
-import { SITE_NAME } from './site';
+import { SEASON_DAYS, SITE_NAME } from './site';
 
 /**
  * Every public page the build writes (src/marketing/prerender.ts → scripts/prerender.ts), one
@@ -41,25 +41,18 @@ const BRAND_SUFFIX = ` – ${SITE_NAME}`;
 const ogTitleOf = (title: string) => (title.endsWith(BRAND_SUFFIX) ? title.slice(0, -BRAND_SUFFIX.length) : title);
 
 /**
- * The marketing footer (every page drawn with MarketingLayout) and the home, about, sign-in and
- * feature copy changed on this date (2026-10-30: the "why" answers and FAQ on home and every feature page).
+ * The marketing footer and menu (every page drawn with MarketingLayout) changed on this date.
  * Bump a route's own date when only its text changes.
  */
-const SITE_COPY_UPDATED = '2026-11-07'; // 2026-11-07: footer Contact link, About's feedback lines
+const SITE_COPY_UPDATED = '2026-11-29'; // 2026-11-29: footer Instagram link, Mind order Focus, Journal, Recovery (11-07: footer Contact link)
 
-/** A feature page whose own text changed after SITE_COPY_UPDATED. */
+/** Every feature page's own frame (FeaturePage.tsx) changed on this date. */
+const FEATURE_PAGES_UPDATED = '2026-11-30'; // 2026-11-30: hero line "Web or app"
+
+/** A feature page whose own text changed after FEATURE_PAGES_UPDATED. */
 const FEATURE_UPDATED: Partial<Record<FeatureSlug, string>> = {
-  habits: '2026-11-24', // misses by rank: 1 point at Beginner, half to Trainer (11-17: Reading habit: pages or chapters)
-  'bad-habits': '2026-11-24', // slips by rank: 1 point at Beginner, half to Trainer (11-13: a slip or a day not logged costs the resist points)
-  ranks: '2026-11-24', // misses by rank, new FAQ (11-13: finished-book bonus 20; 11-09: recovery check-ins)
-  'projects-goals': '2026-11-22', // set a goal or project's progress by hand
-  recovery: '2026-11-22', // FAQ: sober streak (11-17: daily check-in, crisis lines, Slipped/reset wording, re-shot screens)
-  leagues: '2026-11-18', // equal points: active days, penalty points, reached first; names never decide
-  reading: '2026-11-17', // pages or chapters
-  'time-blocking': '2026-11-17', // ticking a block doesn't log the reading
-  'weekly-goals': '2026-11-17', // pages or chapters (11-14: last week's reflection stays open until Monday ends)
-  journal: '2026-11-10', // earlier entries' mood and notes can be edited
-  'brain-lessons': '2026-11-09', // focus: 1 pt per 12 min
+  exercise: '2026-12-05', // fits-if line: ranked against real people, not "with friends"
+  skills: '2026-12-02', // Clear older logs keeps the last 7 days
 };
 
 const featureRoutes: MarketingRoute[] = FEATURE_SLUGS.map((slug) => {
@@ -75,7 +68,7 @@ const featureRoutes: MarketingRoute[] = FEATURE_SLUGS.map((slug) => {
     ogImage: slug,
     ogAlt: f.ogAlt,
     index: true,
-    updated: FEATURE_UPDATED[slug] ?? SITE_COPY_UPDATED,
+    updated: FEATURE_UPDATED[slug] ?? FEATURE_PAGES_UPDATED,
   };
 });
 
@@ -87,11 +80,11 @@ export const MARKETING_ROUTES: MarketingRoute[] = [
     title: 'AscendDay – Gamified Self-Improvement App',
     ogTitle: 'AscendDay – Gamified Self-Improvement App',
     description:
-      'AscendDay (formerly Ascend): a free gamified self-improvement app. Track habits, journal, read and train, earn points, climb weekly, monthly and 90-day leagues.',
+      `AscendDay (formerly Ascend): a free gamified self-improvement app. Track habits, journal, read and train, earn points, climb weekly, monthly and ${SEASON_DAYS}-day leagues.`,
     ogImage: 'home',
     ogAlt: 'AscendDay – Gamified Self-Improvement. Step up every day.',
     index: true,
-    updated: '2026-11-24', // misses by rank (1 point at Beginner, half until Achiever); else SITE_COPY_UPDATED
+    updated: '2026-12-05', // misses: library habits only, cost by rank (11-29: Instagram footer, 17 sections; 11-30: web or app)
   },
   {
     path: '/features',
@@ -104,7 +97,7 @@ export const MARKETING_ROUTES: MarketingRoute[] = [
     ogImage: 'features',
     ogAlt: 'All AscendDay features: track, mind, plan and play',
     index: true,
-    updated: SITE_COPY_UPDATED,
+    updated: '2026-12-05', // Mind group line in the app's order (11-29: 17 sections, footer)
   },
   ...featureRoutes,
   {
@@ -131,7 +124,7 @@ export const MARKETING_ROUTES: MarketingRoute[] = [
     ogImage: 'contact',
     ogAlt: 'Contact AscendDay: report a bug, suggest an idea or ask a question',
     index: true,
-    updated: '2026-11-07',
+    updated: SITE_COPY_UPDATED, // 2026-11-29: Instagram line (11-07: page added)
   },
   {
     path: '/login',
@@ -144,7 +137,7 @@ export const MARKETING_ROUTES: MarketingRoute[] = [
     ogImage: 'login',
     ogAlt: 'Sign in to AscendDay: welcome back, your climb is waiting',
     index: true,
-    updated: SITE_COPY_UPDATED,
+    updated: '2026-11-07', // app shell, no marketing footer
   },
   {
     path: '/signup',

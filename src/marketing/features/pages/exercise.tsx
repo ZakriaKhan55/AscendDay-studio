@@ -198,7 +198,7 @@ export const exercise: FeatureContent = {
   fitsIf: [
     'You want to move most days and like a score for it.',
     'You mix running, home workouts and the gym and want one simple exercise tracker with points.',
-    'You want a workout tracker with friends, without a subscription.',
+    'You want a workout tracker that ranks you against real people, without a subscription.',
   ],
   notFor: [
     'You follow a strength programme and need weights, sets and reps per exercise; a dedicated lifting app does that better.',

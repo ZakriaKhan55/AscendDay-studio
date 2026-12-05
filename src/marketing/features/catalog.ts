@@ -17,6 +17,9 @@ import {
   Zap,
 } from 'lucide-react';
 import type { View } from '@/lib/app/views';
+import { TIERS } from '@/lib/leagues/tiers';
+import { SEASON_DAYS } from '../site';
+import { countWord } from './format';
 
 /** The public feature pages, `/features/<slug>`. Slugs never change once published (redirect if one must). */
 export const FEATURE_SLUGS = [
@@ -38,6 +41,11 @@ export const FEATURE_SLUGS = [
 ] as const;
 
 export type FeatureSlug = (typeof FEATURE_SLUGS)[number];
+
+/** "nine", "Beginner", "Master": the ranks page's title copy, read from lib/leagues/tiers.ts. */
+const rankCount = countWord(TIERS.length);
+const firstRank = TIERS[0].name;
+const topRank = TIERS[TIERS.length - 1].name;
 
 /** The app's own groups (nav/navConfig.ts NAV_GROUPS), so the site reads like the app. */
 export type FeatureGroup = 'Track' | 'Mind' | 'Plan' | 'Play';
@@ -234,9 +242,9 @@ export const FEATURES: Record<FeatureSlug, FeatureMeta> = {
     icon: Trophy,
     title: 'Self-Improvement Leagues & Habit Leaderboard – AscendDay',
     description:
-      'Free self-improvement leagues: compete with real people on habits, reading, workouts and more on weekly, monthly and 90-day leaderboards in AscendDay.',
+      `Free self-improvement leagues: compete with real people on habits, reading, workouts and more on weekly, monthly and ${SEASON_DAYS}-day leaderboards in AscendDay.`,
     h1: 'Leagues that turn self-improvement into a competition',
-    summary: 'Weekly, monthly and 90-day tables of real people, ranked by the points they earn.',
+    summary: `Weekly, monthly and ${SEASON_DAYS}-day tables of real people, ranked by the points they earn.`,
     ogAlt: 'AscendDay leagues: weekly league table',
   },
   ranks: {
@@ -247,9 +255,9 @@ export const FEATURES: Record<FeatureSlug, FeatureMeta> = {
     icon: Award,
     title: 'Self-Improvement Ranks – Level Up Your Real Life – AscendDay',
     description:
-      'Level up your real life: climb nine self-improvement ranks from Beginner to Master with the points you earn in AscendDay. Every 90-day season starts again.',
-    h1: 'Nine ranks from Beginner to Master, a fresh climb every season',
-    summary: 'Season points move you up nine ranks. Every 90-day season starts the climb again.',
+      `Level up your real life: climb ${rankCount} self-improvement ranks from ${firstRank} to ${topRank} with the points you earn in AscendDay. Every ${SEASON_DAYS}-day season starts again.`,
+    h1: `${rankCount[0].toUpperCase()}${rankCount.slice(1)} ranks from ${firstRank} to ${topRank}, a fresh climb every season`,
+    summary: `Season points move you up ${rankCount} ranks. Every ${SEASON_DAYS}-day season starts the climb again.`,
     ogAlt: 'AscendDay ranks: the ladder from Beginner to Master',
   },
   'accountability-partners': {

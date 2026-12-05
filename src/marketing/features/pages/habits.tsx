@@ -4,6 +4,7 @@ import { PRESET_HABIT_POINTS } from '@/lib/points/pointsConfig';
 import { PRESET_CATEGORIES } from '@/lib/content/presets';
 import { TIERS } from '@/lib/leagues/tiers';
 import { LINK_CLASS } from '../../components/MarketingLayout';
+import { SEASON_DAYS } from '../../site';
 import { featurePath } from '../catalog';
 import { Block, Cards, Note, Rules, Steps, type FeatureContent } from '../blocks';
 import { fmt, pts, range } from '../format';
@@ -188,7 +189,7 @@ export const habits: FeatureContent = {
             <p>
               Habit points join everything else you earn in the season. Your season points decide your rank, from{' '}
               {TIERS[0].name} up to {TIERS[TIERS.length - 1].name} across {TIERS.length} ranks, and the same points place
-              you in the weekly, monthly and 90-day leagues. {performer.name} is rank {rankIndex} of {TIERS.length}, and from
+              you in the weekly, monthly and {SEASON_DAYS}-day leagues. {performer.name} is rank {rankIndex} of {TIERS.length}, and from
               there a missed habit costs more.
             </p>
             <p>

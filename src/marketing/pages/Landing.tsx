@@ -28,7 +28,7 @@ import { LANDING_FAQ, LANDING_FITS, LANDING_NOT_FOR, LANDING_WHY } from '../land
 import { fmt, pts, range } from '../features/format';
 import { penaltyBand } from '../features/penaltyBands';
 import { APP_SECTION_COUNT, FEATURE_GROUPS, featurePath, featuresInGroup } from '../features/catalog';
-import { SITE_DESCRIPTOR, SITE_FORMER_NAME, SITE_HOST, SITE_MAKER, SITE_NAME, SITE_TAGLINE } from '../site';
+import { SEASON_DAYS, SITE_DESCRIPTOR, SITE_FORMER_NAME, SITE_HOST, SITE_MAKER, SITE_NAME, SITE_TAGLINE } from '../site';
 
 /*
  * `/`: the public landing page. Every number on it is read from the app's own reward code
@@ -182,8 +182,8 @@ function Hero() {
 
 const LOOP = [
   { title: 'Log what you do', text: 'Tick off habits, log a workout, read a few pages, write today’s entry. Each one earns points.' },
-  { title: 'Rank up', text: `Season points move you up ${TIERS.length} ranks, from ${TIERS[0].name} to ${topRank.name}. Missing a habit you chose costs points.` },
-  { title: 'Compete', text: 'Weekly, monthly and 90-day leagues rank everyone by the points they earned, so every week is a new race.' },
+  { title: 'Rank up', text: `Season points move you up ${TIERS.length} ranks, from ${TIERS[0].name} to ${topRank.name}. Missing a library habit costs points.` },
+  { title: 'Compete', text: `Weekly, monthly and ${SEASON_DAYS}-day leagues rank everyone by the points they earned, so every week is a new race.` },
 ];
 
 function WhatItIs() {
@@ -220,11 +220,11 @@ const REASONS = [
   },
   {
     title: 'Competition that builds you',
-    text: 'You compete with real people in weekly, monthly and 90-day leagues. Beating someone feels as good as it does in a game, but every point came from something that made you better.',
+    text: `You compete with real people in weekly, monthly and ${SEASON_DAYS}-day leagues. Beating someone feels as good as it does in a game, but every point came from something that made you better.`,
   },
   {
     title: 'An honest score',
-    text: 'Everything you log adds to one total, and skipping a habit you chose costs points. Doing nothing is never neutral, so your rank shows how you really did.',
+    text: 'Everything you log adds to one total, and skipping a library habit or slipping on a bad habit costs points, so your rank shows how you really did.',
   },
   {
     title: 'Free, on phone and PC',
@@ -292,7 +292,7 @@ function Features() {
   );
 }
 
-/** The nine ranks as rising steps, like the segments of the logo's A. */
+/** The ranks (TIERS) as rising steps, like the segments of the logo's A. */
 function RankSteps() {
   const max = topRank.minPoints;
   return (
@@ -364,7 +364,7 @@ function PointsRanksLeagues() {
                 (UTC).
               </li>
               <li>
-                <span className="font-semibold text-content-primary">90-Day</span> is the season. When it ends, final
+                <span className="font-semibold text-content-primary">{SEASON_DAYS}-Day</span> is the season. When it ends, final
                 standings are kept and every rank starts again from {TIERS[0].name}.
               </li>
             </ul>

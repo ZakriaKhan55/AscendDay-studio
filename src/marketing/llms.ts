@@ -22,7 +22,7 @@ export function llmsTxt(): string {
     '',
     `> ${SITE_DEFINITION}`,
     '',
-    `${SITE_NAME} (formerly just ${SITE_FORMER_NAME}, also written Ascend Day) lives at ${SITE_HOST}. Its slogan is “${SITE_TAGLINE}” Instead of one app for habits, another for a journal and another for goals, people log their habits, workouts, reading, skill practice, focus sessions and journal in one place. Each part earns points under fixed rules shown in the app, most with a daily cap; missing a chosen habit or slipping on a tracked bad habit costs points. Season points set a rank, and the same points place everyone in weekly, monthly and season leagues. Planning parts (projects, plans, partner challenges) earn no points of their own.`,
+    `${SITE_NAME} (formerly just ${SITE_FORMER_NAME}, also written Ascend Day) lives at ${SITE_HOST}. Its slogan is “${SITE_TAGLINE}” Instead of one app for habits, another for a journal and another for goals, people log their habits, workouts, reading, skill practice, focus sessions and journal in one place. Each part earns points under fixed rules shown in the app, most with a daily cap; missing a library habit or slipping on a tracked bad habit costs points; custom habits never do. Season points set a rank, and the same points place everyone in weekly, monthly and season leagues. Planning parts (projects, plans, partner challenges) earn no points of their own.`,
     '',
     '## Who it is for',
     '',
@@ -64,6 +64,7 @@ export function llmsTxt(): string {
     `- [Home](${absoluteUrl('/')}): what ${SITE_NAME} is, how points, ranks and leagues work, FAQ`,
     `- [All features](${absoluteUrl('/features')})`,
     `- [About](${absoluteUrl('/about')}): who makes ${SITE_NAME} and why`,
+    `- [Contact](${absoluteUrl('/contact')}): report a bug, suggest an idea or ask a question`,
     `- [Privacy Policy](${absoluteUrl('/privacy')})`,
     `- [Terms](${absoluteUrl('/terms')})`,
     `- [Full text of every page](${absoluteUrl('/llms-full.txt')})`,
@@ -72,11 +73,30 @@ export function llmsTxt(): string {
   return lines.join('\n');
 }
 
+/** A Rules table row (blocks.tsx): "what: amount. note", the note being the small block line under "what". */
+function ruleRow(whatCell: string, amount: string): string {
+  const parts = whatCell.match(/^\s*<span[^>]*>([\s\S]*?)<\/span>\s*(?:<span class="[^"]*\bblock\b[^"]*">([\s\S]*?)<\/span>)?\s*$/);
+  const what = parts ? parts[1] : whatCell;
+  const note = parts?.[2];
+  return `\n- ${what}: ${amount}${note ? `. ${note}` : ''}\n`;
+}
+
+/** A feature card link: "Name (tag): summary", without its "See how it works" call to action. */
+function cardLink(card: string): string {
+  const name = card.match(/<span class="[^"]*\bfont-semibold\b[^"]*">([^<]*)<\/span>/)?.[1];
+  const tag = card.match(/<span class="[^"]*\brounded-full\b[^"]*">([^<]*)<\/span>/)?.[1];
+  const summary = card.match(/<span class="mt-3\b[^"]*">([\s\S]*?)<\/span>/)?.[1];
+  if (!name || !summary) return card;
+  return `${name}${tag ? ` (${tag})` : ''}: ${summary}`;
+}
+
 /** The <main> of a rendered page as plain Markdown-ish text: headings, list items and paragraphs on their own lines. */
 export function mainText(html: string): string {
   const main = html.match(/<main[\s>][\s\S]*<\/main>/)?.[0] ?? '';
   const text = main
-    .replace(/<(svg|script|style|picture|nav)[\s>][\s\S]*?<\/\1>/g, ' ')
+    .replace(/<(svg|script|style|picture|nav|thead)[\s>][\s\S]*?<\/\1>/g, ' ')
+    .replace(/<tr[^>]*>\s*<td[^>]*>([\s\S]*?)<\/td>\s*<td[^>]*>([\s\S]*?)<\/td>\s*<\/tr>/g, (_, what: string, amount: string) => ruleRow(what, amount))
+    .replace(/<a [^>]*class="card\b[^"]*"[^>]*>([\s\S]*?)<\/a>/g, (_, card: string) => cardLink(card))
     .replace(/<span class="sr-only[^"]*">[\s\S]*?<\/span>/g, ' ')
     .replace(/<span aria-hidden="true"[^>]*>[^<]*<\/span>/g, ' ')
     .replace(/<a [^>]*class="btn-[^"]*"[^>]*>[\s\S]*?<\/a>/g, ' ')

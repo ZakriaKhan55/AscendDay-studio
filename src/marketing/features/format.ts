@@ -12,3 +12,8 @@ export const pts = (n: number | string) => `${n} ${n === 1 || n === '1' ? 'point
 
 /** 5000 → "5,000". */
 export const fmt = (n: number) => n.toLocaleString('en-US');
+
+const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+
+/** 9 → "nine" (digits above twelve), for counts read from code inside running text. */
+export const countWord = (n: number) => WORDS[n] ?? `${n}`;

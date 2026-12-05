@@ -19,7 +19,7 @@ const SCOREBOARD: FeatureSlug[] = ['leagues', 'ranks'];
 const GROUP_TEXT: Record<string, string> = {
   Track:
     'The everyday logging: habits you build, habits you break, workouts, reading, skill practice and a day planned in time blocks. Almost everything here earns points up to a daily cap.',
-  Mind: 'The quieter work: a clean-streak tracker for recovery, a focus timer with short lessons on how the brain changes, and a private daily journal.',
+  Mind: 'The quieter work: a focus timer with short lessons on how the brain changes, a private daily journal, and a clean-streak tracker for recovery.',
   Plan: 'Where you decide what the days are for: a few goals each week, bigger goals broken into projects and tasks, and plans you can share or copy.',
   Play: 'Where it turns into a game: leagues against real people, a rank that climbs with your season points, and a partner who keeps you honest.',
 };

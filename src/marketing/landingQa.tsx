@@ -6,7 +6,7 @@ import { LINK_CLASS } from './components/MarketingLayout';
 import type { FaqItem } from './components/Sections';
 import { APP_SECTION_COUNT, featurePath } from './features/catalog';
 import { fmt, pts } from './features/format';
-import { byRankSentence, penaltyBand } from './features/penaltyBands';
+import { bandSentence, penaltyBand } from './features/penaltyBands';
 import { SEASON_DAYS, SITE_DEFINITION, SITE_HOST, SITE_MAKER, SITE_NAME } from './site';
 
 /*
@@ -45,7 +45,7 @@ export const LANDING_WHY: FaqItem[] = [
   },
   {
     q: 'Why can a missed habit cost points?',
-    a: `Because a streak is easier to protect when breaking it costs something. Losing points you already have tends to feel stronger than not earning new ones, the well-known idea of loss aversion, so a small cost is enough to get you to tick a habit on a tired day. Library habits can cost points, and so can any bad habit (at most ${BAD_HABIT_POINTS.dailyPenaltyLimit} bad habits a day); custom habits never do. A first miss costs the habit’s own points, from ${penaltyBand.half.name} each further miss in a row ×${repeatMiss} (more from ${performer.name} rank), and ticking the habit again resets the count. ${byRankSentence}`,
+    a: `Because a streak is easier to protect when breaking it costs something. Losing points you already have tends to feel stronger than not earning new ones, the well-known idea of loss aversion, so a small cost is enough to get you to tick a habit on a tired day. Library habits can cost points, and so can any bad habit (at most ${BAD_HABIT_POINTS.dailyPenaltyLimit} bad habits a day); custom habits never do. What a miss costs depends on your rank: ${bandSentence}. From ${penaltyBand.half.name}, each further miss in a row costs ×${repeatMiss} as much (more from ${performer.name} rank), and ticking the habit again resets the count.`,
   },
   {
     q: 'Why compete in leagues against real people?',
@@ -108,7 +108,7 @@ export const LANDING_FAQ: FaqItem[] = [
   },
   {
     q: 'What happens when a season ends?',
-    a: 'A season lasts 90 days. When it ends, the final standings are kept, and everyone’s rank and season points start again from Beginner, so a new player always has a real chance.',
+    a: `A season lasts ${SEASON_DAYS} days. When it ends, the final standings are kept, and everyone’s rank and season points start again from ${first.name}, so a new player always has a real chance.`,
   },
   {
     q: 'Who can see what I log?',

@@ -177,7 +177,13 @@ TIERS.forEach((tier, i) => assert(ranksPage.includes(`${i + 1}. ${tier.name}`) &
   assert(ranksText.includes('Do misses cost points at every rank?') && ranksText.includes('half its points, rounded up'), 'ranks page: rank bands');
   assert(ranksText.includes('three-point habit missed three days in a row costs −1, −1, −1') && ranksText.includes('rounded up: −2, −3, −3') && ranksText.includes('the full amount: −3, −5, −5'), 'ranks page: 3-point worked example');
   const homeText = squash(renderMarketingPage(MARKETING_ROUTES.find((r) => r.path === '/')!, assets));
-  assert(homeText.includes('skipping a habit you chose costs points. Doing nothing is never neutral'), 'home: honest score line');
+  assert(homeText.includes('skipping a library habit or slipping on a bad habit costs points'), 'home: honest score line');
+  // Only library habits cost points (ascend_process_penalties takes isPreset habits): never "a habit you chose".
+  assert(!/habit you chose costs|chosen habit|never neutral/.test(homeText + llmsTxt()), 'home + llms.txt: custom habits never cost points');
+  assert(
+    homeText.includes('What a miss costs depends on your rank: 1 point at Beginner') && !homeText.includes('A first miss costs the habit’s own points'),
+    'home: the miss answer states the rank bands, not the full amount first'
+  );
   assert(homeText.includes('1 point at Beginner, half until Achiever'), 'home: costs by rank');
   for (const [name, text] of [['habits', habitsText], ['bad-habits', badText], ['ranks', ranksText], ['home', homeText]] as const) {
     assert(!/−0\b/.test(text), `${name}: never "−0"`);
@@ -264,5 +270,9 @@ const rendered = Object.fromEntries(MARKETING_ROUTES.filter(isLlmsFullRoute).map
 const full = llmsFullTxt(rendered);
 for (const route of MARKETING_ROUTES.filter(isLlmsFullRoute)) assert(full.includes(`URL: ${absoluteUrl(route.path)}`), `llms-full.txt has ${route.path}`);
 assert(!/undefined|\[object Object\]|<[a-z]/.test(full) && full.length > 50000, 'llms-full.txt: plain text of every page');
+assert(llms.includes(`(${absoluteUrl('/contact')})`), 'llms.txt links /contact');
+// Rules tables read "what: amount. note"; feature cards "Name: summary" without their call to action.
+assert(full.includes('- 6 minutes: +1. ') && !full.includes('What happensPoints'), 'llms-full.txt: rules rows keep their columns');
+assert(full.includes(`- ${FEATURES.habits.name}: ${FEATURES.habits.summary}`) && !full.includes('See how it works'), 'llms-full.txt: feature cards');
 
 console.log(`\nMarketing render: ${MARKETING_ROUTES.length} routes checked.`);
