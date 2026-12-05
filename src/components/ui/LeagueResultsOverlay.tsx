@@ -9,6 +9,7 @@ import type { LeagueResultCard } from '@/lib/leagues/leagueResults';
 import { leagueResultVibration, leagueStingHitMs, playLeagueResultSting } from '@/lib/leagues/leagueResultsSound';
 import type { LeagueType } from '@/types';
 import { ptsText } from '@/lib/leagues/leagues';
+import { useCelebrationOverlay } from './useCelebrationOverlay';
 
 /**
  * Full-screen league results moment, one card per league that just ended (week, month, then the
@@ -278,60 +279,23 @@ export function LeagueResultsOverlay({ cards, onClose, forceSound = false, force
   const [reduced] = useState(() => forceReducedMotion || systemReduced);
   const [index, setIndex] = useState(0);
   const [settled, setSettled] = useState(false);
-  const [exiting, setExiting] = useState(false);
   const titleId = useId();
   const descId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
   const nextRef = useRef<HTMLButtonElement>(null);
-  const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
 
   const card = cards[Math.min(index, cards.length - 1)];
   const isLast = index >= cards.length - 1;
   const many = cards.length > 1;
 
-  const close = () => {
-    if (exiting) return;
-    if (reduced) return onCloseRef.current();
-    setExiting(true);
-    setTimeout(() => onCloseRef.current(), 260);
-  };
+  const { exiting, close } = useCelebrationOverlay(rootRef, onClose, reduced);
+
   const next = () => {
     if (isLast) return close();
     setSettled(false);
     setIndex((i) => i + 1);
     rootRef.current?.focus({ preventScroll: true });
   };
-  const closeRef = useRef(close);
-  closeRef.current = close;
-
-  // Dialog behaviour: page scroll locked, focus held inside, Esc closes (before any dialog under it).
-  useEffect(() => {
-    const previousFocus = document.activeElement as HTMLElement | null;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    rootRef.current?.focus({ preventScroll: true });
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        closeRef.current();
-      } else if (event.key === 'Tab') {
-        event.preventDefault();
-        const buttons = Array.from(rootRef.current?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)') ?? []);
-        if (!buttons.length) return rootRef.current?.focus();
-        const at = buttons.indexOf(document.activeElement as HTMLButtonElement);
-        const step = event.shiftKey ? -1 : 1;
-        buttons[(at + step + buttons.length) % buttons.length].focus();
-      }
-    };
-    window.addEventListener('keydown', onKey, true);
-    return () => {
-      window.removeEventListener('keydown', onKey, true);
-      document.body.style.overflow = previousOverflow;
-      if (previousFocus?.isConnected) previousFocus.focus({ preventScroll: true });
-    };
-  }, []);
 
   useEffect(() => {
     if (settled) nextRef.current?.focus({ preventScroll: true });

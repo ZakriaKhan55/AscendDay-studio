@@ -101,5 +101,28 @@ const click = (el: El) => flushSync(() => (propsOf(el).onClick as () => void)())
   flushSync(() => single.unmount());
 }
 
+// With motion: Skip all fades out first, then closes; an overlay removed during the fade never
+// calls onClose afterwards (full audit 2026-12-05 #17). Points read "1 pt", never "1 pts" (#4).
+{
+  let closed = 0;
+  const two = () => [card('weekly', 'W:2026-W47', 1, [1, 0]), card('monthly', 'M:2026-10', 1, [9])];
+  const root = createRoot(container());
+  flushSync(() => root.render(h(LeagueResultsOverlay, { cards: two(), onClose: () => closed++ })));
+  assert(textOf(dialog()).includes('1 pt') && !textOf(dialog()).includes('1 pts'), `one point says 1 pt (${textOf(dialog())})`);
+  click(button('Skip all'));
+  assert(closed === 0, 'the fade plays before closing');
+  await wait(320);
+  assert(closed === 1, 'closes after the fade');
+  flushSync(() => root.unmount());
+
+  closed = 0;
+  const gone = createRoot(container());
+  flushSync(() => gone.render(h(LeagueResultsOverlay, { cards: two(), onClose: () => closed++ })));
+  click(button('Skip all'));
+  flushSync(() => gone.unmount());
+  await wait(320);
+  assert(closed === 0, 'no onClose from an overlay removed during its fade');
+}
+
 console.log('leagueResultsOverlay: all passed');
 (globalThis as unknown as { process: { exit: (code: number) => never } }).process.exit(0);

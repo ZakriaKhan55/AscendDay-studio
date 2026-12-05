@@ -8,6 +8,7 @@ import { rankUpPenaltyNote } from '@/lib/leagues/rankCelebration';
 import { useReducedMotion } from '@/lib/ui/motion';
 import { celebrationFeedback } from '@/lib/ui/actionFeedback';
 import { playRankUpFanfare, rankUpVibration } from '@/lib/leagues/rankUpSound';
+import { useCelebrationOverlay } from './useCelebrationOverlay';
 
 /**
  * Full-screen rank-up moment: the app blurs, the old rank's badge gathers, (a jump rolls quickly
@@ -97,14 +98,11 @@ export function RankUpCelebration({ from, to, seasonPoints, onClose, forceSound 
   // 'gather' shows the old badge (and any rolled ranks), 'burst' the new one, 'settled' the text.
   const [phase, setPhase] = useState<'intro' | 'gather' | 'burst' | 'settled'>('intro');
   const [rolled, setRolled] = useState(-1);
-  const [exiting, setExiting] = useState(false);
   const titleId = useId();
   const descId = useId();
   const noteId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
   const continueRef = useRef<HTMLButtonElement>(null);
-  const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
 
   useEffect(() => {
     const timers: ReturnType<typeof setTimeout>[] = [];
@@ -121,38 +119,7 @@ export function RankUpCelebration({ from, to, seasonPoints, onClose, forceSound 
     return () => timers.forEach(clearTimeout);
   }, [times, between, level, isReduced, forceSound]);
 
-  const close = () => {
-    if (exiting) return;
-    if (isReduced) return onCloseRef.current();
-    setExiting(true);
-    setTimeout(() => onCloseRef.current(), 260);
-  };
-  const closeRef = useRef(close);
-  closeRef.current = close;
-
-  // Dialog behaviour: page scroll locked, focus held inside, Esc closes (before any dialog under it).
-  useEffect(() => {
-    const previousFocus = document.activeElement as HTMLElement | null;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    rootRef.current?.focus({ preventScroll: true });
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        closeRef.current();
-      } else if (event.key === 'Tab') {
-        event.preventDefault();
-        (continueRef.current ?? rootRef.current)?.focus();
-      }
-    };
-    window.addEventListener('keydown', onKey, true);
-    return () => {
-      window.removeEventListener('keydown', onKey, true);
-      document.body.style.overflow = previousOverflow;
-      if (previousFocus?.isConnected) previousFocus.focus({ preventScroll: true });
-    };
-  }, []);
+  const { exiting, close } = useCelebrationOverlay(rootRef, onClose, isReduced);
 
   useEffect(() => {
     if (phase === 'settled') continueRef.current?.focus({ preventScroll: true });
