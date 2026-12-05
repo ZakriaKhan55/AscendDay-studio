@@ -3,7 +3,7 @@ import { Activity, Calendar, Dumbbell, Flame, Pencil, Plus, Trash2 } from 'lucid
 import { AppStore, CLEAR_WORKOUTS_MAX } from '@/lib/store/store';
 import { ledgerPointsByDay } from '@/lib/points/ledgerDayPoints';
 import { PREVIEW_EARN_LABEL, PREVIEW_MAX_LABEL, previewCapReachedText, workoutEditPreview } from '@/lib/points/practicePreviews';
-import { ptsText } from '@/lib/leagues/leagues';
+import { ptsText, ptUnit } from '@/lib/leagues/leagues';
 import { useLocalDayKey } from '@/lib/time/useLocalDayKey';
 import { pointsResumeText, useTimezoneWait } from '@/lib/time/useTimezoneWait';
 import { WORKOUT_POINTS, calculateWorkoutPoints } from '@/lib/points/pointsConfig';
@@ -516,7 +516,7 @@ export function ExerciseTracker({ store }: { store: AppStore }) {
             // The cap moved points between workouts: say what the day really gets.
             <p className="text-xs text-content-muted">
               Today’s total goes from <span className="figure">{editPreview.dayBefore}</span> to{' '}
-              <span className="figure">{editPreview.dayAfter}</span> pts. Later workouts get what is left of the {WORKOUT_POINTS.dailyCap}.
+              <span className="figure">{editPreview.dayAfter}</span> {ptUnit(editPreview.dayAfter)}. Later workouts get what is left of the {WORKOUT_POINTS.dailyCap}.
             </p>
           )}
         </Form>

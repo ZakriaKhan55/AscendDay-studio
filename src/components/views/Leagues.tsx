@@ -3,7 +3,7 @@ import { Brain, Calendar, CalendarDays, ChevronRight, Trophy, WifiOff } from 'lu
 import { Button, cx, Dialog, Disclosure, EmptyState, PageColumns, Skeleton, TabPanel, Tabs } from '@/components/ui/primitives';
 import { AppStore } from '@/lib/store/store';
 import { LeagueArchive, LeagueCompetitor, LeagueType } from '@/types';
-import { LEAGUE_CONFIG, ARCHIVES_SHOWN_PER_TYPE, boardMemberCount, compareArchivesNewestFirst, getArchivePeriodLabel, getLeaguePeriodLabel, getLocalResetDetail, pointsText, ptsText } from '@/lib/leagues/leagues';
+import { LEAGUE_CONFIG, ARCHIVES_SHOWN_PER_TYPE, boardMemberCount, compareArchivesNewestFirst, getArchivePeriodLabel, getLeaguePeriodLabel, getLocalResetDetail, pointsText, ptsText, ptUnit } from '@/lib/leagues/leagues';
 import { leagueNow } from '@/lib/time/leagueTime';
 import { getCurrentTier } from '@/lib/leagues/tiers';
 import { leaguePeriodKey } from '@/lib/leagues/leagueStandingsRefresh';
@@ -63,10 +63,10 @@ function ordinal(n: number): string {
   }
 }
 
-/** Server archives are recomputed for 48 hours after the period ends; until then they can change. */
 /** An archive's identity; an old one saved without an id is known by its league and end time. */
 const archiveKey = (archive: LeagueArchive) => archive.id ?? `${archive.type}:${archive.archivedAt}`;
 
+/** Server archives are recomputed for 48 hours after the period ends; until then they can change. */
 function isProvisional(archive: LeagueArchive): boolean {
   return archive.source === 'server' && archive.final !== true;
 }
@@ -351,7 +351,7 @@ export function Leagues({ store, onOpenAuth }: LeaguesProps) {
                             </span>
                             <span className="min-w-[3.5rem] shrink-0 text-right sm:min-w-[4.5rem]">
                               <span className="figure text-sm text-content-primary">{competitor.points.toLocaleString()}</span>
-                              <span className="ml-1 text-2xs text-content-muted">pts</span>
+                              <span className="ml-1 text-2xs text-content-muted">{ptUnit(competitor.points)}</span>
                             </span>
                             <ChevronRight
                               size={15}
