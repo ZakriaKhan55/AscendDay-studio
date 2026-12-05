@@ -115,10 +115,6 @@ export function AddictionRecovery({ store }: { store: AppStore }) {
   const pointsHistory = store.state.pointsHistory || [];
   const heldSeasonPoints = recoveryPointsInSeason(pointsHistory, trustedNow().getTime());
 
-  useEffect(() => {
-    store.checkAddictionMilestones();
-  }, [store]);
-
   // Live time clean, refreshed every 15 seconds (minutes are the smallest unit shown).
   const [nowMs, setNowMs] = useState(() => trustedNow().getTime());
   useEffect(() => {
@@ -137,6 +133,14 @@ export function AddictionRecovery({ store }: { store: AppStore }) {
 
   const nextMilestone = RECOVERY_MILESTONES.find((m) => elapsedHours < m.hours);
   const prevHours = nextMilestone ? RECOVERY_MILESTONES[RECOVERY_MILESTONES.indexOf(nextMilestone) - 1]?.hours ?? 0 : 0;
+
+  // Unlock milestones when the page opens, the start changes, or the 15 s clock crosses one
+  // (not on every store render: `store` is a new object each time).
+  const { checkAddictionMilestones } = store;
+  const nextMilestoneKey = nextMilestone?.key;
+  useEffect(() => {
+    checkAddictionMilestones();
+  }, [checkAddictionMilestones, tracker?.startDate, nextMilestoneKey]);
 
   // Cravings: newest first; "Clear older cravings" removes those before this week's Monday.
   // The week follows local midnight, so "this week" rolls over on Monday without a reload.
@@ -519,9 +523,10 @@ export function AddictionRecovery({ store }: { store: AppStore }) {
                               : 'bg-emerald-500/15 text-success-text'
                         )}
                         title={`Intensity ${log.intensity} of 10`}
-                        aria-label={`Intensity ${log.intensity} of 10`}
                       >
+                        <span className="sr-only">Intensity </span>
                         {log.intensity}
+                        <span className="sr-only"> of 10</span>
                       </span>
                       <div className="min-w-0 flex-1 text-xs space-y-0.5">
                         <p className="item-name text-sm text-content-secondary truncate">{log.trigger || 'Craving'}</p>
