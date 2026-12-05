@@ -1,5 +1,5 @@
 {
- "_about": "Shared cases for the nav status circles (src/lib/ui/navStatus.ts) and the 20:00 reminder (ascend_send_daily_reminder). Each case is one user's database rows; views = the pages open (pending or risk) in nav order, missing = the reminder's labels. Tokens: @D<n> = local day key today+n, @W<n> = week key of today+7n, @DOW<n> / @dow<n> = weekday name of today+n, '@T<n> HH:MM' = that local wall time as an ISO instant. Rows with deleted: true are stored with deleted_at set (the app never loads them).",
+ "_about": "Shared cases for the nav status circles (src/lib/ui/navStatus.ts) and the 20:00 reminder (ascend_send_daily_reminder). Each case is one user's database rows; views = the pages open (pending or risk) in nav order, missing = the reminder's labels. Tokens: @D<n> = local day key today+n, @W<n> = week key of today+7n, @DOW<n> / @dow<n> = weekday name of today+n, '@T<n> HH:MM' = that local wall time as an ISO instant. Rows with deleted: true are stored with deleted_at set (the app never loads them). A case with on: <weekday name> is judged on the first day from today (today included) with that weekday; tokens are relative to that day. Weekly habits are due only on Sunday (habitsDueToday), so cases with an open weekly habit name their day.",
  "cases": [
   {
    "name": "new user with nothing",
@@ -665,7 +665,7 @@
    ]
   },
   {
-   "name": "habits: weekly done only last week",
+   "name": "habits: weekly done only last week, on Sunday (due, open)",
    "tables": {
     "habits": [
      {
@@ -717,7 +717,8 @@
    ],
    "missing": [
     "1 habit"
-   ]
+   ],
+   "on": "Sunday"
   },
   {
    "name": "habits: all done, a deleted one open",
@@ -1359,7 +1360,7 @@
    "missing": []
   },
   {
-   "name": "everything open, nav order",
+   "name": "everything open, nav order, on Sunday (weekly due)",
    "tables": {
     "habits": [
      {
@@ -1520,6 +1521,666 @@
     "focus session",
     "journal entry",
     "daily tracker"
+   ],
+   "on": "Sunday"
+  },
+  {
+   "name": "everything open, nav order, on Wednesday (open weekly not due)",
+   "tables": {
+    "habits": [
+     {
+      "id": "h1",
+      "data": {
+       "id": "h1",
+       "name": "h1",
+       "frequency": "daily",
+       "points": 1,
+       "isPreset": false,
+       "category": "Mind",
+       "createdAt": "@T-30 09:00",
+       "createdAtPeriod": "@D-30",
+       "completions": {},
+       "missedPeriods": [],
+       "consecutiveMisses": 0
+      }
+     },
+     {
+      "id": "h2",
+      "data": {
+       "id": "h2",
+       "name": "h2",
+       "frequency": "weekly",
+       "points": 1,
+       "isPreset": false,
+       "category": "Mind",
+       "createdAt": "@T-30 09:00",
+       "createdAtPeriod": "@D-30",
+       "completions": {},
+       "missedPeriods": [],
+       "consecutiveMisses": 0
+      }
+     }
+    ],
+    "bad_habits": [
+     {
+      "id": "bh1",
+      "data": {
+       "id": "bh1",
+       "name": "bh1",
+       "isPreset": false,
+       "isCompleted": false,
+       "createdAt": "@T-30 09:00"
+      }
+     }
+    ],
+    "workouts": [
+     {
+      "id": "w1",
+      "data": {
+       "id": "w1",
+       "date": "@D-3",
+       "type": "Running",
+       "durationMinutes": 30,
+       "pointsAwarded": 0,
+       "createdAt": "@T-30 09:00"
+      }
+     }
+    ],
+    "reading_books": [
+     {
+      "id": "b1",
+      "data": {
+       "id": "b1",
+       "title": "b1",
+       "author": "A",
+       "status": "reading",
+       "unit": "pages",
+       "totalPages": 200,
+       "currentPage": 10,
+       "totalAmount": 200,
+       "currentAmount": 10,
+       "addedAt": "@T-30 09:00",
+       "pointsAwarded": 0
+      }
+     }
+    ],
+    "skills": [
+     {
+      "id": "s1",
+      "data": {
+       "id": "s1",
+       "name": "s1",
+       "category": "Tech",
+       "createdAt": "@T-30 09:00"
+      }
+     }
+    ],
+    "time_tracker_templates": [
+     {
+      "id": "tp1",
+      "data": {
+       "id": "tp1",
+       "title": "tp1",
+       "activeDays": [
+        "@DOW0"
+       ],
+       "blocks": [
+        {
+         "id": "tb1",
+         "startTime": "09:00",
+         "endTime": "10:00",
+         "activityId": "act-1"
+        }
+       ],
+       "createdAt": "@T-30 09:00"
+      }
+     }
+    ],
+    "focus_logs": [
+     {
+      "id": "f1",
+      "log_date": "@D-2",
+      "task_name": "Study",
+      "duration_minutes": 25
+     }
+    ],
+    "journal_entries": [
+     {
+      "id": "j1",
+      "entry_date": "@D-4",
+      "mood": "neutral",
+      "content": "x"
+     }
+    ],
+    "addiction_trackers": [
+     {
+      "id": "t1",
+      "data": {
+       "id": "t1",
+       "title": "Recovery",
+       "startDate": "@T-10 09:00",
+       "createdAt": "@T-10 09:00",
+       "milestonesUnlocked": []
+      }
+     }
+    ]
+   },
+   "views": [
+    "habits",
+    "bad-habits",
+    "exercise",
+    "reading",
+    "skills",
+    "time-tracker",
+    "prefrontal",
+    "journal",
+    "recovery"
+   ],
+   "missing": [
+    "1 habit",
+    "1 bad habit to report",
+    "workout",
+    "reading log",
+    "skill practice",
+    "time blocks",
+    "focus session",
+    "journal entry",
+    "daily tracker"
+   ],
+   "on": "Wednesday"
+  },
+  {
+   "name": "weekly habits: only an open weekly one, on Wednesday (not due, no status)",
+   "on": "Wednesday",
+   "tables": {
+    "habits": [
+     {
+      "id": "h1",
+      "data": {
+       "id": "h1",
+       "name": "h1",
+       "frequency": "weekly",
+       "points": 1,
+       "isPreset": false,
+       "category": "Mind",
+       "createdAt": "@T-30 09:00",
+       "createdAtPeriod": "@D-30",
+       "completions": {},
+       "missedPeriods": [],
+       "consecutiveMisses": 0
+      }
+     }
+    ]
+   },
+   "views": [],
+   "missing": []
+  },
+  {
+   "name": "weekly habits: open weekly and open daily, on Saturday (only the daily counts)",
+   "on": "Saturday",
+   "tables": {
+    "habits": [
+     {
+      "id": "h1",
+      "data": {
+       "id": "h1",
+       "name": "h1",
+       "frequency": "weekly",
+       "points": 1,
+       "isPreset": false,
+       "category": "Mind",
+       "createdAt": "@T-30 09:00",
+       "createdAtPeriod": "@D-30",
+       "completions": {},
+       "missedPeriods": [],
+       "consecutiveMisses": 0
+      }
+     },
+     {
+      "id": "h2",
+      "data": {
+       "id": "h2",
+       "name": "h2",
+       "frequency": "daily",
+       "points": 1,
+       "isPreset": false,
+       "category": "Mind",
+       "createdAt": "@T-30 09:00",
+       "createdAtPeriod": "@D-30",
+       "completions": {},
+       "missedPeriods": [],
+       "consecutiveMisses": 0
+      }
+     }
+    ]
+   },
+   "views": [
+    "habits"
+   ],
+   "missing": [
+    "1 habit"
+   ]
+  },
+  {
+   "name": "weekly habits: open weekly, on Sunday (last day of the week, due)",
+   "on": "Sunday",
+   "tables": {
+    "habits": [
+     {
+      "id": "h1",
+      "data": {
+       "id": "h1",
+       "name": "h1",
+       "frequency": "weekly",
+       "points": 1,
+       "isPreset": false,
+       "category": "Mind",
+       "createdAt": "@T-30 09:00",
+       "createdAtPeriod": "@D-30",
+       "completions": {},
+       "missedPeriods": [],
+       "consecutiveMisses": 0
+      }
+     },
+     {
+      "id": "h2",
+      "data": {
+       "id": "h2",
+       "name": "h2",
+       "frequency": "daily",
+       "points": 1,
+       "isPreset": false,
+       "category": "Mind",
+       "createdAt": "@T-30 09:00",
+       "createdAtPeriod": "@D-30",
+       "completions": {
+        "@D0": {
+         "done": true,
+         "updatedAt": "@T0 08:00"
+        }
+       },
+       "missedPeriods": [],
+       "consecutiveMisses": 0
+      }
+     }
+    ]
+   },
+   "views": [
+    "habits"
+   ],
+   "missing": [
+    "1 habit"
+   ]
+  },
+  {
+   "name": "weekly habits: two open weekly and one open daily, on Sunday",
+   "on": "Sunday",
+   "tables": {
+    "habits": [
+     {
+      "id": "h1",
+      "data": {
+       "id": "h1",
+       "name": "h1",
+       "frequency": "weekly",
+       "points": 1,
+       "isPreset": false,
+       "category": "Mind",
+       "createdAt": "@T-30 09:00",
+       "createdAtPeriod": "@D-30",
+       "completions": {},
+       "missedPeriods": [],
+       "consecutiveMisses": 0
+      }
+     },
+     {
+      "id": "h2",
+      "data": {
+       "id": "h2",
+       "name": "h2",
+       "frequency": "weekly",
+       "points": 1,
+       "isPreset": false,
+       "category": "Mind",
+       "createdAt": "@T-30 09:00",
+       "createdAtPeriod": "@D-30",
+       "completions": {
+        "@W-1": {
+         "done": true,
+         "updatedAt": "@T-7 08:00"
+        }
+       },
+       "missedPeriods": [],
+       "consecutiveMisses": 0
+      }
+     },
+     {
+      "id": "h3",
+      "data": {
+       "id": "h3",
+       "name": "h3",
+       "frequency": "daily",
+       "points": 1,
+       "isPreset": false,
+       "category": "Mind",
+       "createdAt": "@T-30 09:00",
+       "createdAtPeriod": "@D-30",
+       "completions": {},
+       "missedPeriods": [],
+       "consecutiveMisses": 0
+      }
+     }
+    ]
+   },
+   "views": [
+    "habits"
+   ],
+   "missing": [
+    "3 habits"
+   ]
+  },
+  {
+   "name": "weekly habits: weekly done this week (on Monday of the week), on Sunday",
+   "on": "Sunday",
+   "tables": {
+    "habits": [
+     {
+      "id": "h1",
+      "data": {
+       "id": "h1",
+       "name": "h1",
+       "frequency": "weekly",
+       "points": 1,
+       "isPreset": false,
+       "category": "Mind",
+       "createdAt": "@T-30 09:00",
+       "createdAtPeriod": "@D-30",
+       "completions": {
+        "@W0": {
+         "done": true,
+         "updatedAt": "@T-6 08:00"
+        }
+       },
+       "missedPeriods": [],
+       "consecutiveMisses": 0
+      }
+     }
+    ]
+   },
+   "views": [],
+   "missing": []
+  },
+  {
+   "name": "weekly habits: weekly done this week, on Monday (first day of the week)",
+   "on": "Monday",
+   "tables": {
+    "habits": [
+     {
+      "id": "h1",
+      "data": {
+       "id": "h1",
+       "name": "h1",
+       "frequency": "weekly",
+       "points": 1,
+       "isPreset": false,
+       "category": "Mind",
+       "createdAt": "@T-30 09:00",
+       "createdAtPeriod": "@D-30",
+       "completions": {
+        "@W0": {
+         "done": true,
+         "updatedAt": "@T0 08:00"
+        }
+       },
+       "missedPeriods": [],
+       "consecutiveMisses": 0
+      }
+     }
+    ]
+   },
+   "views": [],
+   "missing": []
+  },
+  {
+   "name": "weekly habits: week boundary, done yesterday (Sunday, last week), on Monday (new week, not due)",
+   "on": "Monday",
+   "tables": {
+    "habits": [
+     {
+      "id": "h1",
+      "data": {
+       "id": "h1",
+       "name": "h1",
+       "frequency": "weekly",
+       "points": 1,
+       "isPreset": false,
+       "category": "Mind",
+       "createdAt": "@T-30 09:00",
+       "createdAtPeriod": "@D-30",
+       "completions": {
+        "@W-1": {
+         "done": true,
+         "updatedAt": "@T-1 08:00"
+        }
+       },
+       "missedPeriods": [],
+       "consecutiveMisses": 0
+      }
+     },
+     {
+      "id": "h2",
+      "data": {
+       "id": "h2",
+       "name": "h2",
+       "frequency": "daily",
+       "points": 1,
+       "isPreset": false,
+       "category": "Mind",
+       "createdAt": "@T-30 09:00",
+       "createdAtPeriod": "@D-30",
+       "completions": {
+        "@D0": {
+         "done": true,
+         "updatedAt": "@T0 08:00"
+        }
+       },
+       "missedPeriods": [],
+       "consecutiveMisses": 0
+      }
+     }
+    ]
+   },
+   "views": [],
+   "missing": []
+  },
+  {
+   "name": "weekly habits: week boundary, weekly open, on Monday with a daily open",
+   "on": "Monday",
+   "tables": {
+    "habits": [
+     {
+      "id": "h1",
+      "data": {
+       "id": "h1",
+       "name": "h1",
+       "frequency": "weekly",
+       "points": 1,
+       "isPreset": false,
+       "category": "Mind",
+       "createdAt": "@T-30 09:00",
+       "createdAtPeriod": "@D-30",
+       "completions": {},
+       "missedPeriods": [],
+       "consecutiveMisses": 0
+      }
+     },
+     {
+      "id": "h2",
+      "data": {
+       "id": "h2",
+       "name": "h2",
+       "frequency": "daily",
+       "points": 1,
+       "isPreset": false,
+       "category": "Mind",
+       "createdAt": "@T-30 09:00",
+       "createdAtPeriod": "@D-30",
+       "completions": {},
+       "missedPeriods": [],
+       "consecutiveMisses": 0
+      }
+     }
+    ]
+   },
+   "views": [
+    "habits"
+   ],
+   "missing": [
+    "1 habit"
+   ]
+  },
+  {
+   "name": "weekly habits: a deleted open weekly one, on Sunday",
+   "on": "Sunday",
+   "tables": {
+    "habits": [
+     {
+      "id": "h1",
+      "data": {
+       "id": "h1",
+       "name": "h1",
+       "frequency": "weekly",
+       "points": 1,
+       "isPreset": false,
+       "category": "Mind",
+       "createdAt": "@T-30 09:00",
+       "createdAtPeriod": "@D-30",
+       "completions": {},
+       "missedPeriods": [],
+       "consecutiveMisses": 0
+      },
+      "deleted": true
+     },
+     {
+      "id": "h2",
+      "data": {
+       "id": "h2",
+       "name": "h2",
+       "frequency": "daily",
+       "points": 1,
+       "isPreset": false,
+       "category": "Mind",
+       "createdAt": "@T-30 09:00",
+       "createdAtPeriod": "@D-30",
+       "completions": {
+        "@D0": {
+         "done": true,
+         "updatedAt": "@T0 08:00"
+        }
+       },
+       "missedPeriods": [],
+       "consecutiveMisses": 0
+      }
+     }
+    ]
+   },
+   "views": [],
+   "missing": []
+  },
+  {
+   "name": "habits: missing frequency counts as daily and is due every day, on Wednesday",
+   "on": "Wednesday",
+   "tables": {
+    "habits": [
+     {
+      "id": "h1",
+      "data": {
+       "id": "h1",
+       "name": "h1",
+       "points": 1,
+       "isPreset": false,
+       "category": "Mind",
+       "createdAt": "@T-30 09:00",
+       "createdAtPeriod": "@D-30",
+       "completions": {},
+       "missedPeriods": [],
+       "consecutiveMisses": 0
+      }
+     },
+     {
+      "id": "h2",
+      "data": {
+       "id": "h2",
+       "name": "h2",
+       "frequency": "weekly",
+       "points": 1,
+       "isPreset": false,
+       "category": "Mind",
+       "createdAt": "@T-30 09:00",
+       "createdAtPeriod": "@D-30",
+       "completions": {},
+       "missedPeriods": [],
+       "consecutiveMisses": 0
+      }
+     }
+    ]
+   },
+   "views": [
+    "habits"
+   ],
+   "missing": [
+    "1 habit"
+   ]
+  },
+  {
+   "name": "habits: frequency 'Weekly' (not exactly weekly) is due every day, read by week key, on Wednesday",
+   "on": "Wednesday",
+   "tables": {
+    "habits": [
+     {
+      "id": "h1",
+      "data": {
+       "id": "h1",
+       "name": "h1",
+       "frequency": "Weekly",
+       "points": 1,
+       "isPreset": false,
+       "category": "Mind",
+       "createdAt": "@T-30 09:00",
+       "createdAtPeriod": "@D-30",
+       "completions": {},
+       "missedPeriods": [],
+       "consecutiveMisses": 0
+      }
+     },
+     {
+      "id": "h2",
+      "data": {
+       "id": "h2",
+       "name": "h2",
+       "frequency": "Weekly",
+       "points": 1,
+       "isPreset": false,
+       "category": "Mind",
+       "createdAt": "@T-30 09:00",
+       "createdAtPeriod": "@D-30",
+       "completions": {
+        "@W0": {
+         "done": true,
+         "updatedAt": "@T0 08:00"
+        }
+       },
+       "missedPeriods": [],
+       "consecutiveMisses": 0
+      }
+     }
+    ]
+   },
+   "views": [
+    "habits"
+   ],
+   "missing": [
+    "1 habit"
    ]
   }
  ]
