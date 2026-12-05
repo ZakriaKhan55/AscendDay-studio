@@ -80,7 +80,7 @@ export function PlanBody({ plan, actions, expanded }: { plan: AnyPlan; actions?:
               <li key={step.id}>{step.title}</li>
             ))}
           </ol>
-          {hiddenSteps > 0 && <p className="text-xs text-content-muted">+{hiddenSteps} more steps</p>}
+          {hiddenSteps > 0 && <p className="text-xs text-content-muted">+{hiddenSteps} more {hiddenSteps === 1 ? 'step' : 'steps'}</p>}
         </>
       );
     } else if (type === 'target_goal') {
@@ -158,7 +158,7 @@ export function PlanBody({ plan, actions, expanded }: { plan: AnyPlan; actions?:
             );
           })}
         </ul>
-        {hiddenSteps > 0 && <p className="text-xs text-content-muted">+{hiddenSteps} more steps</p>}
+        {hiddenSteps > 0 && <p className="text-xs text-content-muted">+{hiddenSteps} more {hiddenSteps === 1 ? 'step' : 'steps'}</p>}
       </div>
     );
   } else if (type === 'target_goal') {
