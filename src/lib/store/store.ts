@@ -918,35 +918,36 @@ export function useAppState() {
       try {
         isSyncing = true;
         const serverRes = await fetchUserDataWithStatusFromSupabase(userId);
-        if (serverRes.exists && serverRes.state) {
+        // Signed out or switched while the read ran: the doc is that account's (its currentUser
+        // included), so it never lands on what the tab shows now.
+        if (serverRes.exists && serverRes.state && currentUserRef.current?.id === userId) {
           lastSyncTimeRef.current = trustedNowMs();
-          setStateRaw((current) => {
-            // Reconcile and union-merge server state with current state using mergeAppState
-            // Tombstones (deletedEntityIds) prevent resurrecting deleted items while preserving offline progress
-            const serverState = serverRes.state!;
-            // Nothing new on the server: keep the same state, so no save starts.
-            const merged = keepIfUnchanged(
+          const serverState = serverRes.state;
+          // Reconcile and union-merge server state with current state using mergeAppState.
+          // Tombstones (deletedEntityIds) prevent resurrecting deleted items while preserving offline
+          // progress. Nothing new on the server: the same state, so no save starts.
+          const mergeOnto = (current: AppState) =>
+            keepIfUnchanged(
               current,
               reconcileWeeklyGoalsPointsForAllWeeks(
-                reconcileLinkedWeeklyGoals(
-                  mergeAppState(serverState, current, 'hydration'),
-                  trustedNow()
-                ),
+                reconcileLinkedWeeklyGoals(mergeAppState(serverState, current, 'hydration'), trustedNow()),
                 trustedNow()
               )
             );
-            setUserDataWatermark(userId, merged);
-            lastKnownGoodStateRef.current = merged;
-            return merged;
-          });
+          setStateRaw((current) => (current.currentUser?.id === userId ? mergeOnto(current) : current));
+          // Outside the updater (no side effects in reducers): the same merge onto the latest state.
+          const merged = mergeOnto(stateRef.current);
+          setUserDataWatermark(userId, merged);
+          lastKnownGoodStateRef.current = merged;
         }
       } catch (e) {
         console.error('[SYNC] Error syncing state on reconnection/visibility:', e);
       } finally {
         isSyncing = false;
         // OUTBOUND RETRY PUSH: the dirty flag stays set until a save succeeds, so changes made
-        // offline (or a save that failed) are pushed whether or not the inbound fetch worked.
-        if (localStorage.getItem(`ascend_dirty_${userId}`)) {
+        // offline (or a save that failed) are pushed whether or not the inbound fetch worked; only
+        // while the account is still the one on screen.
+        if (currentUserRef.current?.id === userId && localStorage.getItem(`ascend_dirty_${userId}`)) {
           setState((prev) => ({ ...prev }), { immediate: true, actionLabel: 'Pending changes' });
         }
       }
