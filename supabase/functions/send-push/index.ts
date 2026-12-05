@@ -43,8 +43,7 @@ const PAGE_BY_TYPE: Record<string, string> = {
   challenge_deleted: '/partner',
   missed_habit: '/habits',
   bad_habit_no_report: '/bad-habits',
-  missed_exercise_target: '/exercise',
-  missed_book_deadline: '/reading',
+  // Retired 2026-11-09 with recovery milestones; kept until its last notifications row is purged.
   addiction_milestone: '/recovery',
   daily_reminder: '/dashboard',
   sunday_planning: '/weekly-goals',
