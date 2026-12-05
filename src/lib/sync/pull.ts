@@ -452,7 +452,12 @@ export function takePeerVersions(current: AppState, mine: Baseline, peer: Baseli
   return next || mine;
 }
 
-/** The API returns at most PAGE_SIZE rows per request, so larger tables are read page by page. */
+/**
+ * The API returns at most PAGE_SIZE rows per request, so larger tables are read page by page, each
+ * page after the last id of the one before (keyset). Offset pages skipped a row whenever a row on an
+ * earlier page was hard-deleted between two reads (the purge job), and a stale full pull then took
+ * that live row for a purged one.
+ */
 const PAGE_SIZE = 1000;
 
 /** Every row of the user's table (changed since `since` when given); null when a read fails. */
@@ -462,16 +467,19 @@ async function fetchRows(
   since: string | null
 ): Promise<Array<Record<string, unknown>> | null> {
   const rows: Array<Record<string, unknown>> = [];
-  for (let from = 0; ; from += PAGE_SIZE) {
+  let afterId: string | null = null;
+  for (;;) {
     let query = supabase.from(table).select('*').eq('user_id', userId);
     if (since) query = query.gt('server_updated_at', since);
-    const { data, error } = await query.order('id').range(from, from + PAGE_SIZE - 1);
+    if (afterId !== null) query = query.gt('id', afterId);
+    const { data, error } = await query.order('id').limit(PAGE_SIZE);
     if (error || !data) {
       console.error(`[SYNC PULL] ${table} failed, keeping local data:`, error?.message);
       return null;
     }
     rows.push(...data);
     if (data.length < PAGE_SIZE) return rows;
+    afterId = String(data[data.length - 1].id);
   }
 }
 
