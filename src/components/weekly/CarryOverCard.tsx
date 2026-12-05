@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import type { WeeklyGoalItem } from '@/types';
-import { Dialog } from '@/components/ui/primitives';
-import { ConfirmDeleteModal } from '@/components/ui/ConfirmDeleteModal';
+import { Dialog, FieldErrorBubble } from '@/components/ui/primitives';
+import { toUserMessage } from '@/lib/app/userMessage';
 import { formatAmount, isLinkedGoal } from './weekMeta';
 
 export interface UnfinishedGoal {
@@ -31,6 +31,11 @@ export function CarryOverCard({
 }) {
   const [resumePrompt, setResumePrompt] = useState<UnfinishedGoal | null>(null);
   const [dismissing, setDismissing] = useState<UnfinishedGoal | null>(null);
+  const [dismissError, setDismissError] = useState<string | null>(null);
+  const askDismiss = (item: UnfinishedGoal | null) => {
+    setDismissError(null);
+    setDismissing(item);
+  };
 
   if (items.length === 0 && !resumePrompt && !dismissing) return null;
 
@@ -67,7 +72,7 @@ export function CarryOverCard({
                   )}
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
-                  <button type="button" onClick={() => setDismissing(item)} className="btn-secondary px-3 py-1.5 text-xs">
+                  <button type="button" onClick={() => askDismiss(item)} className="btn-secondary px-3 py-1.5 text-xs">
                     Dismiss
                   </button>
                   <button type="button" onClick={() => carry(item)} className="btn-primary gap-1 px-3 py-1.5 text-xs">
@@ -113,19 +118,37 @@ export function CarryOverCard({
         {null}
       </Dialog>
 
-      <ConfirmDeleteModal
+      {/* Not a delete: the goal stays in its week, so a neutral confirm (no trash icon, no "Deleting…"). */}
+      <Dialog
         open={Boolean(dismissing)}
-        onClose={() => setDismissing(null)}
-        onConfirm={() => {
-          if (!dismissing) return;
-          onDismiss(dismissing);
-          setDismissing(null);
-        }}
+        onClose={() => askDismiss(null)}
         title="Dismiss goal?"
-        itemName={dismissing?.goal.title}
-        description={dismissing ? `It stays in ${labelFor(dismissing.weekKey)} as it was, and won't be suggested again.` : ''}
-        confirmText="Dismiss"
-      />
+        description={dismissing ? `“${dismissing.goal.title}” stays in ${labelFor(dismissing.weekKey)} as it was, and won’t be suggested again.` : undefined}
+        footer={
+          <>
+            <button type="button" onClick={() => askDismiss(null)} className="btn-secondary">
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (!dismissing) return;
+                try {
+                  onDismiss(dismissing);
+                  askDismiss(null);
+                } catch (err) {
+                  setDismissError(toUserMessage(err, 'Couldn’t dismiss the goal. Try again.'));
+                }
+              }}
+              className="btn-primary"
+            >
+              Dismiss
+            </button>
+          </>
+        }
+      >
+        {dismissError ? <FieldErrorBubble message={dismissError} attached={false} /> : null}
+      </Dialog>
     </>
   );
 }
