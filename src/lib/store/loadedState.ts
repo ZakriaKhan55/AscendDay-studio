@@ -443,6 +443,9 @@ export function sanitizeLoadedState(loaded: Partial<AppState>, profile: UserProf
           unit: g.unit || undefined,
           manualProgress: typeof g.manualProgress === 'number' ? g.manualProgress : undefined,
           completed: Boolean(g.completed ?? g.done),
+          // The app still writes `done` beside `completed` (weeklyGoalPoints, useWeeklyGoalActions): kept,
+          // so loading a row it wrote changes nothing (an edit here would be uploaded as one made now).
+          ...(g.done !== undefined ? { done: Boolean(g.completed ?? g.done) } : {}),
           completedAt: g.completedAt || undefined,
           completedByLogId: g.completedByLogId || undefined,
           archived: Boolean(g.archived),
