@@ -16,7 +16,7 @@ import { NETWORK_MESSAGE } from '../app/userMessage';
 import { clearDrafts } from '../ui/unsavedChanges';
 import { dropStoredSession, pauseStoredSessionsForSignOut, readStoredSession } from '../focus/focusSession';
 import { flushOps, supabaseFocusTransport } from '../focus/focusServerSession';
-import { FunctionRegion, FunctionsHttpError } from '@supabase/supabase-js';
+import { FunctionRegion, FunctionsHttpError, isAuthRetryableFetchError } from '@supabase/supabase-js';
 import { CaptchaRejectedError, isCaptchaRejection } from './captcha';
 import { TERMS_VERSION } from '../content/legal';
 import { googleDeleteReauthResult, parseGoogleDeleteMark, type GoogleDeleteMark, type GoogleDeleteReauthResult } from './googleDeleteReauth';
@@ -583,6 +583,19 @@ export async function upgradeAnonymousUser(
       console.warn('[UPGRADE] Could not put the guest profile back:', e);
     }
   };
+  // A network failure (a throw, or a retryable fetch error) does not prove the server refused: it
+  // may have taken the email, and once confirmed the name only changes through a rename. Put the
+  // old profile back only when the account shows no email; when that cannot be read, keep the new
+  // name (a guest can still rename freely).
+  const restoreUnlessEmailTaken = async () => {
+    try {
+      const { data: { user: now }, error: readError } = await supabase.auth.getUser();
+      if (readError || !now || now.email || now.new_email) return;
+    } catch {
+      return;
+    }
+    await restoreProfile();
+  };
 
   // 4. FINALLY, update auth user. USER_UPDATED re-loads the account in store.ts.
   const userMetadata: Record<string, string> = {};
@@ -596,13 +609,13 @@ export async function upgradeAnonymousUser(
       { emailRedirectTo: confirmRedirectUrl() }
     );
   } catch (e) {
-    await restoreProfile();
+    await restoreUnlessEmailTaken();
     throw e;
   }
   const { data, error } = result;
 
   if (error) {
-    await restoreProfile();
+    await (isAuthRetryableFetchError(error) ? restoreUnlessEmailTaken() : restoreProfile());
     throw new Error(signUpErrorMessage(error.message));
   }
 
