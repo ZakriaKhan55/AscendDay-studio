@@ -146,8 +146,8 @@ export function CommandPalette({ open, onOpenChange, currentView, onViewChange }
             data-autofocus
             type="text"
             role="combobox"
-            aria-expanded="true"
-            aria-controls={listId}
+            aria-expanded={results.length > 0}
+            aria-controls={results.length > 0 ? listId : undefined}
             aria-activedescendant={active ? optionId(active.id) : undefined}
             aria-label="Search pages"
             placeholder="Search pages…"
