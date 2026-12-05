@@ -1,4 +1,4 @@
-import { trustedNowMs } from '../time/clock';
+import { elapsedMark, isMarkOlderThan } from '../time/clock';
 
 /**
  * Recovers a page whose build files did not load: the main stylesheet came back empty or broken
@@ -21,9 +21,11 @@ const BUILD_CACHE_PREFIXES = ['ascend-assets-', 'ascend-pages-', 'ascend-static-
 /** Claims this minute's automatic repair; false when one already ran (or storage is unavailable). */
 function claimAutomaticRepair(): boolean {
   try {
+    // The device clock, not the trusted one: a mark taken before the server offset arrived
+    // would sit in the future and block repairs for that long. A clock moved back frees it.
     const last = Number(sessionStorage.getItem(REPAIRED_AT_KEY));
-    if (last && trustedNowMs() - last < REPAIR_GUARD_MS) return false;
-    sessionStorage.setItem(REPAIRED_AT_KEY, String(trustedNowMs()));
+    if (!isMarkOlderThan(last || null, REPAIR_GUARD_MS)) return false;
+    sessionStorage.setItem(REPAIRED_AT_KEY, String(elapsedMark()));
     return true;
   } catch {
     return false; // No session storage: never risk a loop.
