@@ -366,11 +366,6 @@ export function readingBonusProgress(
   };
 }
 
-const addDays = (day: string, days: number): string => {
-  const [y, m, d] = day.split('-').map(Number);
-  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
-};
-
 /**
  * Mirror of ascend_recompute_reading_bonus's cooldown: the latest live finish bonus of another book
  * (lastDay) and the first day the next one can be given (nextDay = lastDay + 13). active while
@@ -387,7 +382,7 @@ export function readingBonusCooldown(
     const day = localDayOf(e.timestamp);
     if (day && (!lastDay || day > lastDay)) lastDay = day;
   }
-  const nextDay = lastDay ? addDays(lastDay, READING_BONUS_COOLDOWN_DAYS) : null;
+  const nextDay = lastDay ? addDayKeys(lastDay, READING_BONUS_COOLDOWN_DAYS) : null;
   return { active: Boolean(nextDay && today < nextDay), lastDay, nextDay };
 }
 
