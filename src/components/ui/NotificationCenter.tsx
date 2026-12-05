@@ -414,7 +414,7 @@ export function NotificationCenter({
       if (status === 'failed') {
         return (
           <div className="p-6 text-center space-y-3" role="status">
-            <p className="text-sm font-medium text-content-primary">Couldn&apos;t load notifications</p>
+            <p className="text-sm font-medium text-content-primary">Couldn’t load notifications</p>
             <p className="text-xs text-content-muted">Check your connection and try again.</p>
             <button type="button" onClick={retry} className={cx(TEXT_BUTTON, 'mx-auto border border-overlay-default')}>
               <RotateCw size={14} aria-hidden="true" />
@@ -428,7 +428,7 @@ export function NotificationCenter({
           icon={Bell}
           size="sm"
           surface={false}
-          title="You're all caught up"
+          title="You’re all caught up"
           description="Partner invites, reminders and penalty notices show up here."
           className="p-8"
         />
@@ -438,7 +438,7 @@ export function NotificationCenter({
       <>
         {status === 'failed' && (
           <div className="flex items-center justify-between gap-2 px-4 py-2 border-b border-overlay-subtle" role="status">
-            <span className="text-xs text-content-muted">Couldn&apos;t refresh. These may be out of date.</span>
+            <span className="text-xs text-content-muted">Couldn’t refresh. These may be out of date.</span>
             <button type="button" onClick={retry} className={TEXT_BUTTON}>
               <RotateCw size={14} aria-hidden="true" />
               Retry

@@ -120,7 +120,7 @@ export function SoundVibrationSection() {
           <SettingRow
             className={STACKED_ROW}
             title="Vibration strength"
-            description="Your phone's own vibration setting can still mute it."
+            description="Your phone’s own vibration setting can still mute it."
             control={
               <ChoiceGroup
                 label="Vibration strength"
@@ -149,7 +149,7 @@ export function SoundVibrationSection() {
       </div>
       {!vibrationAvailable && (
         <p className="border-t border-overlay-subtle pt-4 text-xs leading-relaxed text-content-muted">
-          This device can&apos;t vibrate. iPhones and computers don&apos;t let websites use vibration.
+          This device can’t vibrate. iPhones and computers don’t let websites use vibration.
         </p>
       )}
     </SettingsCard>

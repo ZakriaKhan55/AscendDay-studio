@@ -36,7 +36,7 @@ export function QuickLog({ open, onClose, store, statuses, onNavigate }: QuickLo
   return (
     <Dialog open={open} onClose={onClose} title="Quick log">
       <div className="space-y-5">
-        <section aria-label="Today's habits">
+        <section aria-label="Today’s habits">
           <h3 className="mb-2 text-xs font-medium text-content-muted">Habits</h3>
           {habits.length === 0 ? (
             <a

@@ -120,7 +120,7 @@ export function GoalFormDialog({
     offOutcome === 'complete'
       ? 'All its projects are done, so it will be marked Achieved.'
       : offOutcome === 'reopen'
-        ? "Some of its projects aren't done, so it will go back to Active."
+        ? "Some of its projects aren’t done, so it will go back to Active."
         : offOutcome === 'none' && autoPercent !== null && status !== 'abandoned'
           ? 'Its progress will come from its projects again.'
           : undefined;
@@ -139,7 +139,7 @@ export function GoalFormDialog({
       });
       onClose();
     } catch (err) {
-      issues.showError(toUserMessage(err, "Couldn't save this goal. Try again."));
+      issues.showError(toUserMessage(err, "Couldn’t save this goal. Try again."));
     }
   };
 
@@ -226,7 +226,7 @@ export function GoalFormDialog({
         <ManualModeRow
           checked={manualMode}
           onChange={() => setManualMode(!manualMode)}
-          helper="Its projects won't move this goal or finish it. You update it yourself."
+          helper="Its projects won’t move this goal or finish it. You update it yourself."
           offLine={offLine}
         />
         <FieldRow>
@@ -310,7 +310,7 @@ export function ProjectFormDialog({
     offOutcome === 'complete'
       ? 'All its tasks are done, so it will be marked Completed.'
       : offOutcome === 'reopen'
-        ? "Some of its tasks aren't done, so it will go back to In progress."
+        ? "Some of its tasks aren’t done, so it will go back to In progress."
         : offOutcome === 'none' && autoPercent !== null
           ? 'Its progress will come from its tasks again.'
           : undefined;
@@ -333,7 +333,7 @@ export function ProjectFormDialog({
       });
       onClose();
     } catch (err) {
-      issues.showError(toUserMessage(err, "Couldn't save this project. Try again."));
+      issues.showError(toUserMessage(err, "Couldn’t save this project. Try again."));
     }
   };
 
@@ -389,7 +389,7 @@ export function ProjectFormDialog({
         <ManualModeRow
           checked={manualMode}
           onChange={() => setManualMode(!manualMode)}
-          helper="Linked tasks won't move this project or finish it. You update it yourself."
+          helper="Linked tasks won’t move this project or finish it. You update it yourself."
           offLine={offLine}
         />
         <FieldRow>
@@ -514,7 +514,7 @@ export function TaskFormDialog({
       });
       onClose();
     } catch (err) {
-      issues.showError(toUserMessage(err, "Couldn't save this task. Try again."));
+      issues.showError(toUserMessage(err, "Couldn’t save this task. Try again."));
     }
   };
 

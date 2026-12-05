@@ -26,7 +26,7 @@ export function PrivacySection({ store }: { store: AppStore }) {
           description={
             <>
               <p>Show your streak and stats to others on the leaderboards.</p>
-              <p>Hiding yours also hides other members&apos; stats from you. Partners always see your stats.</p>
+              <p>Hiding yours also hides other members’ stats from you. Partners always see your stats.</p>
             </>
           }
           control={
@@ -163,7 +163,7 @@ export function AppInfoSection({ onNavigate, guest }: { onNavigate: (view: View)
         </p>
       </div>
       <div className="space-y-3 border-t border-overlay-subtle pt-4">
-        <h3 className="text-sm font-semibold text-content-primary">What's inside</h3>
+        <h3 className="text-sm font-semibold text-content-primary">What’s inside</h3>
         <dl className="grid gap-3 sm:grid-cols-2">
           {NAV_GROUPS.map(({ id, label, icon: Icon }) => (
             <div key={id} className="flex gap-3 rounded-xl border border-overlay-subtle p-3">

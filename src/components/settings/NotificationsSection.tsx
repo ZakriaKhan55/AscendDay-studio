@@ -85,7 +85,7 @@ export function NotificationsSection({ store }: { store: AppStore }) {
         }
       } catch (err) {
         console.error('[push] toggle failed:', err);
-        showErrorToast("Couldn't change push notifications", toUserMessage(err, 'Please try again.'));
+        showErrorToast("Couldn’t change push notifications", toUserMessage(err, 'Try again.'));
         // Off at once (a service worker that never got ready must not keep the switch spinning),
         // then the real state in the background.
         setPushStatus('off');
@@ -120,7 +120,7 @@ export function NotificationsSection({ store }: { store: AppStore }) {
           description={
             pushStatus === 'unsupported' ? (
               <>
-                <p>This browser can&apos;t get push notifications. On iPhone, add AscendDay to your Home Screen first.</p>
+                <p>This browser can’t get push notifications. On iPhone, add AscendDay to your Home Screen first.</p>
                 {isAppleMobile() && !isStandalone() && (
                   <button
                     type="button"

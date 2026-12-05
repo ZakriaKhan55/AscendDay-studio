@@ -33,7 +33,7 @@ export const UNIT_FINISHED_HINT = 'A finished book keeps its unit.';
 
 /** Under the place a unit switch converts (switchBookUnit writes no log): where the reader was, and the points rule. */
 export const unitSwitchNote = (was: number, unit: BookUnit): string =>
-  `You were at ${formatAmount(was, unit)}. Points you already earned don't change.`;
+  `You were at ${formatAmount(was, unit)}. Points you already earned don’t change.`;
 
 /** "1 page", "12 pages", "3 chapters", "1.5 chapters" (chapters to the nearest tenth). */
 export const formatAmount = (amount: number, unit: BookUnit): string => {

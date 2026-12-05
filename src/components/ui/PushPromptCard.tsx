@@ -24,10 +24,10 @@ export function PushPromptCard({ userId, onDone }: { userId: string; onDone: () 
       try {
         const status = await enablePush(userId);
         dismiss();
-        if (status === 'on') showSuccessToast('Notifications are on', "You'll get them on this device even when AscendDay is closed.");
+        if (status === 'on') showSuccessToast('Notifications are on', "You’ll get them on this device even when AscendDay is closed.");
       } catch (err) {
         console.error('[push] turn on from the card failed:', err);
-        showErrorToast("Couldn't turn on notifications", toUserMessage(err, 'Please try again.'));
+        showErrorToast("Couldn’t turn on notifications", toUserMessage(err, 'Try again.'));
       }
     });
 

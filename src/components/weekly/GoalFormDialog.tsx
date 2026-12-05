@@ -231,7 +231,7 @@ export function GoalFormDialog({
       case 'days_completed':
         return weeklyHabit ? `Done once you tick ${itemName} this week.` : `Counts the days you tick ${itemName} this week.`;
       case 'workouts_logged':
-        return isAny ? "Counts every workout you log this week, however it's measured." : `Counts each ${itemName} log this week, however it's measured.`;
+        return isAny ? "Counts every workout you log this week, however it’s measured." : `Counts each ${itemName} log this week, however it’s measured.`;
       case 'minutes_exercised':
         return `Adds minutes from ${workouts} counted in minutes.`;
       case 'reps_logged':
@@ -283,7 +283,7 @@ export function GoalFormDialog({
       });
       onClose();
     } catch (err) {
-      issues.showError(toUserMessage(err, editing ? "Couldn't save the goal. Try again." : "Couldn't add the goal. Try again."));
+      issues.showError(toUserMessage(err, editing ? "Couldn’t save the goal. Try again." : "Couldn’t add the goal. Try again."));
     }
   };
 
@@ -347,7 +347,7 @@ export function GoalFormDialog({
           optional
           value={targetDescription}
           onChange={(e) => setTargetDescription(e.target.value)}
-          placeholder="Why it matters, when you'll do it"
+          placeholder="Why it matters, when you’ll do it"
           maxLength={500}
         />
 

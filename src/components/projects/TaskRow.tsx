@@ -89,7 +89,7 @@ export function TaskRow({
       onRenameSubtask(renaming.id, renaming.text);
       setRenaming(null);
     } catch (err) {
-      setRenaming({ ...renaming, error: toUserMessage(err, "Couldn't save. Try again.") });
+      setRenaming({ ...renaming, error: toUserMessage(err, "Couldn’t save. Try again.") });
     }
   };
 

@@ -99,7 +99,7 @@ export function FinishBookDialog({
             <p className="text-xs leading-relaxed text-content-muted">
               No finish bonus for this book. Finish bonuses come at most once every {READING_BONUS_COOLDOWN_DAYS} days: your
               last was on {formatDateKeyHuman(eligibility.cooldown.lastDay)}, the next can come from{' '}
-              {formatDateKeyHuman(eligibility.cooldown.nextDay)}. Finishing later won&apos;t add it to this book. Page points you
+              {formatDateKeyHuman(eligibility.cooldown.nextDay)}. Finishing later won’t add it to this book. Page points you
               already earned stay.
             </p>
           </div>

@@ -64,7 +64,7 @@ export function ProfileSetupDialog({ store, onClose }: { store: AppStore; onClos
         }
         finish();
       } catch (err: unknown) {
-        form.showError(toUserMessage(err, "Couldn't save your profile. Try again."), 'profile-setup-username');
+        form.showError(toUserMessage(err, "Couldn’t save your profile. Try again."), 'profile-setup-username');
       }
     });
   };

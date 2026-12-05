@@ -83,7 +83,7 @@ export function PlanFields({
       />
       <Textarea
         id={id('description')}
-        label="What it's for"
+        label="What it’s for"
         value={values.description}
         onChange={(e) => onChange({ description: e.target.value })}
         placeholder="The result you want and why it matters."

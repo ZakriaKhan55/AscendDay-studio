@@ -15,7 +15,7 @@ export function TimezoneWaitBanner({ wait }: { wait: TimezoneWait }) {
       <div className="min-w-0">
         <p className="text-xs font-medium text-content-primary">Your timezone change is waiting</p>
         <p className="text-micro text-content-secondary">
-          Today's ticks earn points from about {formatTimezoneResume(wait.resumesAt)}.
+          Today’s ticks earn points from about {formatTimezoneResume(wait.resumesAt)}.
         </p>
       </div>
     </div>

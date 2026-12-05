@@ -40,7 +40,7 @@ export function ProfileSection({ store }: { store: AppStore }) {
       if (copiedTimer.current) clearTimeout(copiedTimer.current);
       copiedTimer.current = setTimeout(() => setCopied(false), 2000);
     } catch {
-      showErrorToast("Couldn't copy", 'Select the ID instead.');
+      showErrorToast("Couldn’t copy", 'Select the ID instead.');
     }
   };
 
@@ -96,7 +96,7 @@ export function ProfileSection({ store }: { store: AppStore }) {
         store.updateProfileUsername(trimmed, nowIso);
         setNameSaved(true);
       } catch (err: unknown) {
-        usernameForm.showError(toUserMessage(err, "Couldn't change your username. Try again."), 'settings-username');
+        usernameForm.showError(toUserMessage(err, "Couldn’t change your username. Try again."), 'settings-username');
       }
     });
   };
@@ -141,7 +141,7 @@ export function ProfileSection({ store }: { store: AppStore }) {
       console.error('Failed to update avatar:', err);
       // Not saved: show the avatar that is really on the account, and say why.
       setSelectedAvatar(previous);
-      setAvatarError(toUserMessage(err, "Couldn't change your avatar. Try again."));
+      setAvatarError(toUserMessage(err, "Couldn’t change your avatar. Try again."));
     } finally {
       setAvatarSaving(false);
     }

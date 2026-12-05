@@ -248,7 +248,7 @@ export function BookFormDialog({
             required
             value={values.totalAmount}
             onValueChange={(n) => update({ totalAmount: n })}
-            hint={!switching && !finished && saved && saved.current > 1 ? `You're at ${formatAmount(saved.current, unit)}.` : undefined}
+            hint={!switching && !finished && saved && saved.current > 1 ? `You’re at ${formatAmount(saved.current, unit)}.` : undefined}
           />
           <Select
             id="rh-book-unit"
@@ -268,7 +268,7 @@ export function BookFormDialog({
             id="rh-book-current"
             decimal={unit === 'chapters'}
             step={unit === 'chapters' ? 0.1 : undefined}
-            label={`You're at (${unitWord.toLowerCase()})`}
+            label={`You’re at (${unitWord.toLowerCase()})`}
             min={0}
             max={values.totalAmount}
             required

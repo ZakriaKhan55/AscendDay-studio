@@ -467,7 +467,7 @@ export const Form = React.forwardRef<HTMLFormElement, FormProps>(
       // form-wide bubble instead of failing silently. Handlers that catch keep their own message.
       const fail = (err: unknown) => {
         console.error('Form submit failed:', err);
-        show({ message: toUserMessage(err, "Couldn't save. Try again.") });
+        show({ message: toUserMessage(err, "Couldn’t save. Try again.") });
       };
       try {
         const result = onSubmit(event);

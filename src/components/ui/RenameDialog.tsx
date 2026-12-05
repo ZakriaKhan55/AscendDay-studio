@@ -50,7 +50,7 @@ export function RenameDialog({
       onSave(name);
       onClose();
     } catch (err) {
-      issues.showError(toUserMessage(err, "Couldn't save. Try again."), inputId);
+      issues.showError(toUserMessage(err, "Couldn’t save. Try again."), inputId);
     }
   };
 

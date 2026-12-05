@@ -19,7 +19,7 @@ export function useLogoutFlow(store: AppStore) {
 
   const fail = (err: unknown) => {
     console.error('Logout failed:', err);
-    showErrorToast("Couldn't log out", toUserMessage(err, 'Try again.'));
+    showErrorToast("Couldn’t log out", toUserMessage(err, 'Try again.'));
   };
 
   /** "Log out" pressed: asks first (the guest warning for a guest). */

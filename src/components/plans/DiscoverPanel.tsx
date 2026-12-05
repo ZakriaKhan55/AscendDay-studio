@@ -99,7 +99,7 @@ export function DiscoverPanel({
         <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-overlay-default px-4 py-2 text-xs text-content-secondary">
           <span className="flex items-center gap-2">
             <WifiOff size={14} aria-hidden="true" className="shrink-0 text-content-muted" />
-            Couldn't refresh. Showing what was loaded last.
+            Couldn’t refresh. Showing what was loaded last.
           </span>
           <Button variant="ghost" size="sm" type="button" onClick={refresh} loading={refreshing}>
             Retry
@@ -122,7 +122,7 @@ export function DiscoverPanel({
       ) : status === 'error' ? (
         <EmptyState
           icon={Compass}
-          title="Couldn't load public plans"
+          title="Couldn’t load public plans"
           description="Check your connection and try again."
           action={
             <button type="button" onClick={retry} className="btn-secondary text-xs">

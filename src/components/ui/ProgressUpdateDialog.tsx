@@ -98,7 +98,7 @@ export function ProgressUpdateDialog({
       onClose();
     } catch (err) {
       console.error('Progress update failed:', err);
-      issues.showError(toUserMessage(err, "Couldn't save your progress. Try again."));
+      issues.showError(toUserMessage(err, "Couldn’t save your progress. Try again."));
     } finally {
       setSaving(false);
     }

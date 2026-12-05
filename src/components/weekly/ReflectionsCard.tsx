@@ -84,7 +84,7 @@ export function ReflectionsCard({
       setAdding(false);
       focusNext('write-reflection');
     } catch (err) {
-      newIssues.showError(toUserMessage(err, "Couldn't add the reflection. Try again."));
+      newIssues.showError(toUserMessage(err, "Couldn’t add the reflection. Try again."));
     }
   };
 
@@ -97,7 +97,7 @@ export function ReflectionsCard({
       setEditing(null);
       setEditContent('');
     } catch (err) {
-      editIssues.showError(toUserMessage(err, "Couldn't save the reflection. Try again."));
+      editIssues.showError(toUserMessage(err, "Couldn’t save the reflection. Try again."));
     }
   };
 
@@ -145,13 +145,13 @@ export function ReflectionsCard({
 
       {lastWeekWindowOpen && (
         <button type="button" onClick={onOpenLastWeek} className="text-left text-xs font-medium text-brand-text hover:underline">
-          Last week's reflection is open until the end of today. Write it now
+          Last week’s reflection is open until the end of today. Write it now
         </button>
       )}
 
       {thisWeekWindowOpen && onOpenThisWeek && (
         <button type="button" onClick={onOpenThisWeek} className="text-left text-xs font-medium text-brand-text hover:underline">
-          This week's reflection is open until the end of Monday. Write it now
+          This week’s reflection is open until the end of Monday. Write it now
         </button>
       )}
 

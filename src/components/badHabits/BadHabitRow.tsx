@@ -113,7 +113,7 @@ export function BadHabitDayAction({
     <button
       type="button"
       onClick={onUndo}
-      aria-label={`Undo today's log for ${name}`}
+      aria-label={`Undo today’s log for ${name}`}
       className={cx(
         DAY_ACTION_CLASS,
         'border-overlay-default bg-bg-600 font-medium text-content-secondary hover:bg-bg-500 hover:text-content-primary'

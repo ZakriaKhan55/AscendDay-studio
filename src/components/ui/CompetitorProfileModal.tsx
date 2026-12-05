@@ -171,7 +171,7 @@ function MemberProfile({
             <>
               <h4 className="text-base font-semibold leading-tight text-content-secondary">Your profile is private</h4>
               <p className="text-xs text-content-muted max-w-sm mx-auto leading-relaxed">
-                While your profile is private, you can't see other members' stats.
+                While your profile is private, you can’t see other members’ stats.
               </p>
               <p className="text-micro text-content-tertiary">Make your profile public in Settings to see them.</p>
             </>
@@ -194,7 +194,7 @@ function MemberProfile({
               <div className="flex items-center justify-center text-content-muted">
                 <WifiOff size={18} aria-hidden="true" />
               </div>
-              <h4 className="text-base font-semibold leading-tight text-content-secondary">Stats didn't load</h4>
+              <h4 className="text-base font-semibold leading-tight text-content-secondary">Stats didn’t load</h4>
               <p className="text-xs text-content-muted max-w-sm mx-auto leading-relaxed">
                 Check your connection and open the profile again. Their username, rank, and league points are still visible.
               </p>
@@ -210,7 +210,7 @@ function MemberProfile({
               </div>
               <h4 className="text-base font-semibold leading-tight text-content-secondary">Stats hidden</h4>
               <p className="text-xs text-content-muted max-w-sm mx-auto leading-relaxed">
-                Their stats aren't shared with you right now. Their username, rank, and league points are still visible.
+                Their stats aren’t shared with you right now. Their username, rank, and league points are still visible.
               </p>
             </div>
           )}

@@ -248,7 +248,7 @@ export function RankUpCelebration({ from, to, seasonPoints, onClose, forceSound 
             }`}
             style={{ '--ru-delay': '70ms' } as CSSProperties}
           >
-            You&apos;re now <span style={{ color: 'var(--ru-text)' }}>{toTier.name}</span>
+            You’re now <span style={{ color: 'var(--ru-text)' }}>{toTier.name}</span>
           </h2>
           <p
             id={descId}

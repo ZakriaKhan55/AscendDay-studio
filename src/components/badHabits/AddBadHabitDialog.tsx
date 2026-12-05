@@ -89,7 +89,7 @@ export function AddBadHabitDialog({ open, onClose, habits, onAddPreset, onAddCus
               <p className="text-xs text-content-muted">
                 Each day you resist one earns its points, up to{' '}
                 <span className="figure">{ptsText(BAD_HABIT_POINTS.dailyCap)}</span> a day for all of them together. The ones
-                you log first count first. A slip, or a day you don&apos;t log, costs{' '}
+                you log first count first. A slip, or a day you don’t log, costs{' '}
                 <span className="figure">{ptsText(-BEGINNER_MISS_PENALTY)}</span> at {PENALTY_TIERS.flat.name}, half the Slipped
                 points (rounded up) until {PENALTY_TIERS.full.name}, then the full Slipped points.
               </p>
@@ -155,7 +155,7 @@ export function AddBadHabitDialog({ open, onClose, habits, onAddPreset, onAddCus
               />
               <p className="text-xs text-content-muted">
                 A custom bad habit earns <span className="figure">{ptsText(BAD_HABIT_POINTS.customResist, true)}</span> each day
-                you resist it. A slip, or a day you don&apos;t log, costs{' '}
+                you resist it. A slip, or a day you don’t log, costs{' '}
                 <span className="figure">{ptsText(-BAD_HABIT_POINTS.customResist)}</span>.
               </p>
             </Form>

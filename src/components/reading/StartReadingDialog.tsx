@@ -124,7 +124,7 @@ export function StartReadingDialog({
             id="rh-start-current"
             decimal={unit === 'chapters'}
             step={unit === 'chapters' ? 0.1 : undefined}
-            label={`You're at (${unit})`}
+            label={`You’re at (${unit})`}
             min={0}
             max={total}
             required

@@ -60,7 +60,7 @@ export function AccountSection({ store, onOpenAuth }: AccountSectionProps) {
       setResendState('idle');
       const authErr = err as { code?: string; status?: number; message?: string };
       const limited = authErr.code === 'over_email_send_rate_limit' || authErr.status === 429 || authErr.message?.includes('rate limit');
-      showErrorToast("Couldn't send the link", limited ? 'Too many emails right now. Try again in about an hour.' : toUserMessage(err, 'Try again.'));
+      showErrorToast("Couldn’t send the link", limited ? 'Too many emails right now. Try again in about an hour.' : toUserMessage(err, 'Try again.'));
     }
   };
 
@@ -98,7 +98,7 @@ export function AccountSection({ store, onOpenAuth }: AccountSectionProps) {
     if (isPasswordSaving) return;
     await executePasswordSave(async () => {
       try {
-        if (!currentUser?.email) throw new Error("Couldn't check your password. Try again.");
+        if (!currentUser?.email) throw new Error("Couldn’t check your password. Try again.");
         await changeUserPassword(newPassword, { email: currentUser.email, password: currentPassword });
         showSuccessToast('Password changed');
         if (focusStillInForm('settings-current-password')) focusNext('settings-change-password');
@@ -107,7 +107,7 @@ export function AccountSection({ store, onOpenAuth }: AccountSectionProps) {
         if (err instanceof WrongCurrentPasswordError) {
           passwordForm.showError(err.message, 'settings-current-password');
         } else {
-          passwordForm.showError(toUserMessage(err, "Couldn't change your password. Try again."));
+          passwordForm.showError(toUserMessage(err, "Couldn’t change your password. Try again."));
         }
       }
     });
@@ -171,7 +171,7 @@ export function AccountSection({ store, onOpenAuth }: AccountSectionProps) {
       try {
         await executeDeleteAccount(async () => {
           if (!googleConfirmed) {
-            if (!userId) throw new Error("Couldn't start the Google check. Try again.");
+            if (!userId) throw new Error("Couldn’t start the Google check. Try again.");
             setOpeningGoogle(true);
             try {
               await startGoogleDeleteReauth(userId, settingsSectionPath('account'));
@@ -201,7 +201,7 @@ export function AccountSection({ store, onOpenAuth }: AccountSectionProps) {
     }
     try {
       await executeDeleteAccount(async () => {
-        if (!currentUser?.email) throw new Error("Couldn't check your password. Try again.");
+        if (!currentUser?.email) throw new Error("Couldn’t check your password. Try again.");
         if ((await verifyAccountPassword(currentUser.email, password)) === 'wrong') {
           throw new WrongCurrentPasswordError();
         }
@@ -359,7 +359,7 @@ export function AccountSection({ store, onOpenAuth }: AccountSectionProps) {
           username={currentUser?.username || ''}
           email={currentUser?.email || ''}
           isDeleting={isDeletingAccount || openingGoogle}
-          error={deleteAccountError ? toUserMessage(deleteAccountError, "Couldn't delete your account. Try again.") : googleNotice}
+          error={deleteAccountError ? toUserMessage(deleteAccountError, "Couldn’t delete your account. Try again.") : googleNotice}
           errorOnPassword={deleteAccountError instanceof WrongCurrentPasswordError}
           onClose={() => setShowDeleteConfirm(false)}
           onConfirm={handleDeleteAccount}
