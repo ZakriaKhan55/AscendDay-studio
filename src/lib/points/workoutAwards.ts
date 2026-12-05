@@ -15,12 +15,6 @@ export const workoutAwardId = (day: string) => `workout_award_${day}`;
 /** The day's award row (the ledger holds no other workout rows: every point row is the server's). */
 export const isWorkoutDayEntry = (entry: PointsEntry, day: string): boolean => entry.id === workoutAwardId(day);
 
-/**
- * @deprecated Always false: no app-written workout award exists (point_entries has none, deleted
- * rows included, and the database drops app writes). Kept only until ExerciseTracker stops passing it.
- */
-export const isRetiredAppWorkoutAward = (_entry: PointsEntry): boolean => false;
-
 const timeOf = (value: string): number => timeMsOr(value, Infinity);
 
 /**

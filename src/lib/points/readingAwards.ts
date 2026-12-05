@@ -31,13 +31,6 @@ export const isServerOwnedReadingPointId = (id: string): boolean =>
 /** The day's page award row (the ledger holds no other page rows: every point row is the server's). */
 export const isReadingDayEntry = (entry: PointsEntry, day: string): boolean => entry.id === readingAwardId(day);
 
-/**
- * @deprecated Always false: no app-written page award or finish bonus exists (point_entries has
- * none, deleted rows included, and the database drops app writes). Kept only until ReadingHub stops
- * calling it.
- */
-export const isRetiredAppReadingAward = (_entry: PointsEntry): boolean => false;
-
 const timeOf = (value: string): number => timeMsOr(value, Infinity);
 
 /** Mirror of ascend_reading_log_pages: only a positive numeric page count counts. */

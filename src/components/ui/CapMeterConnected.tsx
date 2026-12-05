@@ -10,16 +10,7 @@ import { LATE_POINTS_TEXT, pointsResumeText, useTimezoneWait } from '@/lib/time/
 const LATE_POINTS_CAPS: ReadonlySet<CapId> = new Set<CapId>(['reading', 'skills', 'pfc']);
 
 export interface CapMeterConnectedProps {
-  state: Pick<
-    AppState,
-    | 'workouts'
-    | 'readingLogs'
-    | 'skillLogs'
-    | 'focusLogs'
-    | 'badHabitLogs'
-    | 'habits'
-    | 'journalEntries'
-  >;
+  state: Pick<AppState, 'pointsHistory'>;
   capId: CapId;
   /** Render without its own card, for use inside another surface (PageHero's side slot). */
   bare?: boolean;

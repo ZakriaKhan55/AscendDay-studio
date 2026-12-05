@@ -2,7 +2,6 @@ import { useState, useMemo } from 'react';
 import { Activity, Calendar, Dumbbell, Flame, Pencil, Plus, Trash2 } from 'lucide-react';
 import { AppStore, CLEAR_WORKOUTS_MAX } from '@/lib/store/store';
 import { ledgerPointsByDay } from '@/lib/points/ledgerDayPoints';
-import { isRetiredAppWorkoutAward } from '@/lib/points/workoutAwards';
 import { PREVIEW_EARN_LABEL, PREVIEW_MAX_LABEL, previewCapReachedText, workoutEditPreview } from '@/lib/points/practicePreviews';
 import { ptsText } from '@/lib/leagues/leagues';
 import { useLocalDayKey } from '@/lib/time/useLocalDayKey';
@@ -63,7 +62,7 @@ export function ExerciseTracker({ store }: { store: AppStore }) {
   // Day points come from the ledger, so deleting or clearing an earlier day's workout never
   // shows that day's points going down (they stay on the server).
   const pointsHistory = store.state.pointsHistory;
-  const ledgerDayPoints = useMemo(() => ledgerPointsByDay(pointsHistory, 'exercise', isRetiredAppWorkoutAward), [pointsHistory]);
+  const ledgerDayPoints = useMemo(() => ledgerPointsByDay(pointsHistory, 'exercise'), [pointsHistory]);
   const today = useLocalDayKey();
 
   // Newest first, then grouped by day.

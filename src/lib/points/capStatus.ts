@@ -51,12 +51,7 @@ function ledgerSum(history: PointsEntry[] | undefined, isDayRow: (entry: PointsE
  * carried only by a unit switch has no log stamp.
  */
 export function getCapStatus(
-  // Only pointsHistory is read; the log keys stay in the type for CapMeterConnected's prop type.
-  state: Pick<
-    AppState,
-    'workouts' | 'readingLogs' | 'skillLogs' | 'focusLogs' | 'badHabitLogs' | 'habits' | 'journalEntries'
-  > &
-    Partial<Pick<AppState, 'pointsHistory'>>,
+  state: Pick<AppState, 'pointsHistory'>,
   capId: CapId,
   now: Date
 ): CapStatus {

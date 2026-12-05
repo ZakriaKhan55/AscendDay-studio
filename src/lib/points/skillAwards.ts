@@ -20,12 +20,6 @@ export const skillAwardId = (day: string) => `skill_award_${day}`;
 /** The day's award row (the ledger holds no other skill rows: every point row is the server's). */
 export const isSkillDayEntry = (entry: PointsEntry, day: string): boolean => entry.id === skillAwardId(day);
 
-/**
- * @deprecated Always false: no app-written skill award exists (point_entries has none, deleted rows
- * included, and the database drops app writes). Kept only until SkillTracker stops passing it.
- */
-export const isRetiredAppSkillAward = (_entry: PointsEntry): boolean => false;
-
 const timeOf = (value: string): number => timeMsOr(value, Infinity);
 
 /** Mirror of ascend_skill_session_points: only a numeric duration counts. */

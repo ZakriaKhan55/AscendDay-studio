@@ -11,7 +11,7 @@ import { CURATED_BOOKS, BOOK_CATEGORIES } from '@/lib/reading/books';
 import type { BookCategory, CuratedBook, UserBook } from '@/types';
 import { formatDateLong, weekKey, formatWeekdayDate, formatWeekdayShort, calculateStreak, parseDate, todayKey } from '@/lib/time/dates';
 import { READING_POINTS } from '@/lib/points/pointsConfig';
-import { bookRemovalPoints, isRetiredAppReadingAward, PAGES_PER_CHAPTER } from '@/lib/points/readingAwards';
+import { bookRemovalPoints, PAGES_PER_CHAPTER } from '@/lib/points/readingAwards';
 import { readingWeekBars } from '@/lib/reading/readingWeekBars';
 import { getCapStatus } from '@/lib/points/capStatus';
 import { readingAmountText } from '@/lib/reading/readingAmount';
@@ -144,7 +144,7 @@ export function ReadingHub({ store }: { store: AppStore }) {
   const readingPoints = useMemo(
     () =>
       pointsHistory
-        .filter((e) => (e.source === 'reading' || e.source === 'reading_bonus') && !isRetiredAppReadingAward(e))
+        .filter((e) => e.source === 'reading' || e.source === 'reading_bonus')
         .reduce((sum, e) => sum + (Number(e.amount) || 0), 0),
     [pointsHistory]
   );

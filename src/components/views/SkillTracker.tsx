@@ -4,7 +4,6 @@ import { LazyReorderList, ReorderButton } from '@/components/ui/Reorder';
 import { Clock, Flame, Pencil, Plus, Target, Trash2, X } from 'lucide-react';
 import { AppStore, CLEAR_SKILL_LOGS_MAX } from '@/lib/store/store';
 import { ledgerPointsByDay } from '@/lib/points/ledgerDayPoints';
-import { isRetiredAppSkillAward } from '@/lib/points/skillAwards';
 import { ptsText } from '@/lib/leagues/leagues';
 import { useLocalDayKey } from '@/lib/time/useLocalDayKey';
 import { LATE_POINTS_TEXT, useTimezoneWait } from '@/lib/time/useTimezoneWait';
@@ -180,7 +179,7 @@ export function SkillTracker({ store, onNavigate }: { store: AppStore; onNavigat
   // Day points come from the ledger, so deleting or clearing an earlier day's practice never
   // shows that day's points going down (they stay on the server).
   const pointsHistory = store.state.pointsHistory;
-  const ledgerDayPoints = useMemo(() => ledgerPointsByDay(pointsHistory, 'skill', isRetiredAppSkillAward), [pointsHistory]);
+  const ledgerDayPoints = useMemo(() => ledgerPointsByDay(pointsHistory, 'skill'), [pointsHistory]);
   const today = useLocalDayKey();
 
   const categories = useMemo(
