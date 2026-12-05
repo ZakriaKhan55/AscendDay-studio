@@ -1,0 +1,1526 @@
+{
+ "_about": "Shared cases for the nav status circles (src/lib/ui/navStatus.ts) and the 20:00 reminder (ascend_send_daily_reminder). Each case is one user's database rows; views = the pages open (pending or risk) in nav order, missing = the reminder's labels. Tokens: @D<n> = local day key today+n, @W<n> = week key of today+7n, @DOW<n> / @dow<n> = weekday name of today+n, '@T<n> HH:MM' = that local wall time as an ISO instant. Rows with deleted: true are stored with deleted_at set (the app never loads them).",
+ "cases": [
+  {
+   "name": "new user with nothing",
+   "tables": {},
+   "views": [],
+   "missing": []
+  },
+  {
+   "name": "journal: an older entry only",
+   "tables": {
+    "journal_entries": [
+     {
+      "id": "j1",
+      "entry_date": "@D-1",
+      "mood": "neutral",
+      "content": "x"
+     }
+    ]
+   },
+   "views": [
+    "journal"
+   ],
+   "missing": [
+    "journal entry"
+   ]
+  },
+  {
+   "name": "journal: an entry today",
+   "tables": {
+    "journal_entries": [
+     {
+      "id": "j1",
+      "entry_date": "@D-1",
+      "mood": "neutral",
+      "content": "x"
+     },
+     {
+      "id": "j2",
+      "entry_date": "@D0",
+      "mood": "neutral",
+      "content": "x"
+     }
+    ]
+   },
+   "views": [],
+   "missing": []
+  },
+  {
+   "name": "journal: only a deleted entry",
+   "tables": {
+    "journal_entries": [
+     {
+      "id": "j1",
+      "entry_date": "@D-1",
+      "mood": "neutral",
+      "content": "x",
+      "deleted": true
+     }
+    ]
+   },
+   "views": [],
+   "missing": []
+  },
+  {
+   "name": "exercise: an older workout only",
+   "tables": {
+    "workouts": [
+     {
+      "id": "w1",
+      "data": {
+       "id": "w1",
+       "date": "@D-1",
+       "type": "Running",
+       "durationMinutes": 30,
+       "pointsAwarded": 0,
+       "createdAt": "@T-30 09:00"
+      }
+     }
+    ]
+   },
+   "views": [
+    "exercise"
+   ],
+   "missing": [
+    "workout"
+   ]
+  },
+  {
+   "name": "exercise: a workout today",
+   "tables": {
+    "workouts": [
+     {
+      "id": "w1",
+      "data": {
+       "id": "w1",
+       "date": "@D-1",
+       "type": "Running",
+       "durationMinutes": 30,
+       "pointsAwarded": 0,
+       "createdAt": "@T-30 09:00"
+      }
+     },
+     {
+      "id": "w2",
+      "data": {
+       "id": "w2",
+       "date": "@D0",
+       "type": "Running",
+       "durationMinutes": 30,
+       "pointsAwarded": 0,
+       "createdAt": "@T-30 09:00"
+      }
+     }
+    ]
+   },
+   "views": [],
+   "missing": []
+  },
+  {
+   "name": "exercise: only a deleted workout",
+   "tables": {
+    "workouts": [
+     {
+      "id": "w1",
+      "data": {
+       "id": "w1",
+       "date": "@D-1",
+       "type": "Running",
+       "durationMinutes": 30,
+       "pointsAwarded": 0,
+       "createdAt": "@T-30 09:00"
+      },
+      "deleted": true
+     }
+    ]
+   },
+   "views": [],
+   "missing": []
+  },
+  {
+   "name": "reading: a book being read, no log",
+   "tables": {
+    "reading_books": [
+     {
+      "id": "b1",
+      "data": {
+       "id": "b1",
+       "title": "b1",
+       "author": "A",
+       "status": "reading",
+       "unit": "pages",
+       "totalPages": 200,
+       "currentPage": 10,
+       "totalAmount": 200,
+       "currentAmount": 10,
+       "addedAt": "@T-30 09:00",
+       "pointsAwarded": 0
+      }
+     }
+    ]
+   },
+   "views": [
+    "reading"
+   ],
+   "missing": [
+    "reading log"
+   ]
+  },
+  {
+   "name": "reading: today's log with 0 pages",
+   "tables": {
+    "reading_books": [
+     {
+      "id": "b1",
+      "data": {
+       "id": "b1",
+       "title": "b1",
+       "author": "A",
+       "status": "reading",
+       "unit": "pages",
+       "totalPages": 200,
+       "currentPage": 10,
+       "totalAmount": 200,
+       "currentAmount": 10,
+       "addedAt": "@T-30 09:00",
+       "pointsAwarded": 0
+      }
+     }
+    ],
+    "reading_logs": [
+     {
+      "id": "r1",
+      "data": {
+       "id": "r1",
+       "bookId": "b1",
+       "date": "@D0",
+       "pagesRead": 0,
+       "unit": "pages",
+       "pointsAwarded": 0,
+       "createdAt": "@T-30 09:00"
+      }
+     }
+    ]
+   },
+   "views": [
+    "reading"
+   ],
+   "missing": [
+    "reading log"
+   ]
+  },
+  {
+   "name": "reading: pages read today",
+   "tables": {
+    "reading_books": [
+     {
+      "id": "b1",
+      "data": {
+       "id": "b1",
+       "title": "b1",
+       "author": "A",
+       "status": "reading",
+       "unit": "pages",
+       "totalPages": 200,
+       "currentPage": 10,
+       "totalAmount": 200,
+       "currentAmount": 10,
+       "addedAt": "@T-30 09:00",
+       "pointsAwarded": 0
+      }
+     }
+    ],
+    "reading_logs": [
+     {
+      "id": "r1",
+      "data": {
+       "id": "r1",
+       "bookId": "b1",
+       "date": "@D0",
+       "pagesRead": 5,
+       "unit": "pages",
+       "pointsAwarded": 0,
+       "createdAt": "@T-30 09:00"
+      }
+     }
+    ]
+   },
+   "views": [],
+   "missing": []
+  },
+  {
+   "name": "reading: old logs but no book being read",
+   "tables": {
+    "reading_books": [
+     {
+      "id": "b1",
+      "data": {
+       "id": "b1",
+       "title": "b1",
+       "author": "A",
+       "status": "to-read",
+       "unit": "pages",
+       "totalPages": 200,
+       "currentPage": 10,
+       "totalAmount": 200,
+       "currentAmount": 10,
+       "addedAt": "@T-30 09:00",
+       "pointsAwarded": 0
+      }
+     }
+    ],
+    "reading_logs": [
+     {
+      "id": "r1",
+      "data": {
+       "id": "r1",
+       "bookId": "b1",
+       "date": "@D-2",
+       "pagesRead": 10,
+       "unit": "pages",
+       "pointsAwarded": 0,
+       "createdAt": "@T-30 09:00"
+      }
+     }
+    ]
+   },
+   "views": [],
+   "missing": []
+  },
+  {
+   "name": "skills: a skill with no practice ever",
+   "tables": {
+    "skills": [
+     {
+      "id": "s1",
+      "data": {
+       "id": "s1",
+       "name": "s1",
+       "category": "Tech",
+       "createdAt": "@T-30 09:00"
+      }
+     }
+    ]
+   },
+   "views": [
+    "skills"
+   ],
+   "missing": [
+    "skill practice"
+   ]
+  },
+  {
+   "name": "skills: practised today",
+   "tables": {
+    "skills": [
+     {
+      "id": "s1",
+      "data": {
+       "id": "s1",
+       "name": "s1",
+       "category": "Tech",
+       "createdAt": "@T-30 09:00"
+      }
+     }
+    ],
+    "skill_logs": [
+     {
+      "id": "l1",
+      "data": {
+       "id": "l1",
+       "skillId": "s1",
+       "date": "@D0",
+       "durationMinutes": 20,
+       "note": "",
+       "pointsAwarded": 0,
+       "createdAt": "@T-30 09:00"
+      }
+     }
+    ]
+   },
+   "views": [],
+   "missing": []
+  },
+  {
+   "name": "skills: old logs, the only skill deleted",
+   "tables": {
+    "skills": [
+     {
+      "id": "s1",
+      "data": {
+       "id": "s1",
+       "name": "s1",
+       "category": "Tech",
+       "createdAt": "@T-30 09:00"
+      },
+      "deleted": true
+     }
+    ],
+    "skill_logs": [
+     {
+      "id": "l1",
+      "data": {
+       "id": "l1",
+       "skillId": "s1",
+       "date": "@D-1",
+       "durationMinutes": 20,
+       "note": "",
+       "pointsAwarded": 0,
+       "createdAt": "@T-30 09:00"
+      }
+     }
+    ]
+   },
+   "views": [],
+   "missing": []
+  },
+  {
+   "name": "focus: an older session only",
+   "tables": {
+    "focus_logs": [
+     {
+      "id": "f1",
+      "log_date": "@D-1",
+      "task_name": "Study",
+      "duration_minutes": 25
+     }
+    ]
+   },
+   "views": [
+    "prefrontal"
+   ],
+   "missing": [
+    "focus session"
+   ]
+  },
+  {
+   "name": "focus: a session today",
+   "tables": {
+    "focus_logs": [
+     {
+      "id": "f1",
+      "log_date": "@D-1",
+      "task_name": "Study",
+      "duration_minutes": 25
+     },
+     {
+      "id": "f2",
+      "log_date": "@D0",
+      "task_name": "Study",
+      "duration_minutes": 25
+     }
+    ]
+   },
+   "views": [],
+   "missing": []
+  },
+  {
+   "name": "focus: only a deleted session",
+   "tables": {
+    "focus_logs": [
+     {
+      "id": "f1",
+      "log_date": "@D-1",
+      "task_name": "Study",
+      "duration_minutes": 25,
+      "deleted": true
+     }
+    ]
+   },
+   "views": [],
+   "missing": []
+  },
+  {
+   "name": "bad habits: one resisted, one no_report, one completed",
+   "tables": {
+    "bad_habits": [
+     {
+      "id": "bh1",
+      "data": {
+       "id": "bh1",
+       "name": "bh1",
+       "isPreset": false,
+       "isCompleted": false,
+       "createdAt": "@T-30 09:00"
+      }
+     },
+     {
+      "id": "bh2",
+      "data": {
+       "id": "bh2",
+       "name": "bh2",
+       "isPreset": false,
+       "isCompleted": false,
+       "createdAt": "@T-30 09:00"
+      }
+     },
+     {
+      "id": "bh3",
+      "data": {
+       "id": "bh3",
+       "name": "bh3",
+       "isPreset": false,
+       "isCompleted": true,
+       "createdAt": "@T-30 09:00"
+      }
+     }
+    ],
+    "bad_habit_logs": [
+     {
+      "id": "l1",
+      "data": {
+       "id": "l1",
+       "badHabitId": "bh1",
+       "date": "@D0",
+       "status": "resisted",
+       "consecutiveOccurrences": 0,
+       "pointsAwardedOrDeducted": 0,
+       "createdAt": "@T-30 09:00"
+      }
+     },
+     {
+      "id": "l2",
+      "data": {
+       "id": "l2",
+       "badHabitId": "bh2",
+       "date": "@D0",
+       "status": "no_report",
+       "consecutiveOccurrences": 0,
+       "pointsAwardedOrDeducted": 0,
+       "createdAt": "@T-30 09:00"
+      }
+     }
+    ]
+   },
+   "views": [
+    "bad-habits"
+   ],
+   "missing": [
+    "1 bad habit to report"
+   ]
+  },
+  {
+   "name": "bad habits: all reported (resisted, occurred)",
+   "tables": {
+    "bad_habits": [
+     {
+      "id": "bh1",
+      "data": {
+       "id": "bh1",
+       "name": "bh1",
+       "isPreset": false,
+       "isCompleted": false,
+       "createdAt": "@T-30 09:00"
+      }
+     },
+     {
+      "id": "bh2",
+      "data": {
+       "id": "bh2",
+       "name": "bh2",
+       "isPreset": false,
+       "isCompleted": false,
+       "createdAt": "@T-30 09:00"
+      }
+     }
+    ],
+    "bad_habit_logs": [
+     {
+      "id": "l1",
+      "data": {
+       "id": "l1",
+       "badHabitId": "bh1",
+       "date": "@D0",
+       "status": "resisted",
+       "consecutiveOccurrences": 0,
+       "pointsAwardedOrDeducted": 0,
+       "createdAt": "@T-30 09:00"
+      }
+     },
+     {
+      "id": "l2",
+      "data": {
+       "id": "l2",
+       "badHabitId": "bh2",
+       "date": "@D0",
+       "status": "occurred",
+       "consecutiveOccurrences": 0,
+       "pointsAwardedOrDeducted": 0,
+       "createdAt": "@T-30 09:00"
+      }
+     }
+    ]
+   },
+   "views": [],
+   "missing": []
+  },
+  {
+   "name": "bad habits: reported yesterday only, plus a deleted one",
+   "tables": {
+    "bad_habits": [
+     {
+      "id": "bh1",
+      "data": {
+       "id": "bh1",
+       "name": "bh1",
+       "isPreset": false,
+       "isCompleted": false,
+       "createdAt": "@T-30 09:00"
+      }
+     },
+     {
+      "id": "bh2",
+      "data": {
+       "id": "bh2",
+       "name": "bh2",
+       "isPreset": false,
+       "isCompleted": false,
+       "createdAt": "@T-30 09:00"
+      }
+     },
+     {
+      "id": "bh9",
+      "data": {
+       "id": "bh9",
+       "name": "bh9",
+       "isPreset": false,
+       "isCompleted": false,
+       "createdAt": "@T-30 09:00"
+      },
+      "deleted": true
+     }
+    ],
+    "bad_habit_logs": [
+     {
+      "id": "l1",
+      "data": {
+       "id": "l1",
+       "badHabitId": "bh1",
+       "date": "@D-1",
+       "status": "resisted",
+       "consecutiveOccurrences": 0,
+       "pointsAwardedOrDeducted": 0,
+       "createdAt": "@T-30 09:00"
+      }
+     }
+    ]
+   },
+   "views": [
+    "bad-habits"
+   ],
+   "missing": [
+    "2 bad habits to report"
+   ]
+  },
+  {
+   "name": "habits: daily open, weekly done this week",
+   "tables": {
+    "habits": [
+     {
+      "id": "h1",
+      "data": {
+       "id": "h1",
+       "name": "h1",
+       "frequency": "daily",
+       "points": 1,
+       "isPreset": false,
+       "category": "Mind",
+       "createdAt": "@T-30 09:00",
+       "createdAtPeriod": "@D-30",
+       "completions": {},
+       "missedPeriods": [],
+       "consecutiveMisses": 0
+      }
+     },
+     {
+      "id": "h2",
+      "data": {
+       "id": "h2",
+       "name": "h2",
+       "frequency": "weekly",
+       "points": 1,
+       "isPreset": false,
+       "category": "Mind",
+       "createdAt": "@T-30 09:00",
+       "createdAtPeriod": "@D-30",
+       "completions": {
+        "@W0": {
+         "done": true,
+         "updatedAt": "@T0 08:00"
+        }
+       },
+       "missedPeriods": [],
+       "consecutiveMisses": 0
+      }
+     }
+    ]
+   },
+   "views": [
+    "habits"
+   ],
+   "missing": [
+    "1 habit"
+   ]
+  },
+  {
+   "name": "habits: weekly done only last week",
+   "tables": {
+    "habits": [
+     {
+      "id": "h1",
+      "data": {
+       "id": "h1",
+       "name": "h1",
+       "frequency": "daily",
+       "points": 1,
+       "isPreset": false,
+       "category": "Mind",
+       "createdAt": "@T-30 09:00",
+       "createdAtPeriod": "@D-30",
+       "completions": {
+        "@D0": {
+         "done": true,
+         "updatedAt": "@T0 08:00"
+        }
+       },
+       "missedPeriods": [],
+       "consecutiveMisses": 0
+      }
+     },
+     {
+      "id": "h2",
+      "data": {
+       "id": "h2",
+       "name": "h2",
+       "frequency": "weekly",
+       "points": 1,
+       "isPreset": false,
+       "category": "Mind",
+       "createdAt": "@T-30 09:00",
+       "createdAtPeriod": "@D-30",
+       "completions": {
+        "@W-1": {
+         "done": true,
+         "updatedAt": "@T-7 08:00"
+        }
+       },
+       "missedPeriods": [],
+       "consecutiveMisses": 0
+      }
+     }
+    ]
+   },
+   "views": [
+    "habits"
+   ],
+   "missing": [
+    "1 habit"
+   ]
+  },
+  {
+   "name": "habits: all done, a deleted one open",
+   "tables": {
+    "habits": [
+     {
+      "id": "h1",
+      "data": {
+       "id": "h1",
+       "name": "h1",
+       "frequency": "daily",
+       "points": 1,
+       "isPreset": false,
+       "category": "Mind",
+       "createdAt": "@T-30 09:00",
+       "createdAtPeriod": "@D-30",
+       "completions": {
+        "@D0": {
+         "done": true,
+         "updatedAt": "@T0 08:00"
+        }
+       },
+       "missedPeriods": [],
+       "consecutiveMisses": 0
+      }
+     },
+     {
+      "id": "h2",
+      "data": {
+       "id": "h2",
+       "name": "h2",
+       "frequency": "weekly",
+       "points": 1,
+       "isPreset": false,
+       "category": "Mind",
+       "createdAt": "@T-30 09:00",
+       "createdAtPeriod": "@D-30",
+       "completions": {
+        "@W0": {
+         "done": true,
+         "updatedAt": "@T0 08:00"
+        }
+       },
+       "missedPeriods": [],
+       "consecutiveMisses": 0
+      }
+     },
+     {
+      "id": "h3",
+      "data": {
+       "id": "h3",
+       "name": "h3",
+       "frequency": "daily",
+       "points": 1,
+       "isPreset": false,
+       "category": "Mind",
+       "createdAt": "@T-30 09:00",
+       "createdAtPeriod": "@D-30",
+       "completions": {},
+       "missedPeriods": [],
+       "consecutiveMisses": 0
+      },
+      "deleted": true
+     }
+    ]
+   },
+   "views": [],
+   "missing": []
+  },
+  {
+   "name": "habits: done false counts as open",
+   "tables": {
+    "habits": [
+     {
+      "id": "h1",
+      "data": {
+       "id": "h1",
+       "name": "h1",
+       "frequency": "daily",
+       "points": 1,
+       "isPreset": false,
+       "category": "Mind",
+       "createdAt": "@T-30 09:00",
+       "createdAtPeriod": "@D-30",
+       "completions": {
+        "@D0": {
+         "done": false,
+         "updatedAt": "@T0 08:00"
+        }
+       },
+       "missedPeriods": [],
+       "consecutiveMisses": 0
+      }
+     },
+     {
+      "id": "h2",
+      "data": {
+       "id": "h2",
+       "name": "h2",
+       "frequency": "daily",
+       "points": 1,
+       "isPreset": false,
+       "category": "Mind",
+       "createdAt": "@T-30 09:00",
+       "createdAtPeriod": "@D-30",
+       "completions": {
+        "@D-1": {
+         "done": true,
+         "updatedAt": "@T-1 08:00"
+        }
+       },
+       "missedPeriods": [],
+       "consecutiveMisses": 0
+      }
+     },
+     {
+      "id": "h3",
+      "data": {
+       "id": "h3",
+       "name": "h3",
+       "frequency": "daily",
+       "points": 1,
+       "isPreset": false,
+       "category": "Mind",
+       "createdAt": "@T-30 09:00",
+       "createdAtPeriod": "@D-30",
+       "completions": {
+        "@D0": {
+         "done": true,
+         "updatedAt": "@T0 08:00"
+        }
+       },
+       "missedPeriods": [],
+       "consecutiveMisses": 0
+      }
+     }
+    ]
+   },
+   "views": [
+    "habits"
+   ],
+   "missing": [
+    "2 habits"
+   ]
+  },
+  {
+   "name": "time tracker: today saved with an open block",
+   "tables": {
+    "time_tracker_days": [
+     {
+      "id": "@D0",
+      "data": {
+       "date": "@D0",
+       "blocks": [
+        {
+         "id": "b1",
+         "startTime": "09:00",
+         "endTime": "10:00",
+         "activityId": "act-1",
+         "completed": true
+        },
+        {
+         "id": "b2",
+         "startTime": "10:00",
+         "endTime": "11:00",
+         "activityId": "act-1"
+        }
+       ],
+       "updatedAt": "@T0 08:00"
+      }
+     }
+    ]
+   },
+   "views": [
+    "time-tracker"
+   ],
+   "missing": [
+    "time blocks"
+   ]
+  },
+  {
+   "name": "time tracker: today saved, all done or skipped",
+   "tables": {
+    "time_tracker_days": [
+     {
+      "id": "@D0",
+      "data": {
+       "date": "@D0",
+       "blocks": [
+        {
+         "id": "b1",
+         "startTime": "09:00",
+         "endTime": "10:00",
+         "activityId": "act-1",
+         "completed": true
+        },
+        {
+         "id": "b2",
+         "startTime": "10:00",
+         "endTime": "11:00",
+         "activityId": "act-1",
+         "skipped": true
+        }
+       ],
+       "updatedAt": "@T0 08:00"
+      }
+     }
+    ]
+   },
+   "views": [],
+   "missing": []
+  },
+  {
+   "name": "time tracker: today cleared, template for today",
+   "tables": {
+    "time_tracker_days": [
+     {
+      "id": "@D0",
+      "data": {
+       "date": "@D0",
+       "cleared": true,
+       "updatedAt": "@T0 08:00"
+      }
+     }
+    ],
+    "time_tracker_templates": [
+     {
+      "id": "tp1",
+      "data": {
+       "id": "tp1",
+       "title": "tp1",
+       "activeDays": [
+        "@DOW0"
+       ],
+       "blocks": [
+        {
+         "id": "tb1",
+         "startTime": "09:00",
+         "endTime": "10:00",
+         "activityId": "act-1"
+        }
+       ],
+       "createdAt": "@T-30 09:00"
+      }
+     }
+    ]
+   },
+   "views": [],
+   "missing": []
+  },
+  {
+   "name": "time tracker: untouched day, template active today",
+   "tables": {
+    "time_tracker_templates": [
+     {
+      "id": "tp1",
+      "data": {
+       "id": "tp1",
+       "title": "tp1",
+       "activeDays": [
+        "@DOW0"
+       ],
+       "blocks": [
+        {
+         "id": "tb1",
+         "startTime": "09:00",
+         "endTime": "10:00",
+         "activityId": "act-1"
+        }
+       ],
+       "createdAt": "@T-30 09:00"
+      }
+     }
+    ]
+   },
+   "views": [
+    "time-tracker"
+   ],
+   "missing": [
+    "time blocks"
+   ]
+  },
+  {
+   "name": "time tracker: untouched day, old autoApplyDays (lower case) today",
+   "tables": {
+    "time_tracker_templates": [
+     {
+      "id": "tp1",
+      "data": {
+       "id": "tp1",
+       "title": "tp1",
+       "activeDays": [],
+       "blocks": [
+        {
+         "id": "tb1",
+         "startTime": "09:00",
+         "endTime": "10:00",
+         "activityId": "act-1"
+        }
+       ],
+       "createdAt": "@T-30 09:00",
+       "autoApplyDays": [
+        "@dow0"
+       ]
+      }
+     }
+    ]
+   },
+   "views": [
+    "time-tracker"
+   ],
+   "missing": [
+    "time blocks"
+   ]
+  },
+  {
+   "name": "time tracker: template for another weekday",
+   "tables": {
+    "time_tracker_templates": [
+     {
+      "id": "tp1",
+      "data": {
+       "id": "tp1",
+       "title": "tp1",
+       "activeDays": [
+        "@DOW1"
+       ],
+       "blocks": [
+        {
+         "id": "tb1",
+         "startTime": "09:00",
+         "endTime": "10:00",
+         "activityId": "act-1"
+        }
+       ],
+       "createdAt": "@T-30 09:00"
+      }
+     }
+    ]
+   },
+   "views": [],
+   "missing": []
+  },
+  {
+   "name": "time tracker: today's template has no blocks",
+   "tables": {
+    "time_tracker_templates": [
+     {
+      "id": "tp1",
+      "data": {
+       "id": "tp1",
+       "title": "tp1",
+       "activeDays": [
+        "@DOW0"
+       ],
+       "blocks": [],
+       "createdAt": "@T-30 09:00"
+      }
+     }
+    ]
+   },
+   "views": [],
+   "missing": []
+  },
+  {
+   "name": "time tracker: today saved empty, template for today",
+   "tables": {
+    "time_tracker_days": [
+     {
+      "id": "@D0",
+      "data": {
+       "date": "@D0",
+       "blocks": [],
+       "updatedAt": "@T0 08:00"
+      }
+     }
+    ],
+    "time_tracker_templates": [
+     {
+      "id": "tp1",
+      "data": {
+       "id": "tp1",
+       "title": "tp1",
+       "activeDays": [
+        "@DOW0"
+       ],
+       "blocks": [
+        {
+         "id": "tb1",
+         "startTime": "09:00",
+         "endTime": "10:00",
+         "activityId": "act-1"
+        }
+       ],
+       "createdAt": "@T-30 09:00"
+      }
+     }
+    ]
+   },
+   "views": [],
+   "missing": []
+  },
+  {
+   "name": "time tracker: yesterday open, nothing for today",
+   "tables": {
+    "time_tracker_days": [
+     {
+      "id": "@D-1",
+      "data": {
+       "date": "@D-1",
+       "blocks": [
+        {
+         "id": "b1",
+         "startTime": "09:00",
+         "endTime": "10:00",
+         "activityId": "act-1"
+        }
+       ],
+       "updatedAt": "@T-1 08:00"
+      }
+     }
+    ]
+   },
+   "views": [],
+   "missing": []
+  },
+  {
+   "name": "recovery: open day",
+   "tables": {
+    "addiction_trackers": [
+     {
+      "id": "t1",
+      "data": {
+       "id": "t1",
+       "title": "Recovery",
+       "startDate": "@T-10 09:00",
+       "createdAt": "@T-10 09:00",
+       "milestonesUnlocked": []
+      }
+     }
+    ]
+   },
+   "views": [
+    "recovery"
+   ],
+   "missing": [
+    "daily tracker"
+   ]
+  },
+  {
+   "name": "recovery: checked in today",
+   "tables": {
+    "addiction_trackers": [
+     {
+      "id": "t1",
+      "data": {
+       "id": "t1",
+       "title": "Recovery",
+       "startDate": "@T-10 09:00",
+       "createdAt": "@T-10 09:00",
+       "milestonesUnlocked": []
+      }
+     }
+    ],
+    "recovery_checkins": [
+     {
+      "id": "@D0",
+      "data": {
+       "id": "@D0",
+       "trackerId": "t1",
+       "createdAt": "@T0 09:00"
+      }
+     }
+    ]
+   },
+   "views": [],
+   "missing": []
+  },
+  {
+   "name": "recovery: checked in yesterday only",
+   "tables": {
+    "addiction_trackers": [
+     {
+      "id": "t1",
+      "data": {
+       "id": "t1",
+       "title": "Recovery",
+       "startDate": "@T-10 09:00",
+       "createdAt": "@T-10 09:00",
+       "milestonesUnlocked": []
+      }
+     }
+    ],
+    "recovery_checkins": [
+     {
+      "id": "@D-1",
+      "data": {
+       "id": "@D-1",
+       "trackerId": "t1",
+       "createdAt": "@T0 09:00"
+      }
+     }
+    ]
+   },
+   "views": [
+    "recovery"
+   ],
+   "missing": [
+    "daily tracker"
+   ]
+  },
+  {
+   "name": "recovery: streak restarted today",
+   "tables": {
+    "addiction_trackers": [
+     {
+      "id": "t1",
+      "data": {
+       "id": "t1",
+       "title": "Recovery",
+       "startDate": "@T0 00:30",
+       "createdAt": "@T-10 09:00",
+       "milestonesUnlocked": []
+      }
+     }
+    ]
+   },
+   "views": [],
+   "missing": []
+  },
+  {
+   "name": "recovery: tracker made today",
+   "tables": {
+    "addiction_trackers": [
+     {
+      "id": "t1",
+      "data": {
+       "id": "t1",
+       "title": "Recovery",
+       "startDate": "@T0 00:30",
+       "createdAt": "@T0 00:30",
+       "milestonesUnlocked": []
+      }
+     }
+    ]
+   },
+   "views": [],
+   "missing": []
+  },
+  {
+   "name": "recovery: restarted late yesterday",
+   "tables": {
+    "addiction_trackers": [
+     {
+      "id": "t1",
+      "data": {
+       "id": "t1",
+       "title": "Recovery",
+       "startDate": "@T-1 22:00",
+       "createdAt": "@T-10 09:00",
+       "milestonesUnlocked": []
+      }
+     }
+    ]
+   },
+   "views": [
+    "recovery"
+   ],
+   "missing": [
+    "daily tracker"
+   ]
+  },
+  {
+   "name": "recovery: the newest tracker restarted today",
+   "tables": {
+    "addiction_trackers": [
+     {
+      "id": "t1",
+      "data": {
+       "id": "t1",
+       "title": "Recovery",
+       "startDate": "@T-20 09:00",
+       "createdAt": "@T-20 09:00",
+       "milestonesUnlocked": []
+      }
+     },
+     {
+      "id": "t2",
+      "data": {
+       "id": "t2",
+       "title": "Recovery",
+       "startDate": "@T0 00:30",
+       "createdAt": "@T-5 09:00",
+       "milestonesUnlocked": []
+      }
+     }
+    ]
+   },
+   "views": [],
+   "missing": []
+  },
+  {
+   "name": "recovery: only a deleted tracker",
+   "tables": {
+    "addiction_trackers": [
+     {
+      "id": "t1",
+      "data": {
+       "id": "t1",
+       "title": "Recovery",
+       "startDate": "@T-10 09:00",
+       "createdAt": "@T-10 09:00",
+       "milestonesUnlocked": []
+      },
+      "deleted": true
+     }
+    ]
+   },
+   "views": [],
+   "missing": []
+  },
+  {
+   "name": "recovery: start does not parse",
+   "tables": {
+    "addiction_trackers": [
+     {
+      "id": "t1",
+      "data": {
+       "id": "t1",
+       "title": "Recovery",
+       "startDate": "not a date",
+       "createdAt": "@T-10 09:00",
+       "milestonesUnlocked": []
+      }
+     }
+    ]
+   },
+   "views": [],
+   "missing": []
+  },
+  {
+   "name": "everything open, nav order",
+   "tables": {
+    "habits": [
+     {
+      "id": "h1",
+      "data": {
+       "id": "h1",
+       "name": "h1",
+       "frequency": "daily",
+       "points": 1,
+       "isPreset": false,
+       "category": "Mind",
+       "createdAt": "@T-30 09:00",
+       "createdAtPeriod": "@D-30",
+       "completions": {},
+       "missedPeriods": [],
+       "consecutiveMisses": 0
+      }
+     },
+     {
+      "id": "h2",
+      "data": {
+       "id": "h2",
+       "name": "h2",
+       "frequency": "weekly",
+       "points": 1,
+       "isPreset": false,
+       "category": "Mind",
+       "createdAt": "@T-30 09:00",
+       "createdAtPeriod": "@D-30",
+       "completions": {},
+       "missedPeriods": [],
+       "consecutiveMisses": 0
+      }
+     }
+    ],
+    "bad_habits": [
+     {
+      "id": "bh1",
+      "data": {
+       "id": "bh1",
+       "name": "bh1",
+       "isPreset": false,
+       "isCompleted": false,
+       "createdAt": "@T-30 09:00"
+      }
+     }
+    ],
+    "workouts": [
+     {
+      "id": "w1",
+      "data": {
+       "id": "w1",
+       "date": "@D-3",
+       "type": "Running",
+       "durationMinutes": 30,
+       "pointsAwarded": 0,
+       "createdAt": "@T-30 09:00"
+      }
+     }
+    ],
+    "reading_books": [
+     {
+      "id": "b1",
+      "data": {
+       "id": "b1",
+       "title": "b1",
+       "author": "A",
+       "status": "reading",
+       "unit": "pages",
+       "totalPages": 200,
+       "currentPage": 10,
+       "totalAmount": 200,
+       "currentAmount": 10,
+       "addedAt": "@T-30 09:00",
+       "pointsAwarded": 0
+      }
+     }
+    ],
+    "skills": [
+     {
+      "id": "s1",
+      "data": {
+       "id": "s1",
+       "name": "s1",
+       "category": "Tech",
+       "createdAt": "@T-30 09:00"
+      }
+     }
+    ],
+    "time_tracker_templates": [
+     {
+      "id": "tp1",
+      "data": {
+       "id": "tp1",
+       "title": "tp1",
+       "activeDays": [
+        "@DOW0"
+       ],
+       "blocks": [
+        {
+         "id": "tb1",
+         "startTime": "09:00",
+         "endTime": "10:00",
+         "activityId": "act-1"
+        }
+       ],
+       "createdAt": "@T-30 09:00"
+      }
+     }
+    ],
+    "focus_logs": [
+     {
+      "id": "f1",
+      "log_date": "@D-2",
+      "task_name": "Study",
+      "duration_minutes": 25
+     }
+    ],
+    "journal_entries": [
+     {
+      "id": "j1",
+      "entry_date": "@D-4",
+      "mood": "neutral",
+      "content": "x"
+     }
+    ],
+    "addiction_trackers": [
+     {
+      "id": "t1",
+      "data": {
+       "id": "t1",
+       "title": "Recovery",
+       "startDate": "@T-10 09:00",
+       "createdAt": "@T-10 09:00",
+       "milestonesUnlocked": []
+      }
+     }
+    ]
+   },
+   "views": [
+    "habits",
+    "bad-habits",
+    "exercise",
+    "reading",
+    "skills",
+    "time-tracker",
+    "prefrontal",
+    "journal",
+    "recovery"
+   ],
+   "missing": [
+    "2 habits",
+    "1 bad habit to report",
+    "workout",
+    "reading log",
+    "skill practice",
+    "time blocks",
+    "focus session",
+    "journal entry",
+    "daily tracker"
+   ]
+  }
+ ]
+}
