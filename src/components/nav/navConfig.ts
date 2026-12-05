@@ -9,6 +9,7 @@ import {
   ShieldAlert,
   Activity,
   BookOpen,
+  NotebookPen,
   Zap,
   Clock,
   HeartPulse,
@@ -90,7 +91,7 @@ export const NAV_GROUPS: NavGroup[] = [
     icon: Brain,
     items: [
       { id: 'prefrontal', label: 'Focus / PFC', icon: BrainCircuit },
-      { id: 'journal', label: 'Journal', icon: BookOpen },
+      { id: 'journal', label: 'Journal', icon: NotebookPen },
       { id: 'recovery', label: 'Recovery', icon: HeartPulse },
       { id: 'neuroplasticity', label: 'Neuro', icon: Brain },
     ],
