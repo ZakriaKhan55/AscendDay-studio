@@ -2,10 +2,11 @@
 // day key, todayKey). No tracker -> no status; checked in -> done; open -> pending, risk from 20:00.
 // 2026-11-13: Exercise gets an open state. No workouts -> no status; one today -> done; any other
 // workout in state -> pending 'no workout today', never risk (rest days are normal).
+// 2026-12-05: Journal is open only once an entry exists (like Exercise).
 // 2026-11-13: all done shows the tick, not a count. Habits all done and Time tracker with every
 // block done/skipped carry no meta (Nav/ZoneSheet render meta text instead of the tick); while
 // open they keep "N left" / "done/total".
-import type { AddictionTracker, AppState, FocusSessionLog, Habit, RecoveryCheckin, TimeTrackerBlock, WorkoutLog } from '@/types';
+import type { AddictionTracker, AppState, FocusSessionLog, Habit, JournalEntry, RecoveryCheckin, TimeTrackerBlock, WorkoutLog } from '@/types';
 import { DEFAULT_STATE, DEFAULT_TIME_TRACKER_STATE } from '@/types';
 import { addDays, todayKey } from '../../time/dates';
 import { getNavStatuses } from '../navStatus';
@@ -221,4 +222,22 @@ eq(tt([]), undefined, 'no blocks today: no status');
   eq(pfc([focus('f1', YESTERDAY)])?.meta, undefined, 'pfc: no meta');
 }
 
-console.log('navStatus recovery + exercise + habits + time tracker + pfc: all assertions passed');
+// 17. Journal (2026-12-05): no entries ever -> no status (a new user is not nagged); one today -> done;
+// only older ones -> pending, risk from 20:00 (unchanged); deleted entries never reach state.
+{
+  const entry = (id: string, date: string): JournalEntry => ({
+    id, date, mood: 'neutral', content: 'x', pointsAwarded: false, createdAt: '2026-11-12T04:00:00.000Z',
+  });
+  const journal = (entries: JournalEntry[] | undefined, now: Date = MORNING) =>
+    getNavStatuses(stateWith({ journalEntries: entries as JournalEntry[] }), () => false, now).journal;
+  eq(journal([]), undefined, 'journal: no entries, no status');
+  eq(journal([], AT_RISK), undefined, 'journal: no entries after 20:00, no status');
+  eq(journal(undefined), undefined, 'journal: missing array, no status');
+  eq(journal([entry('j1', YESTERDAY), entry('j2', TODAY)], AT_RISK)?.tone, 'done', 'journal: entry today, done');
+  eq(journal([entry('j1', YESTERDAY)])?.tone, 'pending', 'journal: only older, pending');
+  eq(journal([entry('j1', YESTERDAY)])?.label, "today's entry not written yet", 'journal: open label');
+  eq(journal([entry('j1', YESTERDAY)], BEFORE_RISK)?.tone, 'pending', 'journal: 19:59:59 pending');
+  eq(journal([entry('j1', YESTERDAY)], AT_RISK)?.tone, 'risk', 'journal: risk from 20:00');
+}
+
+console.log('navStatus recovery + exercise + habits + time tracker + pfc + journal: all assertions passed');

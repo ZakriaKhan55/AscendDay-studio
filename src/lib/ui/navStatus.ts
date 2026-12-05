@@ -26,6 +26,10 @@ const RISK_HOUR = 20;
 /**
  * Today's status for each page that has a clear daily task. Pages without one get no entry
  * (no status is better than a made-up one). Pure and computed on every render, never cached.
+ *
+ * Keep in sync with ascend_send_daily_reminder (supabase/migrations/20261205140000_daily_reminder_follows_nav_status.sql):
+ * the 20:00 reminder lists exactly the pages this marks pending or risk, on the profile zone's day.
+ * Change both together (src/lib/ui/__tests__/navReminderParity.test.ts checks the shared fixtures).
  */
 export function getNavStatuses(state: AppState, isHabitDone: (habit: Habit) => boolean, now: Date = trustedNow()): NavStatuses {
   const today = todayKey(now);
@@ -63,11 +67,14 @@ export function getNavStatuses(state: AppState, isHabitDone: (habit: Habit) => b
         : { tone: late ? 'risk' : 'pending', meta: `${unreported} to report`, label: `${unreported} to report today` };
   }
 
-  // Journal: today's entry saved.
-  const journalDone = (state.journalEntries ?? []).some((e) => e.date === today);
-  statuses.journal = journalDone
-    ? { tone: 'done', label: "today's entry written" }
-    : { tone: late ? 'risk' : 'pending', label: "today's entry not written yet" };
+  // Journal: today's entry saved; open once any entry is in state, like Exercise (Zakria 2026-12-05:
+  // a user who never wrote one gets no status, and no nightly reminder for it).
+  const journalEntries = state.journalEntries ?? [];
+  if (journalEntries.some((e) => e.date === today)) {
+    statuses.journal = { tone: 'done', label: "today's entry written" };
+  } else if (journalEntries.length > 0) {
+    statuses.journal = { tone: late ? 'risk' : 'pending', label: "today's entry not written yet" };
+  }
 
   // Time tracker: today's blocks resolved (completed or skipped).
   const blocks = state.timeTracker?.dailyLogs?.[today] ?? [];
