@@ -9,7 +9,7 @@ import { useUnsavedChanges } from '@/lib/ui/unsavedChanges';
 import { STARTER_TEMPLATES, type PlanTemplate } from '@/data/planTemplates';
 import { PLAN_NAME_TAKEN, PLAN_TYPES, PLAN_TYPE_META, ownPlans } from './planMeta';
 import { nameTaken } from '@/lib/items/uniqueNames';
-import { PlanFields, type PlanFormValues } from './PlanFields';
+import { newPlanStep, PlanFields, type PlanFormValues } from './PlanFields';
 
 function blankValues(type: PlanType): PlanFormValues {
   return {
@@ -18,7 +18,7 @@ function blankValues(type: PlanType): PlanFormValues {
     category: 'Personal Growth',
     isPublic: false,
     reviewCadence: type === 'vision' ? 'weekly' : null,
-    steps: [{ title: '' }, { title: '' }, { title: '' }],
+    steps: [newPlanStep(), newPlanStep(), newPlanStep()],
     targetValue: 10,
     targetUnit: '',
     currentProgress: 0,
@@ -40,7 +40,7 @@ function templateValues(tpl: PlanTemplate): PlanFormValues {
     description: tpl.description,
     category: tpl.category,
     reviewCadence: tpl.reviewCadence ?? base.reviewCadence,
-    steps: tpl.steps ? tpl.steps.map((title) => ({ title })) : base.steps,
+    steps: tpl.steps ? tpl.steps.map((title) => newPlanStep(title)) : base.steps,
     targetValue: tpl.targetValue ?? base.targetValue,
     targetUnit: tpl.targetUnit ?? base.targetUnit,
     targetDate: tpl.targetInDays ? addDays(today, tpl.targetInDays) : '',

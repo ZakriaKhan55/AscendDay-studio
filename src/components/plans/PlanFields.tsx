@@ -2,7 +2,7 @@ import { ChevronDown, ChevronUp, Plus, Trash2 } from 'lucide-react';
 import { FieldRow, Input, NumberField, Select, Textarea } from '@/components/ui/primitives';
 import { TAP_TARGET } from '@/components/ui/primitives/shared';
 import { PLAN_CATEGORIES, type PlanType } from '@/types';
-import { earliestTargetDate } from '@/lib/time/dates';
+import { earliestTargetDate, uid } from '@/lib/time/dates';
 
 export interface PlanFormValues {
   title: string;
@@ -10,8 +10,9 @@ export interface PlanFormValues {
   category: string;
   isPublic: boolean;
   reviewCadence: 'weekly' | 'monthly' | null;
-  /** A step keeps its id while edited, so its completion stays with it. */
-  steps: { id?: string; title: string }[];
+  /** A step keeps its id while edited, so its completion stays with it. A step with no id yet has
+   *  a `key` (form only, never saved), so moving or removing rows keeps each row's own field. */
+  steps: { id?: string; key?: string; title: string }[];
   targetValue: number;
   targetUnit: string;
   currentProgress: number;
@@ -21,6 +22,11 @@ export interface PlanFormValues {
   startDate: string;
   targetReviewDate: string;
   firstNote: string;
+}
+
+/** A blank step for the form, with its own row key. */
+export function newPlanStep(title = ''): PlanFormValues['steps'][number] {
+  return { key: uid(), title };
 }
 
 export const TITLE_MAX = 80;
@@ -90,7 +96,7 @@ export function PlanFields({
         <fieldset className="space-y-2">
           <legend className="label mb-1">Steps</legend>
           {values.steps.map((step, idx) => (
-            <div key={step.id || `new-${idx}`} className="flex items-start gap-1">
+            <div key={step.id || step.key || `new-${idx}`} className="flex items-start gap-1">
               <Input
                 id={id(`step-${idx}`)}
                 aria-label={`Step ${idx + 1}`}
@@ -137,7 +143,7 @@ export function PlanFields({
           ))}
           <button
             type="button"
-            onClick={() => onChange({ steps: [...values.steps, { title: '' }] })}
+            onClick={() => onChange({ steps: [...values.steps, newPlanStep()] })}
             className="btn-ghost text-xs inline-flex items-center gap-1.5"
           >
             <Plus size={14} /> Add step
