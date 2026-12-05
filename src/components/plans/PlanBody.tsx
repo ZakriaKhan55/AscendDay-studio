@@ -116,7 +116,7 @@ export function PlanBody({ plan, actions, expanded }: { plan: AnyPlan; actions?:
       <div className="space-y-3">
         <div className="flex items-baseline justify-between text-xs">
           <span className="text-content-tertiary">
-            <span className="figure text-content-primary">{done}</span> of <span className="figure">{total}</span> steps
+            <span className="figure text-content-primary">{done}</span> of <span className="figure">{total}</span> {total === 1 ? 'step' : 'steps'}
           </span>
           {total > 0 && done === total && <span className="font-medium text-success-text">All done</span>}
         </div>
