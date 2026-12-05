@@ -4,7 +4,7 @@ import { BarChart } from '@/components/ui/charts';
 import { CountUp } from '@/components/ui/Motion';
 import { formatWeekdayDate as fullDay, formatWeekdayShort as weekday } from '@/lib/time/dates';
 import { habitDayPercent, type DayHabits, type DayPoints } from '@/lib/time/weeklyActivity';
-import { ptsText } from '@/lib/leagues/leagues';
+import { ptsText, ptUnit } from '@/lib/leagues/leagues';
 
 type Metric = 'points' | 'habits';
 
@@ -55,7 +55,7 @@ export function WeekActivityCard({ points, habits }: WeekActivityCardProps) {
             <>
               <div className="flex items-baseline gap-1.5">
                 <CountUp value={earned} className="text-4xl font-medium leading-none text-content-primary tabular-nums" />
-                <span className="text-sm text-content-muted">{earned === 1 ? 'pt' : 'pts'} earned</span>
+                <span className="text-sm text-content-muted">{ptUnit(earned)} earned</span>
                 {(lost > 0 || takenBack > 0) && (
                   <span className="figure ml-auto text-right text-xs text-warning-text">
                     {[lost > 0 && `${ptsText(-lost)} in penalties`, takenBack > 0 && `${ptsText(-takenBack)} taken back`].filter(Boolean).join(' · ')}

@@ -26,7 +26,7 @@ import { habitPointsMeta } from '@/components/habits/habitPointsMeta';
 import { addDays, formatDateLong, startOfWeek, todayKey } from '@/lib/time/dates';
 import { exerciseAmountText, topWorkouts } from '@/lib/items/exerciseSummary';
 import { ProgressRing } from '@/components/ui/charts';
-import { LEAGUE_CONFIG, pointsText, ptsText } from '@/lib/leagues/leagues';
+import { LEAGUE_CONFIG, pointsText, ptsText, ptUnit } from '@/lib/leagues/leagues';
 import { leagueNow } from '@/lib/time/leagueTime';
 import { leaguePeriodKey } from '@/lib/leagues/leagueStandingsRefresh';
 import { calculateBlockDurationMinutes, dayProgress, formatDurationHuman } from '@/lib/timeTracker/timeTracker';
@@ -682,7 +682,7 @@ function LeagueRow({ type, rank, points, status, navigate }: LeagueRowProps) {
           )}
           <span className="mt-1 block figure text-2xs text-content-muted">
             {/* 0 can also be points that penalties took back down, so never "No points yet". */}
-            <CountUp value={points} /> {points === 1 ? 'pt' : 'pts'}
+            <CountUp value={points} /> {ptUnit(points)}
           </span>
         </span>
       </a>

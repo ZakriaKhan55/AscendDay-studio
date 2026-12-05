@@ -9,7 +9,6 @@ import { recoveryCheckinBlock, recoveryDayActions, recoveryDayAwardId, recoveryP
 import { addDays, formatDateLong, todayKey, startOfWeek, parseDate } from '@/lib/time/dates';
 import { useLocalDayKey } from '@/lib/time/useLocalDayKey';
 import { RECOVERY_POINTS } from '@/lib/points/pointsConfig';
-import { pts } from '@/components/ui/HowItWorks';
 import { CapMeter } from '@/components/ui/CapMeter';
 import { HowItWorksButton, HowItWorksDialog, useHowItWorks } from '@/components/ui/HowItWorks';
 import { recoveryGuide } from '@/components/howItWorks/recovery';
@@ -21,6 +20,7 @@ import { useUnsavedChanges } from '@/lib/ui/unsavedChanges';
 import { FOCUS_RING, TAP_TARGET, cx } from '@/components/ui/primitives/shared';
 import { trustedNow } from '@/lib/time/clock';
 import { CRISIS_ELSEWHERE, CRISIS_LINES } from '@/lib/content/crisisLines';
+import { ptsText } from '@/lib/leagues/leagues';
 
 // Clean today / Slipped: one compact size and the same width, soft tints instead of a solid fill.
 const RECOVERY_DAY_BUTTON = cx('btn border px-3 py-1.5 text-xs min-w-[7.5rem] max-sm:flex-1', TAP_TARGET);
@@ -156,7 +156,7 @@ export function AddictionRecovery({ store }: { store: AppStore }) {
   const capReached = heldSeasonPoints >= RECOVERY_POINTS.seasonCap;
   const checkInLine = checkedToday
     ? todayPoints > 0
-      ? `+${pts(todayPoints)} for today.`
+      ? `${ptsText(todayPoints, true)} for today.`
       : 'No point for today.'
     : todayBlock === 'first-day'
       ? 'Check-ins earn from tomorrow, your first full day.'
@@ -164,7 +164,7 @@ export function AddictionRecovery({ store }: { store: AppStore }) {
         ? 'Your streak restarted today. Check-ins earn from tomorrow.'
         : capReached
           ? 'Season cap reached. You can still check in.'
-          : `Tap once a day for ${pts(RECOVERY_POINTS.perCheckin)}.`;
+          : `Tap once a day for ${ptsText(RECOVERY_POINTS.perCheckin)}.`;
   const checkIn = (day: string) => {
     store.checkInRecovery(day);
     showSuccessToast(day === today ? 'Checked in for today' : 'Checked in for yesterday', 'One day at a time.');

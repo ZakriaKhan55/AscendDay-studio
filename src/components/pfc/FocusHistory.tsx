@@ -12,6 +12,7 @@ import { useAsyncActionKey } from '@/lib/actions/useAsyncAction';
 import { TAP_TARGET } from '@/components/ui/primitives/shared';
 import { byNewest, groupByDay, timeOfDay, DAYS_PAGE } from './pfcLists';
 import { FocusLogEditDialog } from './FocusLogEditDialog';
+import { ptsText } from '@/lib/leagues/leagues';
 
 /** Today's points from these sessions (same rule as the server), for the delete message. */
 function todaysFocusPoints(logs: FocusSessionLog[], today: string): number {
@@ -68,7 +69,7 @@ export function FocusHistory({ store, today }: { store: AppStore; today: string 
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2">
-            {log.pointsAwarded > 0 && <span className="figure text-xs text-brand-text whitespace-nowrap">+{log.pointsAwarded} pts</span>}
+            {log.pointsAwarded > 0 && <span className="figure text-xs text-brand-text whitespace-nowrap">{ptsText(log.pointsAwarded, true)}</span>}
             <button
               type="button"
               onClick={() => setEditing(log)}

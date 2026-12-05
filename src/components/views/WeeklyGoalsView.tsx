@@ -31,6 +31,7 @@ import { deletedLinkNoun, heldWeekGoals, isGoalAchieved, isLinkedGoal, pointsLos
 import type { View } from '@/lib/app/views';
 import { WEEK_PARAM } from '@/lib/time/weekParam';
 import { useWeekRequest } from '@/components/weekly/useWeekRequest';
+import { ptsText } from '@/lib/leagues/leagues';
 
 const TREND_WEEKS = 8;
 const CARRY_OVER_LOOKBACK_WEEKS = 4;
@@ -245,7 +246,7 @@ export function WeeklyGoalsView({
   const deletePoints = deletingGoal && !isFutureWeek ? pointsLostOnDelete(allWeekGoals, deletingGoal.id, heldGoals) : 0;
   const deleteDescription = deletingGoal
     ? [
-        deletePoints > 0 ? `It counts toward ${selectedText}'s points, so ${deletePoints} pts come off.` : '',
+        deletePoints > 0 ? `It counts toward ${selectedText}'s points, so ${ptsText(deletePoints)} come off.` : '',
         deletingGoal.carriedOverFromGoalId ? "Its earlier week won't suggest it again." : '',
       ]
         .filter(Boolean)

@@ -128,7 +128,7 @@ export function Journal({ store }: { store: AppStore }) {
         await store.saveJournalEntry(mood, content);
         showSuccessToast(
           wasAwarded ? 'Journal updated' : 'Journal saved',
-          wasAwarded ? 'Your entry has been updated.' : `+${JOURNAL_POINTS.entryCompleted} points for today's entry.`
+          wasAwarded ? 'Your entry has been updated.' : `${ptsText(JOURNAL_POINTS.entryCompleted, true)} for today's entry.`
         );
       });
       if (focusStillInForm('journal-notes')) focusNext('journal-edit');
@@ -377,7 +377,7 @@ export function Journal({ store }: { store: AppStore }) {
                   </div>
                   <div className="flex items-center gap-2">
                     {existingToday.pointsAwarded && (
-                      <span className="figure text-xs text-brand-text">+{JOURNAL_POINTS.entryCompleted} pts</span>
+                      <span className="figure text-xs text-brand-text">{ptsText(JOURNAL_POINTS.entryCompleted, true)}</span>
                     )}
                     <button
                       id="journal-edit"
@@ -487,7 +487,7 @@ export function Journal({ store }: { store: AppStore }) {
                         ? 'Saving…'
                         : existingToday
                           ? 'Save changes'
-                          : `Save entry (+${JOURNAL_POINTS.entryCompleted} pts)`}
+                          : `Save entry (${ptsText(JOURNAL_POINTS.entryCompleted, true)})`}
                     </span>
                   </button>
                 </div>
@@ -591,7 +591,7 @@ export function Journal({ store }: { store: AppStore }) {
                 <MoodBadge mood={shownEntry.mood} />
                 <span className="figure text-xs text-content-muted">
                   {shownEntry.pointsAwarded ? (
-                    <span className="text-brand-text">+{JOURNAL_POINTS.entryCompleted} pts</span>
+                    <span className="text-brand-text">{ptsText(JOURNAL_POINTS.entryCompleted, true)}</span>
                   ) : (
                     'No points'
                   )}
@@ -624,7 +624,7 @@ export function Journal({ store }: { store: AppStore }) {
           'Your writing for this day is deleted for good.',
           deleteModalEntry?.pointsAwarded
             ? deletingToday
-              ? `Today's +${JOURNAL_POINTS.entryCompleted} points come off.`
+              ? `Today's ${ptsText(JOURNAL_POINTS.entryCompleted)} come off.`
               : 'The points you earned that day stay.'
             : '',
           deletingToday

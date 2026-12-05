@@ -3,16 +3,7 @@ import { Brain, Calendar, CalendarDays, ChevronRight, Trophy, WifiOff } from 'lu
 import { Button, cx, Dialog, Disclosure, EmptyState, PageColumns, Skeleton, TabPanel, Tabs } from '@/components/ui/primitives';
 import { AppStore } from '@/lib/store/store';
 import { LeagueArchive, LeagueCompetitor, LeagueType } from '@/types';
-import {
-  LEAGUE_CONFIG,
-  ARCHIVES_SHOWN_PER_TYPE,
-  boardMemberCount,
-  compareArchivesNewestFirst,
-  getArchivePeriodLabel,
-  getLeaguePeriodLabel,
-  getLocalResetDetail,
-  pointsText,
-} from '@/lib/leagues/leagues';
+import { LEAGUE_CONFIG, ARCHIVES_SHOWN_PER_TYPE, boardMemberCount, compareArchivesNewestFirst, getArchivePeriodLabel, getLeaguePeriodLabel, getLocalResetDetail, pointsText, ptsText } from '@/lib/leagues/leagues';
 import { leagueNow } from '@/lib/time/leagueTime';
 import { getCurrentTier } from '@/lib/leagues/tiers';
 import { leaguePeriodKey } from '@/lib/leagues/leagueStandingsRefresh';
@@ -398,7 +389,7 @@ export function Leagues({ store, onOpenAuth }: LeaguesProps) {
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-sm font-medium text-content-secondary">{getArchivePeriodLabel(archive)}</span>
                           <span className="block text-xs text-content-muted">
-                            Finished #{archive.userRank} · {archive.userPoints.toLocaleString()} pts
+                            Finished #{archive.userRank} · {ptsText(archive.userPoints)}
                           </span>
                           {isProvisional(archive) && (
                             <span className="block text-2xs text-content-muted">Final standings in up to 2 days</span>
@@ -452,7 +443,7 @@ export function Leagues({ store, onOpenAuth }: LeaguesProps) {
                       <TierBadge totalPoints={c.points} size="sm" showName={false} />
                     </span>
                   )}
-                  <span className="figure shrink-0 text-sm text-content-primary">{c.points.toLocaleString()} pts</span>
+                  <span className="figure shrink-0 text-sm text-content-primary">{ptsText(c.points)}</span>
                 </li>
               ))}
             </ol>

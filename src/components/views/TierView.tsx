@@ -8,7 +8,7 @@ import { CountUp, Reveal } from '@/components/ui/Motion';
 import { PageHero } from '@/components/ui/PageHero';
 import { TIER_ICONS } from '@/components/ui/TierBadge';
 import { LeagueCountdown } from '@/components/ui/LeagueCountdown';
-import { getLocalResetDetail, sortPointsNewestFirst } from '@/lib/leagues/leagues';
+import { getLocalResetDetail, sortPointsNewestFirst, ptsText } from '@/lib/leagues/leagues';
 import { getSeasonNumber, getSeasonStart, leagueNow } from '@/lib/time/leagueTime';
 import { leaguePeriodKey } from '@/lib/leagues/leagueStandingsRefresh';
 import { trustedNow } from '@/lib/time/clock';
@@ -184,7 +184,7 @@ export function TierView({ store }: { store: AppStore }) {
                             )}
                           </div>
                           <span className="figure shrink-0 text-sm text-content-muted">
-                            {tier.minPoints.toLocaleString()} pts
+                            {ptsText(tier.minPoints)}
                           </span>
                         </div>
                         {tier.description && (
