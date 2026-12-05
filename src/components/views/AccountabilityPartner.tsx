@@ -105,7 +105,9 @@ export function AccountabilityPartner({ store, onNavigate }: { store: AppStore; 
 
   const [inviteModalOpen, setInviteModalOpen] = useState(false);
   const [challengeModalOpen, setChallengeModalOpen] = useState(false);
-  const [removeConfirmOpen, setRemoveConfirmOpen] = useState(false);
+  // The partner the Remove confirm acts on, fixed when it opens (a realtime change of the shown
+  // partner must not retarget an open confirm).
+  const [partnerToRemove, setPartnerToRemove] = useState<{ id: string; name: string | null } | null>(null);
   const [challengeToDelete, setChallengeToDelete] = useState<SharedChallenge | null>(null);
   const [inviteToCancel, setInviteToCancel] = useState<PartnerInvite | null>(null);
 
@@ -168,6 +170,8 @@ export function AccountabilityPartner({ store, onNavigate }: { store: AppStore; 
   const amUser1 = activePartnership ? isPartnershipUser1(activePartnership, currentUser?.id, currentUsername) : true;
   const partnerName = activePartnership ? (amUser1 ? activePartnership.user2Username : activePartnership.user1Username) : null;
   const partnerUserId = activePartnership ? (amUser1 ? activePartnership.user2Id : activePartnership.user1Id) : null;
+  // Gone meanwhile (the partner removed you): the confirm closes instead of acting on another one.
+  const removeTarget = partnerToRemove && partnerships.some((p) => p.id === partnerToRemove.id) ? partnerToRemove : null;
   // The partner's ticks are stored on their own local day: judge "done today" on that day (the
   // viewer's day only until the partner's timezone is known).
   const otherUserIds = useMemo(
@@ -1104,7 +1108,7 @@ export function AccountabilityPartner({ store, onNavigate }: { store: AppStore; 
                   </div>
                   <button
                     type="button"
-                    onClick={() => setRemoveConfirmOpen(true)}
+                    onClick={() => activePartnership && setPartnerToRemove({ id: activePartnership.id, name: partnerName })}
                     aria-label={`Remove ${partnerName} as partner`}
                     title="Remove partner"
                     className={`shrink-0 p-2 rounded-lg text-content-muted hover:text-rose-theme hover:bg-rose-500/10 transition-colors ${TAP_TARGET}`}
@@ -1532,22 +1536,21 @@ export function AccountabilityPartner({ store, onNavigate }: { store: AppStore; 
       </Dialog>
 
       <ConfirmDeleteModal
-        open={removeConfirmOpen}
-        onClose={() => setRemoveConfirmOpen(false)}
+        open={Boolean(removeTarget)}
+        onClose={() => setPartnerToRemove(null)}
         onConfirm={async () => {
-          if (!activePartnership) return;
-          const id = activePartnership.id;
-          const name = partnerName;
+          if (!removeTarget) return;
+          const { id, name } = removeTarget;
           await executeWithKey(`remove_partner_${id}`, async () => {
             await store.endPartnership(id);
-            setRemoveConfirmOpen(false);
+            setPartnerToRemove(null);
             showSuccessToast('Partner removed', `${name} is no longer your partner.`);
           });
         }}
-        isDeleting={activePartnership ? isKeyLoading(`remove_partner_${activePartnership.id}`) : false}
-        title={`Remove ${partnerName || 'partner'}?`}
-        itemName={partnerName || undefined}
-        description={`Your challenges with ${partnerName} are deleted for both of you, and ${partnerName} is told.`}
+        isDeleting={removeTarget ? isKeyLoading(`remove_partner_${removeTarget.id}`) : false}
+        title={`Remove ${removeTarget?.name || 'partner'}?`}
+        itemName={removeTarget?.name || undefined}
+        description={`Your challenges with ${removeTarget?.name} are deleted for both of you, and ${removeTarget?.name} is told.`}
         confirmText="Remove partner"
       />
 
