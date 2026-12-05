@@ -64,6 +64,9 @@ function ordinal(n: number): string {
 }
 
 /** Server archives are recomputed for 48 hours after the period ends; until then they can change. */
+/** An archive's identity; an old one saved without an id is known by its league and end time. */
+const archiveKey = (archive: LeagueArchive) => archive.id ?? `${archive.type}:${archive.archivedAt}`;
+
 function isProvisional(archive: LeagueArchive): boolean {
   return archive.source === 'server' && archive.final !== true;
 }
@@ -150,7 +153,7 @@ export function Leagues({ store, onOpenAuth }: LeaguesProps) {
     .sort(compareArchivesNewestFirst)
     .slice(0, ARCHIVES_SHOWN_PER_TYPE);
   // Looked up live so a sync that removes the archive closes the dialog instead of leaving it empty.
-  const openArchive = openArchiveId ? store.state.leagueArchives.find((a) => a.id === openArchiveId) ?? null : null;
+  const openArchive = openArchiveId ? store.state.leagueArchives.find((a) => archiveKey(a) === openArchiveId) ?? null : null;
 
   const currentUser = store.state.currentUser;
   // Partners see each other's stats in the profile dialog (same rule as the server, audit L19).
@@ -377,10 +380,10 @@ export function Leagues({ store, onOpenAuth }: LeaguesProps) {
               ) : (
                 <ul className="card divide-y divide-overlay-subtle overflow-hidden">
                   {archives.map((archive) => (
-                    <li key={archive.id ?? archive.archivedAt}>
+                    <li key={archiveKey(archive)}>
                       <button
                         type="button"
-                        onClick={() => setOpenArchiveId(archive.id ?? null)}
+                        onClick={() => setOpenArchiveId(archiveKey(archive))}
                         className="flex w-full items-center gap-3 p-4 text-left transition-colors hover:bg-overlay-subtle"
                       >
                         <span className={cx(LEAGUE_TONE_CLASS[archive.type], 'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg')}>
