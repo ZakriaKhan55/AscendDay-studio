@@ -17,6 +17,7 @@ import { getCapStatus } from '@/lib/points/capStatus';
 import { readingAmountText } from '@/lib/reading/readingAmount';
 import { ptsText } from '@/lib/leagues/leagues';
 import { trustedNow } from '@/lib/time/clock';
+import { confirmLeave } from '@/lib/ui/unsavedChanges';
 import { PREVIEW_EARN_LABEL, PREVIEW_MAX_LABEL, previewCapReachedText, readingProgressPreview } from '@/lib/points/practicePreviews';
 import { LATE_POINTS_TEXT, useTimezoneWait } from '@/lib/time/useTimezoneWait';
 import { CapMeterConnected } from '@/components/ui/CapMeterConnected';
@@ -103,12 +104,17 @@ export function ReadingHub({ store }: { store: AppStore }) {
   const [startCurated, setStartCurated] = useState<{ book: CuratedBook | null; key: number }>({ book: null, key: 0 });
   const openFinish = (book: UserBook) => setFinishBookId((s) => ({ id: book.id, key: s.key + 1 }));
 
-  const changeTab = (tab: ReadingHubTab) => {
-    setActiveTab(tab);
-    // Filters belong to the list they were set on; a hidden filter would hide books.
-    setSearchQuery('');
-    setCategoryFilter('all');
-  };
+  // A tab with unsaved Reorder moves asks to discard them first; coming back opens the list, not
+  // a stale Reorder.
+  const changeTab = (tab: ReadingHubTab) =>
+    confirmLeave(() => {
+      setReordering(false);
+      setReorderingReading(false);
+      setActiveTab(tab);
+      // Filters belong to the list they were set on; a hidden filter would hide books.
+      setSearchQuery('');
+      setCategoryFilter('all');
+    });
 
   // Hero and chart numbers, computed live.
   // Rolls at local midnight like the other day-scoped pages (streak, Last 7 days, points today).
