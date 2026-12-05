@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react';
 import type { DecisionLog } from '@/types';
-import { Dialog, Form, Input, Textarea, useFormController } from '@/components/ui/primitives';
+import { Dialog, Form, Input, Textarea } from '@/components/ui/primitives';
 import { todayKey } from '@/lib/time/dates';
 import { useUnsavedChanges } from '@/lib/ui/unsavedChanges';
-import { toUserMessage } from '@/lib/app/userMessage';
 
 /**
  * Log a decision, or (with `editing`) change its words: title, why, expected outcome, and the
@@ -20,7 +19,8 @@ export function DecisionFormDialog({
   onClose: () => void;
   onSave: (title: string, rationale: string, expectedOutcome: string, revisitDate: string) => void;
   editing?: DecisionLog | null;
-  onSaveEdit?: (id: string, changes: { title: string; rationale: string; expectedOutcome: string; reflection?: string }) => Promise<void> | void;
+  /** Saves on the device at once (closes the dialog); a throw shows in the form's bubble. */
+  onSaveEdit?: (id: string, changes: { title: string; rationale: string; expectedOutcome: string; reflection?: string }) => void;
 }) {
   const [title, setTitle] = useState('');
   const [rationale, setRationale] = useState('');
@@ -28,8 +28,6 @@ export function DecisionFormDialog({
   const [revisit, setRevisit] = useState(() => todayKey());
   const [reflection, setReflection] = useState('');
   const editReflection = Boolean(editing?.isReflected);
-  const issues = useFormController();
-  const [saving, setSaving] = useState(false);
   const form = useUnsavedChanges(open && editing ? editing.id : open, [title, rationale, outcome, revisit, reflection], {
     key: editing ? 'pfc-decision-edit' : 'pfc-decision',
     restore: ([t, r, o, v, x]) => {
@@ -63,16 +61,7 @@ export function DecisionFormDialog({
         expectedOutcome: outcome.trim(),
         ...(editReflection ? { reflection: reflection.trim() } : {}),
       };
-      setSaving(true);
-      void (async () => {
-        try {
-          await onSaveEdit?.(id, changes);
-        } catch (err) {
-          issues.showError(toUserMessage(err, "Couldn't save. Try again."));
-        } finally {
-          setSaving(false);
-        }
-      })();
+      onSaveEdit?.(id, changes);
       return;
     }
     onSave(title.trim(), rationale.trim(), outcome.trim(), revisit);
@@ -90,13 +79,13 @@ export function DecisionFormDialog({
           <button type="button" onClick={() => form.confirmDiscard(onClose)} className="btn-secondary">
             Cancel
           </button>
-          <button type="submit" form="pfc-decision-form" className="btn-primary" disabled={saving}>
+          <button type="submit" form="pfc-decision-form" className="btn-primary">
             {editing ? 'Save changes' : 'Save decision'}
           </button>
         </>
       }
     >
-      <Form id="pfc-decision-form" onSubmit={submit} controller={issues} className="space-y-4">
+      <Form id="pfc-decision-form" onSubmit={submit} className="space-y-4">
         <Input
           id="pfc-decision-title"
           label="Decision"

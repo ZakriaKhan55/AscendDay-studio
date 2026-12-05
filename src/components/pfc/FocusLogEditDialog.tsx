@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { FocusSessionLog } from '@/types';
-import { Dialog, Form, Input, Textarea, useFormController } from '@/components/ui/primitives';
+import { Dialog, Form, Input, Textarea } from '@/components/ui/primitives';
 import { useUnsavedChanges } from '@/lib/ui/unsavedChanges';
-import { toUserMessage } from '@/lib/app/userMessage';
 import { formatDateLong } from '@/lib/time/dates';
 import { FOCUS_REFLECTION_MAX, FOCUS_TASK_MAX } from '@/lib/focus/pfcLogEdits';
 import { timeOfDay } from './pfcLists';
@@ -15,12 +14,11 @@ export function FocusLogEditDialog({
 }: {
   log: FocusSessionLog | null;
   onClose: () => void;
-  onSave: (taskName: string, reflection: string) => Promise<void> | void;
+  /** Saves on the device at once (closes the dialog); a throw shows in the form's bubble. */
+  onSave: (taskName: string, reflection: string) => void;
 }) {
   const [taskName, setTaskName] = useState('');
   const [reflection, setReflection] = useState('');
-  const issues = useFormController();
-  const [saving, setSaving] = useState(false);
   const form = useUnsavedChanges(log?.id ?? null, [taskName, reflection] as [string, string], {
     key: 'pfc-focus-edit',
     restore: ([t, r]) => {
@@ -35,21 +33,10 @@ export function FocusLogEditDialog({
     setReflection(log.reflection || '');
   }, [log?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const run = async (save: () => Promise<void> | void) => {
-    setSaving(true);
-    try {
-      await save();
-    } catch (err) {
-      issues.showError(toUserMessage(err, "Couldn't save. Try again."));
-    } finally {
-      setSaving(false);
-    }
-  };
-
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!log || !taskName.trim()) return;
-    void run(() => onSave(taskName.trim(), reflection.trim()));
+    onSave(taskName.trim(), reflection.trim());
   };
 
   const at = log ? timeOfDay(log.createdAt) : '';
@@ -67,13 +54,13 @@ export function FocusLogEditDialog({
           <button type="button" onClick={() => form.confirmDiscard(onClose)} className="btn-secondary">
             Cancel
           </button>
-          <button type="submit" form="pfc-focus-edit-form" className="btn-primary" disabled={saving}>
+          <button type="submit" form="pfc-focus-edit-form" className="btn-primary">
             Save changes
           </button>
         </>
       }
     >
-      <Form id="pfc-focus-edit-form" onSubmit={submit} controller={issues} className="space-y-4">
+      <Form id="pfc-focus-edit-form" onSubmit={submit} className="space-y-4">
         <Input
           id="pfc-focus-edit-task"
           label="What did you focus on?"

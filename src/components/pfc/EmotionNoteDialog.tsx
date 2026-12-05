@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { EmotionLog } from '@/types';
-import { Dialog, Form, Textarea, useFormController } from '@/components/ui/primitives';
+import { Dialog, Form, Textarea } from '@/components/ui/primitives';
 import { useUnsavedChanges } from '@/lib/ui/unsavedChanges';
-import { toUserMessage } from '@/lib/app/userMessage';
 import { formatDateLong } from '@/lib/time/dates';
 import { EMOTION_CONTEXT_MAX } from '@/lib/focus/pfcLogEdits';
 import { localDayOf, timeOfDay } from './pfcLists';
@@ -15,32 +14,20 @@ export function EmotionNoteDialog({
 }: {
   log: EmotionLog | null;
   onClose: () => void;
-  onSave: (context: string) => Promise<void> | void;
+  /** Saves on the device at once (closes the dialog); a throw shows in the form's bubble. */
+  onSave: (context: string) => void;
 }) {
   const [context, setContext] = useState('');
-  const issues = useFormController();
-  const [saving, setSaving] = useState(false);
   const form = useUnsavedChanges(log?.id ?? null, context, { key: 'pfc-emotion-edit', restore: setContext });
 
   useEffect(() => {
     if (log) setContext(log.context || '');
   }, [log?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const run = async (save: () => Promise<void> | void) => {
-    setSaving(true);
-    try {
-      await save();
-    } catch (err) {
-      issues.showError(toUserMessage(err, "Couldn't save. Try again."));
-    } finally {
-      setSaving(false);
-    }
-  };
-
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!log) return;
-    void run(() => onSave(context.trim()));
+    onSave(context.trim());
   };
 
   const day = log ? localDayOf(log.date) : '';
@@ -59,13 +46,13 @@ export function EmotionNoteDialog({
           <button type="button" onClick={() => form.confirmDiscard(onClose)} className="btn-secondary">
             Cancel
           </button>
-          <button type="submit" form="pfc-emotion-edit-form" className="btn-primary" disabled={saving}>
+          <button type="submit" form="pfc-emotion-edit-form" className="btn-primary">
             Save changes
           </button>
         </>
       }
     >
-      <Form id="pfc-emotion-edit-form" onSubmit={submit} controller={issues}>
+      <Form id="pfc-emotion-edit-form" onSubmit={submit}>
         <Textarea
           id="pfc-emotion-edit-context"
           label="What triggered it?"
