@@ -7,6 +7,7 @@ import { earliestTargetDate, isNewPastDate, todayKey, uid } from '@/lib/time/dat
 import { useUnsavedChanges } from '@/lib/ui/unsavedChanges';
 import { toUserMessage } from '@/lib/app/userMessage';
 import { nameTaken, sameName } from '@/lib/items/uniqueNames';
+import { SUBTASK_TITLE_MAX } from '@/lib/items/itemEdits';
 import { dateBounds, sanitizeDate, subtasksToSave } from './hierarchyFormRules';
 import { goalSwitchOffOutcome, projectSwitchOffOutcome } from './hierarchy';
 
@@ -606,7 +607,7 @@ export function TaskFormDialog({
                       const title = e.target.value;
                       setSubtasks((prev) => prev.map((x) => (x.id === st.id ? { ...x, title } : x)));
                     }}
-                    maxLength={120}
+                    maxLength={SUBTASK_TITLE_MAX}
                     autoComplete="off"
                     className={`min-h-9 w-full min-w-0 rounded-lg border border-transparent bg-transparent px-2 py-1 text-base focus:border-emerald-500/50 focus:outline-none sm:text-sm ${st.completed ? 'text-content-muted line-through' : 'text-content-secondary'}`}
                   />
@@ -631,7 +632,7 @@ export function TaskFormDialog({
               placeholder="Add a subtask"
               value={newSubtask}
               onChange={(e) => setNewSubtask(e.target.value)}
-              maxLength={120}
+              maxLength={SUBTASK_TITLE_MAX}
               autoComplete="off"
               enterKeyHint="enter"
               onKeyDown={(e) => {

@@ -363,7 +363,7 @@ export function TaskRow({
                         setNewSubtask(e.target.value);
                         setSubtaskError(null);
                       }}
-                      maxLength={120}
+                      maxLength={SUBTASK_TITLE_MAX}
                       enterKeyHint="enter"
                       className="min-h-9 w-full rounded-lg border border-overlay-default bg-bg-900 px-2.5 py-1 text-base text-content-secondary placeholder:text-content-subtle focus:border-emerald-500/50 focus:outline-none sm:text-xs"
                     />
