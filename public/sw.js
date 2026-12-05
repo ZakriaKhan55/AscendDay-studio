@@ -9,6 +9,10 @@ const MARKETING_CACHE_NAME = 'ascend-marketing-v1';
 const MARKETING_PAGE = /^\/(?:|features|features\/[a-z-]+|about|contact|privacy|terms|404)$/;
 // The app's own pages (src/lib/views.ts through routes.ts; KEEP IN SYNC, checked by
 // vercelConfig.test.ts). A window on one of them runs the app; see openFromNotification.
+// /login and /signup are the app shell with the sign-in page's own <title> and <h1> (src/marketing/prerender.ts
+// shellWithHead). After sign-in the app moves by history, so keeping them as the shell would open the
+// installed app offline under "Sign in to AscendDay": they are kept only while no other copy is.
+const SIGN_IN_PAGE = /^\/(?:login|signup)$/;
 const APP_VIEW_PAGE = /^\/(?:dashboard|habits|time-tracker|weekly-goals|projects-goals|journal|exercise|reading|skills|bad-habits|recovery|prefrontal-cortex|neuroplasticity|lessons|plans|partner|leagues|tiers|settings|feedback|report-bug|suggest-idea)$/;
 // Before 2026-10-21 every page was the app under one key here; its copy seeds the shell cache once.
 const OLD_PAGE_CACHE_NAME = 'ascend-pages-v1';
@@ -65,7 +69,7 @@ self.addEventListener('fetch', (event) => {
   if (url.pathname.startsWith('/assets/')) {
     event.respondWith(cacheFirstAsset(event, request));
   } else if (request.mode === 'navigate') {
-    event.respondWith(MARKETING_PAGE.test(url.pathname) ? marketingPage(event, request, url.pathname) : appPage(event, request));
+    event.respondWith(MARKETING_PAGE.test(url.pathname) ? marketingPage(event, request, url.pathname) : appPage(event, request, url.pathname));
   } else if (!url.search && STATIC_FILE.test(url.pathname)) {
     event.respondWith(networkFirst(event, request, STATIC_CACHE_NAME, request));
   }
@@ -96,13 +100,21 @@ async function networkFirst(event, request, cacheName, cacheKey) {
 
 // An app page: network first; a good HTML answer is the shell to keep; offline, the kept shell.
 // Only HTML is kept: an address typed in the bar that is not a page (/manifest.json, /robots.txt,
-// /sitemap.xml, an icon) also arrives here, and its file must not replace the offline app.
-async function appPage(event, request) {
+// /sitemap.xml, an icon) also arrives here, and its file must not replace the offline app. A sign-in
+// page is kept only as a first copy (SIGN_IN_PAGE).
+async function appPage(event, request, path) {
   try {
     const response = await fetch(request);
     if (response.ok && (response.headers.get('content-type') || '').includes('text/html')) {
       const copy = response.clone();
-      keepInBackground(event, caches.open(SHELL_CACHE_NAME).then((cache) => cache.put(SHELL_KEY, copy)));
+      const signIn = SIGN_IN_PAGE.test(path);
+      keepInBackground(
+        event,
+        caches.open(SHELL_CACHE_NAME).then(async (cache) => {
+          if (signIn && (await cache.match(SHELL_KEY))) return;
+          await cache.put(SHELL_KEY, copy);
+        })
+      );
     }
     return response;
   } catch (error) {

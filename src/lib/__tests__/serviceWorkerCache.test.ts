@@ -5,6 +5,8 @@
 //   SW2 (CR-01-10) every cache write made after the answer is tied to its fetch event (waitUntil),
 //                  so the worker is not stopped before the copy is saved.
 //   SW3 (CR-01-11) a build file whose copy cannot be saved (storage full) is still answered.
+//   SW4 (audit 2026-12-05 L6) /login and /signup (the shell with the sign-in head and <h1>) never
+//                  replace a kept shell; they are kept only when no shell is kept yet.
 import serviceWorker from '../../../public/sw.js?raw';
 
 function assert(condition: boolean, msg: string) {
@@ -127,5 +129,18 @@ assert((await (asset as { response: Response }).response.text()) === 'console.lo
 assert(stores.get('ascend-assets-v2')?.has(`${ORIGIN}/assets/page-b2.js`) !== true, 'SW3: not kept');
 putFails = false;
 console.log('✓ SW3 a build file is answered when its copy cannot be saved');
+
+// SW4: a sign-in page is the shell's last resort, never its replacement.
+answer = html('<h1>Sign in to AscendDay</h1>');
+await dispatch('/login', 'navigate');
+await dispatch('/signup', 'navigate');
+assert((await shell()?.clone().text()) === '<div id="root">v2</div>', 'SW4: /login and /signup do not replace the kept shell');
+stores.get('ascend-shell-v1')!.clear();
+await dispatch('/login', 'navigate');
+assert((await shell()?.clone().text()) === '<h1>Sign in to AscendDay</h1>', 'SW4: with no shell kept, /login is kept');
+answer = html('<div id="root">v3</div>');
+await dispatch('/dashboard', 'navigate');
+assert((await shell()?.clone().text()) === '<div id="root">v3</div>', 'SW4: the next app page replaces a kept sign-in page');
+console.log('✓ SW4 a sign-in page never replaces the kept app shell');
 
 console.log('serviceWorkerCache: all passed');
