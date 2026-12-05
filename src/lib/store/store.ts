@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { RealtimeChannel } from '@supabase/supabase-js';
 import type {
   AppState,
   UserProfile,
@@ -1900,6 +1901,8 @@ export function useAppState() {
         return;
       }
       const fetchedNotifs = await fetchNotificationsSupabase(userId);
+      // Signed out or switched while the read ran: that inbox is not the one on screen now.
+      if (disposed) return;
       if (!fetchedNotifs) {
         // A failed fetch keeps the list on screen; the panel says it couldn't refresh.
         setNotificationsStatus('failed');
@@ -1907,6 +1910,7 @@ export function useAppState() {
       }
       setNotificationsStatus('ready');
       setState((prev) => {
+        if (prev.currentUser?.id !== userId) return prev;
         const merged = mergeFetchedNotifications(prev, fetchedNotifs);
         if (JSON.stringify(prev.notifications ?? []) === JSON.stringify(merged)) return prev;
         return { ...prev, notifications: merged };
@@ -2107,7 +2111,7 @@ export function useAppState() {
     const syncPartnerDataLive = singleFlight(fetchPartnerDataLive);
     partnersRefreshRef.current = syncPartnerDataLive;
 
-    let pollInterval: any = null;
+    let pollInterval: ReturnType<typeof setInterval> | null = null;
     // Set first in the cleanup: removeChannel reports CLOSED to the subscribe callback afterwards,
     // which must not start a poll that no cleanup would ever stop.
     let disposed = false;
@@ -2135,19 +2139,19 @@ export function useAppState() {
     };
 
     let isSubscribed = false;
-    let channel: any = null;
+    let channel: RealtimeChannel | null = null;
     if (isSupabaseConfigured) {
       // The name is matched by ACCOUNT_CHANNEL_TOPIC in auth.ts (closed before sign-out).
       channel = supabase
         .channel(`social_realtime_${userId}`)
         .on('postgres_changes', { event: '*', schema: 'public', table: 'partner_invites' }, (payload) => {
-          const deletedId = payload.eventType === 'DELETE' ? (payload.old as any)?.id : undefined;
+          const deletedId = payload.eventType === 'DELETE' ? (payload.old as { id?: string } | undefined)?.id : undefined;
           if (deletedId) applyPartnerEventLive({ kind: 'inviteDeleted', id: deletedId });
           else partnerRefetchEvent.current = ++partnerReadSeq.current;
           syncPartnerDataLive();
         })
         .on('postgres_changes', { event: '*', schema: 'public', table: 'partnerships' }, (payload) => {
-          const deletedId = payload.eventType === 'DELETE' ? (payload.old as any)?.id : undefined;
+          const deletedId = payload.eventType === 'DELETE' ? (payload.old as { id?: string } | undefined)?.id : undefined;
           if (deletedId) applyPartnerEventLive({ kind: 'partnershipDeleted', id: deletedId });
           else partnerRefetchEvent.current = ++partnerReadSeq.current;
           syncPartnerDataLive();
@@ -2160,14 +2164,14 @@ export function useAppState() {
             !!partnershipId && (stateRef.current?.partnerships || []).some((p) => p.id === partnershipId);
           let needsRefetch = true;
           if (payload.eventType === 'DELETE') {
-            const deletedId = (payload.old as any)?.id;
+            const deletedId = (payload.old as { id?: string } | undefined)?.id;
             // A DELETE carries only the id: the pact on screen says which partnership it was in.
             needsRefetch = !knownPartnership(
               (stateRef.current?.sharedChallenges || []).find((c) => c.id === deletedId)?.partnershipId
             );
             if (deletedId) applyPartnerEventLive({ kind: 'pactDeleted', id: deletedId });
           } else if (payload.eventType === 'UPDATE' || payload.eventType === 'INSERT') {
-            const row = payload.new as any;
+            const row = payload.new as { id?: string; partnership_id?: string } | undefined;
             needsRefetch = !knownPartnership(row?.partnership_id);
             if (row && row.id) {
               const incomingChallenge = sharedChallengeFromRow(row);
