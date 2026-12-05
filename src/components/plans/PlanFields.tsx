@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from 'react';
 import { ChevronDown, ChevronUp, Plus, Trash2 } from 'lucide-react';
 import { FieldRow, Input, NumberField, Select, Textarea } from '@/components/ui/primitives';
 import { TAP_TARGET } from '@/components/ui/primitives/shared';
@@ -61,10 +62,35 @@ export function PlanFields({
   const id = (name: string) => `${idPrefix}-${name}`;
   const setStep = (index: number, title: string) =>
     onChange({ steps: values.steps.map((s, i) => (i === index ? { ...s, title } : s)) });
+  // A move that takes the row to the top or bottom disables the arrow just pressed, and Remove takes
+  // away the pressed button itself; either would drop focus to the page. Focus goes to the row's other
+  // arrow (and stays on the pressed one otherwise), and after Remove to the next step's field.
+  const pendingFocus = useRef<{ index: number; dir: 'up' | 'down' | 'remove' } | null>(null);
+  const addStepRef = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    const was = pendingFocus.current;
+    if (!was) return;
+    pendingFocus.current = null;
+    const byId = (name: string) => document.getElementById(id(name)) as HTMLButtonElement | HTMLInputElement | null;
+    let target: HTMLButtonElement | HTMLInputElement | null;
+    if (was.dir === 'remove') {
+      target = byId(`step-${Math.min(was.index, values.steps.length - 1)}`) ?? addStepRef.current;
+    } else {
+      const [same, other] = was.dir === 'up' ? ['up', 'down'] : ['down', 'up'];
+      const first = byId(`step-${was.index}-${same}`);
+      target = first && !first.disabled ? first : byId(`step-${was.index}-${other}`);
+    }
+    if (target && !target.disabled && document.activeElement !== target) target.focus();
+  });
+  // Only when the pressed button had focus (keyboard, or a click that focused it).
+  const noteFocus = (e: React.MouseEvent<HTMLButtonElement>, index: number, dir: 'up' | 'down' | 'remove') => {
+    if (document.activeElement === e.currentTarget) pendingFocus.current = { index, dir };
+  };
   // A step moves with its id, so its done state goes with it.
-  const moveStep = (index: number, delta: number) => {
+  const moveStep = (e: React.MouseEvent<HTMLButtonElement>, index: number, delta: number) => {
     const to = index + delta;
     if (to < 0 || to >= values.steps.length) return;
+    noteFocus(e, to, delta < 0 ? 'up' : 'down');
     const steps = [...values.steps];
     [steps[index], steps[to]] = [steps[to], steps[index]];
     onChange({ steps });
@@ -111,7 +137,8 @@ export function PlanFields({
                 <>
                   <button
                     type="button"
-                    onClick={() => moveStep(idx, -1)}
+                    id={id(`step-${idx}-up`)}
+                    onClick={(e) => moveStep(e, idx, -1)}
                     disabled={idx === 0}
                     className={`mt-1 text-content-muted hover:text-content-primary disabled:pointer-events-none disabled:opacity-30 ${TAP_TARGET}`}
                     aria-label={`Move step ${idx + 1} up`}
@@ -120,7 +147,8 @@ export function PlanFields({
                   </button>
                   <button
                     type="button"
-                    onClick={() => moveStep(idx, 1)}
+                    id={id(`step-${idx}-down`)}
+                    onClick={(e) => moveStep(e, idx, 1)}
                     disabled={idx === values.steps.length - 1}
                     className={`mt-1 text-content-muted hover:text-content-primary disabled:pointer-events-none disabled:opacity-30 ${TAP_TARGET}`}
                     aria-label={`Move step ${idx + 1} down`}
@@ -132,7 +160,10 @@ export function PlanFields({
               {values.steps.length > 1 && (
                 <button
                   type="button"
-                  onClick={() => onChange({ steps: values.steps.filter((_, i) => i !== idx) })}
+                  onClick={(e) => {
+                    noteFocus(e, idx, 'remove');
+                    onChange({ steps: values.steps.filter((_, i) => i !== idx) });
+                  }}
                   className={`mt-1 text-content-muted hover:text-rose-theme ${TAP_TARGET}`}
                   aria-label={`Remove step ${idx + 1}`}
                 >
@@ -142,6 +173,7 @@ export function PlanFields({
             </div>
           ))}
           <button
+            ref={addStepRef}
             type="button"
             onClick={() => onChange({ steps: [...values.steps, newPlanStep()] })}
             className="btn-ghost text-xs inline-flex items-center gap-1.5"
