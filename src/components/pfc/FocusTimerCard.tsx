@@ -36,6 +36,7 @@ import { useFocusCountdown, useFocusSession } from './FocusSessionProvider';
 import { FocusBreakDialog } from './FocusBreakDialog';
 import { notificationPermission, requestNotificationPermission } from './focusNotifications';
 import { previewCapReachedText } from '@/lib/points/practicePreviews';
+import { ptsText } from '@/lib/leagues/leagues';
 
 /** Projects' "Start focus" hands its task title over once (the page clears it after its first render). */
 function pendingTask(): string | null {
@@ -47,9 +48,7 @@ function pendingTask(): string | null {
   }
 }
 
-const pts = (n: number) => `${n} ${n === 1 ? 'pt' : 'pts'}`;
-
-const CAP_REACHED = `Today's ${FOCUS_DAILY_CAP} pts are reached`;
+const CAP_REACHED = `Today's ${ptsText(FOCUS_DAILY_CAP)} are reached`;
 
 /** Re-renders the caller once a second while `on` (pause countdown, points so far). */
 function useSecondTick(on: boolean): number {
@@ -97,7 +96,7 @@ function FocusProgressLine({ session, today }: { session: FocusSession; today: F
         <>{CAP_REACHED}</>
       ) : (
         <>
-          <span className="figure text-success-text">{pts(earned)}</span> so far
+          <span className="figure text-success-text">{ptsText(earned)}</span> so far
         </>
       )}
       {next && next.points > 0 && (
@@ -221,7 +220,7 @@ function ManualTimer({ store }: { store: AppStore }) {
   const [customFocus, setCustomFocus] = useState(() => (preset.custom ? Math.max(FOCUS_MIN_MINUTES, preset.focus) : 25));
   const [customBreak, setCustomBreak] = useState(() => (preset.custom ? preset.brk : 5));
   const [customError, setCustomError] = useState<string | null>(null);
-  const [taskName, setTaskName] = useState(() => pendingTask() || 'Deep Work');
+  const [taskName, setTaskName] = useState(() => pendingTask() || 'Deep Focus');
   const [skillId, setSkillId] = useState('');
   // Both confirms belong to the session they were opened for: one that ends or another that starts closes them.
   const [confirmStop, showConfirmStop, hideConfirmStop] = useOpenFor(session?.id);
@@ -298,7 +297,7 @@ function ManualTimer({ store }: { store: AppStore }) {
                 )}
               >
                 <span className="figure text-sm whitespace-nowrap">{p.focus} min</span>
-                <span className="text-2xs opacity-80">{pts(focusFinishedPoints(p.focus))}</span>
+                <span className="text-2xs opacity-80">{ptsText(focusFinishedPoints(p.focus))}</span>
               </button>
             );
           })}
@@ -312,7 +311,7 @@ function ManualTimer({ store }: { store: AppStore }) {
             )}
           >
             <span className="text-sm">Custom</span>
-            <span className="text-2xs opacity-80">{preset.custom ? pts(focusFinishedPoints(customFocus)) : `${FOCUS_MIN_MINUTES}+ min`}</span>
+            <span className="text-2xs opacity-80">{preset.custom ? ptsText(focusFinishedPoints(customFocus)) : `${FOCUS_MIN_MINUTES}+ min`}</span>
           </button>
         </div>
       )}
@@ -323,7 +322,7 @@ function ManualTimer({ store }: { store: AppStore }) {
             <>{previewCapReachedText(FOCUS_DAILY_CAP)}</>
           ) : (
             <>
-              Today's max <span className="figure text-success-text">{pts(readyGain)}</span>
+              Today's max <span className="figure text-success-text">{ptsText(readyGain)}</span>
             </>
           )}
         </p>
@@ -513,7 +512,7 @@ function ManualTimer({ store }: { store: AppStore }) {
         description={
           todayCapFull
             ? `You focused ${activeNow} min. It is saved. ${CAP_REACHED}, so it adds no points.`
-            : `You focused ${activeNow} min. It is saved with ${pts(completePoints)}.`
+            : `You focused ${activeNow} min. It is saved with ${ptsText(completePoints)}.`
         }
         footer={
           <>
