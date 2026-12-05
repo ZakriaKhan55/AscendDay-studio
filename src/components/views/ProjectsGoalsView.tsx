@@ -734,7 +734,7 @@ export function ProjectsGoalsView({
             max: 100,
             label: `Average progress of active goals: ${stats.avgGoal}%`,
             center: stats.activeGoals ? `${stats.avgGoal}%` : '–',
-            caption: stats.activeGoals ? 'goal progress' : 'no goals yet',
+            caption: stats.activeGoals ? 'goal progress' : goals.length > 0 ? 'no active goals' : 'no goals yet',
           }}
           lead={{
             label: 'Tasks to do',
