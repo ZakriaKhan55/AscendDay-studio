@@ -34,6 +34,7 @@ await story('bootCachedProfile.hook (first load failed, the device copy keeps it
   await until(() => h.s().state.currentUser?.id === UID && !h.s().isSessionLoading, 'CP1: opened from the device copy');
   const checkProfile = async (label: string) => {
     const user = h.s().state.currentUser;
+    if (!user) throw new Error(`${label}: no current user`);
     const sessionEmail = (await h.supabase.auth.getSession()).data.session?.user?.email;
     eq(
       {
