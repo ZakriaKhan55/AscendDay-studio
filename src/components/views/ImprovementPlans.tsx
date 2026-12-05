@@ -40,12 +40,14 @@ export function ImprovementPlans({ store }: { store: AppStore }) {
 
   const [activeTab, setActiveTab] = useState<PlansTab>('my_plans');
   const [reorderingPlans, setReorderingPlans] = useState<Owner | null>(null);
-  // Leaving My plans while reordering asks to discard the moves.
-  const changeTab = (id: string) =>
+  // Leaving My plans while reordering asks to discard the moves; a tap on the tab already open keeps them.
+  const changeTab = (id: string) => {
+    if (id === activeTab) return;
     confirmLeave(() => {
       setReorderingPlans(null);
       setActiveTab(id as PlansTab);
     });
+  };
   // Bumped on every open so the create dialog always starts fresh.
   const [createKey, setCreateKey] = useState(0);
   const [createOpen, setCreateOpen] = useState(false);

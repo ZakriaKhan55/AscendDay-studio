@@ -105,8 +105,9 @@ export function ReadingHub({ store }: { store: AppStore }) {
   const openFinish = (book: UserBook) => setFinishBookId((s) => ({ id: book.id, key: s.key + 1 }));
 
   // A tab with unsaved Reorder moves asks to discard them first; coming back opens the list, not
-  // a stale Reorder.
-  const changeTab = (tab: ReadingHubTab) =>
+  // a stale Reorder. A tap on the tab already open keeps its Reorder and filters.
+  const changeTab = (tab: ReadingHubTab) => {
+    if (tab === activeTab) return;
     confirmLeave(() => {
       setReordering(false);
       setReorderingReading(false);
@@ -115,6 +116,7 @@ export function ReadingHub({ store }: { store: AppStore }) {
       setSearchQuery('');
       setCategoryFilter('all');
     });
+  };
 
   // Hero and chart numbers, computed live.
   // Rolls at local midnight like the other day-scoped pages (streak, Last 7 days, points today).

@@ -34,8 +34,12 @@ export function TimeTrackerView({ store, onNavigate }: TimeTrackerViewProps) {
   const today = useLocalDayKey();
 
   const [activeTab, setActiveTab] = useState<TabType>('day');
-  // A tab with unsaved moves (Reorder) asks to discard them before another tab opens.
-  const changeTab = (id: string) => confirmLeave(() => setActiveTab(id as TabType));
+  // A tab with unsaved moves (Reorder) asks to discard them before another tab opens. A tap on the
+  // tab already open does nothing (its Discard could not undo the moves).
+  const changeTab = (id: string) => {
+    if (id === activeTab) return;
+    confirmLeave(() => setActiveTab(id as TabType));
+  };
   const [selectedDateKey, setSelectedDateKey] = useState<string>(today);
 
   // Midnight with the page open: a page that was on "today" moves to the new today and fills it

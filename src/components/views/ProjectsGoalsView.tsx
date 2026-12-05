@@ -574,11 +574,14 @@ export function ProjectsGoalsView({
   // Render
   // --------------------------------------------------------------------------
   const orderedTabs = TAB_ORDER[tabOrder];
-  const changeTab = (id: string) =>
+  // A tap on the tab already open keeps its Reorder.
+  const changeTab = (id: string) => {
+    if (id === activeTab) return;
     confirmLeave(() => {
       setReordering(null);
       setActiveTab(id as SubViewTab);
     });
+  };
 
   // ---- Reorder mode (one list at a time; saves once on Done) ----
   // Projects reorder within one scope: a goal (its sequence, the unlock order when in order) or
