@@ -391,9 +391,13 @@ export function readingBonusCooldown(
   return { active: Boolean(nextDay && today < nextDay), lastDay, nextDay };
 }
 
-/** The book already holds its finish bonus: a server row with its id, or one the app gave before. */
+/**
+ * The book already holds its finish bonus: a row with its id in the ledger (the server's, or this
+ * device's preview until the server's copy replaces it). book.pointsAwarded is not read: no bonus
+ * without a ledger row exists, and a stamp there could outlive a bonus the server refused.
+ */
 export const readingBonusAlreadyGiven = (book: UserBook, pointsHistory: PointsEntry[]): boolean =>
-  (book.pointsAwarded ?? 0) > 0 || pointsHistory.some((e) => e && e.id === readingBonusId(book.id));
+  pointsHistory.some((e) => e && e.id === readingBonusId(book.id));
 
 /**
  * Mirror of ascend_recompute_reading_bonus's gates: the book is completed and readingBonusProgress
@@ -408,9 +412,7 @@ export function meetsReadingBonusGates(book: UserBook, logs: ReadingLog[], today
 /**
  * Points removing a library book takes back, as deleteBook and the server do
  * (ascend_recompute_reading_bonus + ascend_recompute_reading_awards for today):
- * - bonus: its live finish bonus row (reading_bonus_<id>), or, with no live row, the bonus the app
- *   gave before server bonuses (book.pointsAwarded), which the server takes back as a minus row
- *   (its deleted legacy marker's legacyAmount, the same number for every such book).
+ * - bonus: its finish bonus row (reading_bonus_<id>) in the ledger; the server removes that row.
  * - today: today's page award now minus today's award without this book's logs (the daily cap is
  *   shared, so this can be less than the book's own pages). Earlier days' page points stay.
  */
@@ -426,12 +428,7 @@ export function bookRemovalPoints(
   let bonus = 0;
   for (const id of ids) {
     const row = pointsHistory.find((e) => e && e.id === readingBonusId(id));
-    if (row) {
-      bonus += Math.max(0, Number(row.amount) || 0);
-      continue;
-    }
-    const lb = libraryBooks.find((b) => b && b.id === id);
-    bonus += Math.max(0, lb?.pointsAwarded ?? 0);
+    if (row) bonus += Math.max(0, Number(row.amount) || 0);
   }
 
   const todayNow = pointsHistory

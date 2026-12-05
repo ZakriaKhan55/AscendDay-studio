@@ -2,8 +2,9 @@
 // for a book finished now, and a bonus written before 2026-11-13 keeps its 15
 // (ascend_recompute_reading_bonus, 20261113170000_reading_finish_bonus_20.sql).
 //   T30  an account with an older finished book holding a server +15 bonus row and a book read on 5
-//        days (the first 12 days ago): finishing that book shows the +20 preview row and
-//        pointsAwarded 20, the old row still shows 15, and the app writes no point_entries row.
+//        days (the first 12 days ago): finishing that book shows the +20 preview row, leaves the
+//        book's own pointsAwarded at 0 (the ledger row is the only bonus record), the old row still
+//        shows 15, and the app writes no point_entries row.
 import { bootHook, story, until, quiet, eq, assert, pass, server, fake, UID } from './harness/bootHook';
 import { readingBonusId } from '../points/readingAwards';
 import { bookBonus } from '@/components/reading/bookMeta';
@@ -43,7 +44,7 @@ await story('readingFinishBonus.hook (finish bonus 20, older bonus keeps 15)', a
   const newRow = state().pointsHistory.find((e) => e.id === readingBonusId(book));
   eq(newRow?.amount, 20, 'T30: the finish bonus preview row is +20');
   eq(newRow?.source, 'reading_bonus', 'T30: preview row source');
-  eq(state().libraryBooks.find((b) => b.id === book)?.pointsAwarded, 20, 'T30: the finished book holds 20');
+  eq(state().libraryBooks.find((b) => b.id === book)?.pointsAwarded, 0, 'T30: the book row stores no bonus');
   eq(state().pointsHistory.find((e) => e.id === oldId)?.amount, 15, 'T30: the older bonus row keeps 15');
   const oldBook = state().libraryBooks.find((b) => b.id === old)!;
   eq(bookBonus(oldBook, state().pointsHistory), 15, 'T30: the older book shows +15');

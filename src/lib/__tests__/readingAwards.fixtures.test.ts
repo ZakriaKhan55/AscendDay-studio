@@ -10,6 +10,7 @@ import {
   readingBonusProgress,
   readingBonusId,
   bookRemovalPoints,
+  readingBonusAlreadyGiven,
   READING_BONUS_COOLDOWN_DAYS,
 } from '../points/readingAwards';
 import { bookBonus } from '@/components/reading/bookMeta';
@@ -127,6 +128,17 @@ assert(READING_POINTS.completionBonus === 20, 'config: finish bonus 20 (15 befor
   assert(bookBonus(done('new'), history) === 20, 'new bonus row shows 20');
   assert(bookRemovalPoints(done('old'), [done('old'), done('new')], [], history, DAY).bonus === 15, 'removing the old book takes back 15');
   assert(bookRemovalPoints(done('new'), [done('old'), done('new')], [], history, DAY).bonus === 20, 'removing the new book takes back 20');
+}
+
+// 9. Only the ledger holds a finish bonus: a stamp on the book (book.pointsAwarded, e.g. a preview the
+//    server refused) neither blocks a later bonus nor is promised back when the book is removed.
+{
+  const stamped = { id: 'b', status: 'completed', pointsAwarded: 20 } as unknown as UserBook;
+  assert(!readingBonusAlreadyGiven(stamped, []), 'a stamp without a ledger row is no bonus');
+  assert(bookRemovalPoints(stamped, [stamped], [], [], DAY).bonus === 0, 'removing it takes back nothing');
+  const row: PointsEntry = { id: readingBonusId('b'), amount: 20, reason: 'Book finished', source: 'reading_bonus', timestamp: at(9) };
+  assert(readingBonusAlreadyGiven(stamped, [row]), 'the ledger row counts');
+  assert(bookRemovalPoints(stamped, [stamped], [], [row], DAY).bonus === 20, 'removing it takes back the row (once)');
 }
 
 console.log('readingAwards fixtures: all passed');
