@@ -2336,10 +2336,13 @@ export function useAppState() {
         debounceTimer.current = null;
       }
 
-      // 15-second hard timeout: if logout network calls hang, proceed to reset locally
-      const timeoutPromise = new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error('Logout network calls timed out after 15s')), 15000)
-      );
+      // Hard timeouts: if logout network calls hang, proceed to reset locally. The save, the
+      // pending table changes and the push removal share one 15 s budget; the sign-out has its own
+      // (a slow save used to leave it none, so it was reported failed while it still ran).
+      let dataTimer: ReturnType<typeof setTimeout> | undefined;
+      const timeoutPromise = new Promise<never>((_, reject) => {
+        dataTimer = setTimeout(() => reject(new Error('Logout network calls timed out after 15s')), 15000);
+      });
 
       // 3. Save before signing out, but only what is not saved yet: a clean account just waits
       // for a save already in flight. Then send pending table changes (they stay queued on this
@@ -2388,13 +2391,23 @@ export function useAppState() {
         console.warn('Failed to remove push subscription before logout:', err)
       );
 
+      clearTimeout(dataTimer);
+
       // 4. Attempt remote sign-out
       let networkError: unknown = null;
+      let signOutTimer: ReturnType<typeof setTimeout> | undefined;
       try {
-        await Promise.race([logoutUser({ scope: 'local', dropFocusFor: accountDeleted && userId ? userId : undefined }), timeoutPromise]);
+        await Promise.race([
+          logoutUser({ scope: 'local', dropFocusFor: accountDeleted && userId ? userId : undefined }),
+          new Promise<never>((_, reject) => {
+            signOutTimer = setTimeout(() => reject(new Error('Sign-out timed out after 10s')), 10000);
+          }),
+        ]);
       } catch (err: unknown) {
         networkError = err;
         console.error('Logout error in auth service:', err);
+      } finally {
+        clearTimeout(signOutTimer);
       }
 
       // 5. Unconditionally reset local state to guest (unless superseded by a newer auth event)
