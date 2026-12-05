@@ -16,7 +16,6 @@ import { trustedNow, trustedNowMs } from '../time/clock';
 import { leagueNow, getSeasonNumber, getSeasonStart } from '../time/leagueTime';
 import { isWeekBeforeSeason, getSeasonBoundaryInWeek } from '../leagues/weeklyGoalSeasons';
 import { toArchivedCompetitor, getUserRank, calculateSeasonalTotal } from '../leagues/leagues';
-import { findCuratedBook } from '../reading/books';
 import { isLegitimateTombstoneId, deduplicatePresetHabits } from './stateMerger';
 import { normalizeThemePreference, deviceThemeFields } from '../ui/theme';
 import { reconcileSharedChallengeLifecycle } from '../partners/pactLifecycle';
@@ -286,7 +285,6 @@ export function sanitizeLoadedState(loaded: Partial<AppState>, profile: UserProf
         isFinished: isFin,
         isCurated: lb.isCurated ?? !lb.isCustom,
         isCustom: lb.isCustom ?? !lb.isCurated,
-        pointsReward: lb.pointsReward ?? (lb.curatedBookId ? findCuratedBook(lb.curatedBookId)?.pointsOnCompletion : 0) ?? 0,
       });
     }
   });
@@ -336,7 +334,6 @@ export function sanitizeLoadedState(loaded: Partial<AppState>, profile: UserProf
         isCurated: false,
         curatedBookId: b.curatedBookId || undefined,
         isCustom: true,
-        pointsReward: 0,
         pointsAwarded: 0,
         status: isFin ? 'completed' : 'reading',
         totalAmount: b.totalPages || 200,

@@ -32,7 +32,7 @@ await story('doubleLoad.hook (a second auth event joins the running account load
     id: 'b1', title: 'Power of Now', unit: 'chapters', status: 'reading', isFinished: false, totalAmount: 10, totalPages: 10,
     currentAmount: 9, currentPage: 9, addedAt: isoAgo(14), updatedAt: isoAgo(4), pointsAwarded: 0,
     // As a loaded book holds them (sanitizeLoadedState fills them in), so loading adds no change of its own.
-    isCurated: true, isCustom: true, pointsReward: 0,
+    isCurated: true, isCustom: true,
   };
   const book10 = {
     ...book9, status: 'completed', isFinished: true, currentAmount: 10, currentPage: 10,

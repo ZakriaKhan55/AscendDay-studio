@@ -810,7 +810,6 @@ function mergeAppStateInternal(
         author: legacyBook.author || 'Unknown Author',
         isCurated: false,
         isCustom: true,
-        pointsReward: 0,
         pointsAwarded: 0,
         status: (legacyBook.isFinished ? 'completed' : 'reading') as UserBookStatus,
         totalAmount: legacyBook.totalPages || 200,

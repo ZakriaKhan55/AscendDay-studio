@@ -19,7 +19,6 @@ function book(overrides: Partial<UserBook>): UserBook {
     title: 'The Power of Now',
     author: 'Eckhart Tolle',
     status: 'reading',
-    pointsReward: 0,
     pointsAwarded: 0,
     addedAt: '2026-11-01T10:00:00.000Z',
     ...overrides,
