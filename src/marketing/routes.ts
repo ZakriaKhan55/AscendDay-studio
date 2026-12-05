@@ -51,7 +51,19 @@ const FEATURE_PAGES_UPDATED = '2026-11-30'; // 2026-11-30: hero line "Web or app
 
 /** A feature page whose own text changed after FEATURE_PAGES_UPDATED. */
 const FEATURE_UPDATED: Partial<Record<FeatureSlug, string>> = {
-  exercise: '2026-12-05', // fits-if line: ranked against real people, not "with friends"
+  exercise: '2026-12-05', // fits-if line: ranked against real people, not "with friends"; Works well with: Habits card (custom habit +1)
+  ranks: '2026-12-05', // FAQ: misses in a row climb faster from Performer; Rules row: daily custom habit +1
+  'bad-habits': '2026-12-05', // loss ranges read "−1 to −3"; Works well with: Habits card (custom habit +1)
+  // 2026-12-05: Works well with: the Habits card now says a daily custom habit earns 1 point
+  'accountability-partners': '2026-12-05',
+  journal: '2026-12-05',
+  leagues: '2026-12-05',
+  plans: '2026-12-05',
+  'projects-goals': '2026-12-05',
+  reading: '2026-12-05',
+  recovery: '2026-12-05',
+  'time-blocking': '2026-12-05',
+  'weekly-goals': '2026-12-05',
   skills: '2026-12-02', // Clear older logs keeps the last 7 days
 };
 
@@ -84,7 +96,7 @@ export const MARKETING_ROUTES: MarketingRoute[] = [
     ogImage: 'home',
     ogAlt: 'AscendDay – Gamified Self-Improvement. Step up every day.',
     index: true,
-    updated: '2026-12-05', // misses: library habits only, cost by rank (11-29: Instagram footer, 17 sections; 11-30: web or app)
+    updated: '2026-12-05', // misses: library habits only, cost by rank; FAQ miss cost is of the habit's own points; What earns points: daily custom habit +1 (11-29: Instagram footer, 17 sections; 11-30: web or app)
   },
   {
     path: '/features',
@@ -97,7 +109,7 @@ export const MARKETING_ROUTES: MarketingRoute[] = [
     ogImage: 'features',
     ogAlt: 'All AscendDay features: track, mind, plan and play',
     index: true,
-    updated: '2026-12-05', // Mind group line in the app's order (11-29: 17 sections, footer)
+    updated: '2026-12-05', // Mind group line in the app's order; Habits card: daily custom habit +1 (11-29: 17 sections, footer)
   },
   ...featureRoutes,
   {

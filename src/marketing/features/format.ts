@@ -7,6 +7,13 @@ export const range = (values: number[]) => {
   return lo === hi ? `${lo}` : `${lo}–${hi}`;
 };
 
+/** A loss range: "−1 to −3", or "−2" when every value is the same. */
+export const negRange = (values: number[]) => {
+  const lo = Math.min(...values);
+  const hi = Math.max(...values);
+  return lo === hi ? `−${lo}` : `−${lo} to −${hi}`;
+};
+
 /** "1 point", "5 points", "1–3 points". */
 export const pts = (n: number | string) => `${n} ${n === 1 || n === '1' ? 'point' : 'points'}`;
 

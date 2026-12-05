@@ -6,7 +6,7 @@ import { LINK_CLASS } from './components/MarketingLayout';
 import type { FaqItem } from './components/Sections';
 import { APP_SECTION_COUNT, featurePath } from './features/catalog';
 import { fmt, pts } from './features/format';
-import { bandSentence, penaltyBand } from './features/penaltyBands';
+import { penaltyBand } from './features/penaltyBands';
 import { SEASON_DAYS, SITE_DEFINITION, SITE_HOST, SITE_MAKER, SITE_NAME } from './site';
 
 /*
@@ -45,7 +45,7 @@ export const LANDING_WHY: FaqItem[] = [
   },
   {
     q: 'Why can a missed habit cost points?',
-    a: `Because a streak is easier to protect when breaking it costs something. Losing points you already have tends to feel stronger than not earning new ones, the well-known idea of loss aversion, so a small cost is enough to get you to tick a habit on a tired day. Library habits can cost points, and so can any bad habit (at most ${BAD_HABIT_POINTS.dailyPenaltyLimit} bad habits a day); custom habits never do. What a miss costs depends on your rank: ${bandSentence}. From ${penaltyBand.half.name}, each further miss in a row costs ×${repeatMiss} as much (more from ${performer.name} rank), and ticking the habit again resets the count.`,
+    a: `Because a streak is easier to protect when breaking it costs something. Losing points you already have tends to feel stronger than not earning new ones, the well-known idea of loss aversion, so a small cost is enough to get you to tick a habit on a tired day. Library habits can cost points, and so can any bad habit (at most ${BAD_HABIT_POINTS.dailyPenaltyLimit} bad habits a day); custom habits never do. What a miss costs depends on your rank: ${pts(BEGINNER_MISS_PENALTY)} at ${first.name} (never more in a row), half the habit’s own points (rounded up) from ${penaltyBand.half.name} to ${penaltyBand.lastHalf.name}, and its full points from ${penaltyBand.full.name}. From ${penaltyBand.half.name}, each further miss in a row costs ×${repeatMiss} as much (more from ${performer.name} rank), and ticking the habit again resets the count.`,
   },
   {
     q: 'Why compete in leagues against real people?',

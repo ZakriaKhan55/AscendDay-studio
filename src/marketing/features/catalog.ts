@@ -17,9 +17,10 @@ import {
   Zap,
 } from 'lucide-react';
 import type { View } from '@/lib/app/views';
+import { CUSTOM_HABIT_POINTS } from '@/lib/points/habitAwards';
 import { TIERS } from '@/lib/leagues/tiers';
 import { SEASON_DAYS } from '../site';
-import { countWord } from './format';
+import { countWord, pts } from './format';
 
 /** The public feature pages, `/features/<slug>`. Slugs never change once published (redirect if one must). */
 export const FEATURE_SLUGS = [
@@ -88,7 +89,7 @@ export const FEATURES: Record<FeatureSlug, FeatureMeta> = {
     description:
       'Track daily and weekly habits in AscendDay, a free gamified habit tracker: tick a habit, keep your habit streak and earn points that count toward your rank.',
     h1: 'A habit tracker that turns every tick into progress',
-    summary: 'Daily and weekly habits with streaks. Library habits earn points; missing them costs points.',
+    summary: `Daily and weekly habits with streaks. Library habits earn points and cost points when missed; a daily custom habit earns ${pts(CUSTOM_HABIT_POINTS)}.`,
     ogAlt: 'AscendDay habit tracker: daily habits with streaks and points',
   },
   'bad-habits': {

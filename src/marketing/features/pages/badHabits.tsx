@@ -5,7 +5,7 @@ import { TIERS } from '@/lib/leagues/tiers';
 import { LINK_CLASS } from '../../components/MarketingLayout';
 import { featurePath } from '../catalog';
 import { Block, Cards, Note, Rules, Steps, type FeatureContent } from '../blocks';
-import { fmt, pts, range } from '../format';
+import { fmt, negRange, pts, range } from '../format';
 import { bandSentence, byRankSentence, missRun, negList, penaltyBand, penaltyBandRows } from '../penaltyBands';
 
 /* /features/bad-habits. Sources: lib/presets.ts PRESET_BAD_HABITS, lib/pointsConfig.ts
@@ -14,6 +14,8 @@ import { bandSentence, byRankSentence, missRun, negList, penaltyBand, penaltyBan
 
 const P = BAD_HABIT_POINTS;
 const resistRange = range(PRESET_BAD_HABITS.map((h) => h.points));
+/** "−1 to −3". */
+const resistLoss = negRange(PRESET_BAD_HABITS.map((h) => h.points));
 const performer = TIERS.find((t) => t.name === 'Performer') ?? TIERS[0];
 const times = (m: number) => `×${m}`;
 // A slip and a day not logged cost the same: the habit's resist value (x the miss multiplier).
@@ -109,13 +111,13 @@ export const badHabits: FeatureContent = {
             },
             {
               what: 'Slipped',
-              amount: `−${resistRange}`,
+              amount: resistLoss,
               tone: 'loss',
               note: `The same as its resist value (the full amount; see By rank); a custom bad habit −${P.customResist}. Logged the same day.`,
             },
             {
               what: 'Not logged at all',
-              amount: `−${resistRange}`,
+              amount: resistLoss,
               tone: 'loss',
               note: 'The same as a slip. Charged after midnight, counting from the day you added the habit.',
             },
@@ -201,7 +203,7 @@ export const badHabits: FeatureContent = {
     ['Library', `${PRESET_BAD_HABITS.length} bad habits, ${resistRange} points per resisted day`],
     ['Custom bad habits', `${pts(P.customResist)} per resisted day`],
     ['Daily cap', `${P.dailyCap} resist points`],
-    ['Slipped', `−${resistRange} (the same as its resist value), more for bad days in a row from ${penaltyBand.half.name}`],
+    ['Slipped', `${resistLoss} (the same as its resist value), more for bad days in a row from ${penaltyBand.half.name}`],
     ['By rank', bandSentence],
     ['Not logged', 'The same as a slip'],
     ['Can lose points', `Every bad habit, at most ${limit} a day`],

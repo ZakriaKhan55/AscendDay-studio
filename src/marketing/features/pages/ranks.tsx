@@ -1,4 +1,5 @@
 import { getSeasonStartByNumber } from '@/lib/time/leagueTime';
+import { CUSTOM_HABIT_POINTS } from '@/lib/points/habitAwards';
 import { getMissPenaltyMultiplier } from '@/lib/points/missPenalty';
 import {
   BAD_HABIT_POINTS,
@@ -103,7 +104,11 @@ export const ranks: FeatureContent = {
         <Rules
           caption="Where season points come from"
           rows={[
-            { what: 'Habits from the library', amount: `up to ${PRESET_HABIT_POINTS.dailyCap} a day` },
+            {
+              what: 'Habits',
+              amount: `up to ${PRESET_HABIT_POINTS.dailyCap} a day`,
+              note: `Library habits earn their own points, a daily custom habit ${pts(CUSTOM_HABIT_POINTS)}; both share the cap.`,
+            },
             { what: 'Resisting bad habits', amount: `up to ${BAD_HABIT_POINTS.dailyCap} a day` },
             { what: 'Workouts', amount: `up to ${WORKOUT_POINTS.dailyCap} a day` },
             { what: 'Reading', amount: `up to ${READING_POINTS.dailyCap} a day`, note: `Plus ${pts(READING_POINTS.completionBonus)} for a finished book that qualifies.` },
@@ -233,7 +238,7 @@ export const ranks: FeatureContent = {
   faq: [
     {
       q: 'Why use AscendDay for leveling up your real life instead of a separate gamified habit app?',
-      a: `Because a rank here sums up your whole season, not one list. Every point behind it comes from the rest of the app: habits, workouts, reading, skills, the journal and more, and the same points place you against real people in the leagues. A total only grows, while ${TIERS.length} ranks from ${first.name} to ${top.name} tell you where you stand and what the next step is. From ${performer.name}, rank ${performerIndex}, misses cost more, so higher ranks ask for steadier days, not just longer ones.`,
+      a: `Because a rank here sums up your whole season, not one list. Every point behind it comes from the rest of the app: habits, workouts, reading, skills, the journal and more, and the same points place you against real people in the leagues. A total only grows, while ${TIERS.length} ranks from ${first.name} to ${top.name} tell you where you stand and what the next step is. A first miss costs the same at ${penaltyBand.full.name} and ${performer.name}, but from ${performer.name}, rank ${performerIndex}, the cost of misses in a row climbs faster (${times(getMissPenaltyMultiplier(2, performer.minPoints))} for a second miss in a row and ${times(getMissPenaltyMultiplier(3, performer.minPoints))} for a third, instead of ${times(getMissPenaltyMultiplier(2))} for each), so higher ranks ask for steadier days, not just longer ones.`,
     },
     {
       q: 'Why does every season start again from Beginner?',

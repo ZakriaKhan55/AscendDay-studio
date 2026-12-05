@@ -19,6 +19,7 @@ import {
 import { PRESET_BAD_HABITS, PRESET_CATEGORIES } from '@/lib/content/presets';
 import { TIERS } from '@/lib/leagues/tiers';
 import { FOCUS_MINUTES_PER_POINT, FOCUS_MIN_MINUTES } from '@/lib/points/focusPoints';
+import { CUSTOM_HABIT_POINTS } from '@/lib/points/habitAwards';
 import { BEGINNER_MISS_PENALTY } from '@/lib/points/missPenalty';
 import { LINK_CLASS, MarketingLayout } from '../components/MarketingLayout';
 import { HeroShot, Screenshot } from '../components/Screenshot';
@@ -48,7 +49,7 @@ const topRank = TIERS[TIERS.length - 1];
 const EARNS: { what: string; rule: string; href: string }[] = [
   {
     what: 'Habits',
-    rule: `${pts(presetHabitPoints)} for each library habit you complete, up to ${PRESET_HABIT_POINTS.dailyCap} a day`,
+    rule: `${pts(presetHabitPoints)} for each library habit and ${pts(CUSTOM_HABIT_POINTS)} for each daily custom habit you complete, up to ${PRESET_HABIT_POINTS.dailyCap} a day together`,
     href: featurePath('habits'),
   },
   {
