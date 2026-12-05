@@ -8,7 +8,12 @@ export interface UserDataWeight {
   tombstoneIds: string[];
 }
 
-/** The user's own items per state key. */
+/**
+ * The user's own items per state key. Every synced module whose rows a save can delete is here.
+ * Left out on purpose: `listOrders` (list order only, never content) and the time tracker's
+ * activities, templates and days (nested in one object, defaults re-created on load); neither
+ * mirrors removals, so a copy missing their items never deletes a row on the server.
+ */
 function ownCounts(state: Partial<AppState>): Record<string, number> {
   return {
     habits: state.habits?.length || 0,
@@ -30,6 +35,7 @@ function ownCounts(state: Partial<AppState>): Record<string, number> {
     projects: state.projects?.length || 0,
     tasks: state.tasks?.length || 0,
     libraryBooks: state.libraryBooks?.length || 0,
+    recoveryCheckins: state.recoveryCheckins?.length || 0,
   };
 }
 
