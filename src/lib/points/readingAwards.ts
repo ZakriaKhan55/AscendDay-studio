@@ -15,9 +15,6 @@ import { awardGainedAt, gainedAtField } from './awardGainedAt';
  * server can only be edited on its own day.
  */
 
-/** First local day whose reading points come from the server; older app-written rows stay. */
-export const READING_AWARDS_SERVER_SINCE = '2026-10-15';
-
 /** Finish bonus gates: distinct days with logged pages, and days since the first logged page. */
 export const READING_BONUS_MIN_LOG_DAYS = 5;
 export const READING_BONUS_MIN_SPAN_DAYS = 7;
@@ -31,23 +28,15 @@ export const readingBonusId = (bookId: string) => `reading_bonus_${bookId}`;
 export const isServerOwnedReadingPointId = (id: string): boolean =>
   id.startsWith('reading_award_') || id.startsWith('reading_bonus_');
 
-/** A page award the app wrote itself ("Read N pages of …"), on the local day it was logged. */
-const appWrittenAwardDay = (entry: PointsEntry): string | null =>
-  !isServerOwnedReadingPointId(entry.id || '') && entry.source === 'reading' && entry.amount > 0
-    ? localDayOf(entry.timestamp)
-    : null;
+/** The day's page award row (the ledger holds no other page rows: every point row is the server's). */
+export const isReadingDayEntry = (entry: PointsEntry, day: string): boolean => entry.id === readingAwardId(day);
 
-/** The day's page award row: the server's own, or one the app wrote for a day the server owns. */
-export const isReadingDayEntry = (entry: PointsEntry, day: string): boolean =>
-  entry.id === readingAwardId(day) || (day >= READING_AWARDS_SERVER_SINCE && appWrittenAwardDay(entry) === day);
-
-/** An app-written page award or finish bonus for a day the server owns: the server retired them. */
-export const isRetiredAppReadingAward = (entry: PointsEntry): boolean => {
-  if (isServerOwnedReadingPointId(entry.id || '')) return false;
-  const day =
-    entry.source === 'reading_bonus' && entry.amount > 0 ? localDayOf(entry.timestamp) : appWrittenAwardDay(entry);
-  return day !== null && day >= READING_AWARDS_SERVER_SINCE;
-};
+/**
+ * @deprecated Always false: no app-written page award or finish bonus exists (point_entries has
+ * none, deleted rows included, and the database drops app writes). Kept only until ReadingHub stops
+ * calling it.
+ */
+export const isRetiredAppReadingAward = (_entry: PointsEntry): boolean => false;
 
 const timeOf = (value: string): number => timeMsOr(value, Infinity);
 

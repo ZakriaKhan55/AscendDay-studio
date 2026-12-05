@@ -10,9 +10,6 @@ import { timeMsOr } from '../time/dates';
  * uploads them, and the server skips any app write to them. Change both sides together.
  */
 
-/** First local day whose bad-habit points come from the server; older app-written rows stay. */
-export const BAD_HABIT_AWARDS_SERVER_SINCE = '2026-10-15';
-
 export const badHabitResistId = (badHabitId: string, day: string) => `bad_habit_resist_${badHabitId}_${day}`;
 export const badHabitOccurredId = (badHabitId: string, day: string) => `bad_habit_occurred_${badHabitId}_${day}`;
 
@@ -37,21 +34,10 @@ export function badHabitPenalty(habit: Pick<BadHabit, 'isPreset' | 'name'>, badD
   return getMissPenalty(badHabitResistPoints(habit), badDayInARow, seasonPoints);
 }
 
-const APP_WRITTEN_DAY_SOURCES = new Set(['bad_habit_resisted', 'bad_habit_occurred', 'bad_habit_undo']);
-
-/** A resist/occurred row of one day: the server's own, or one the app wrote before it. */
+/** A resist/occurred row of one day (the server's; the ledger holds no app-written ones). */
 export const isBadHabitDayEntry = (entry: PointsEntry, day: string): boolean =>
   entry.metadata?.date === day &&
-  ((entry.id || '').startsWith('bad_habit_resist_') ||
-    (entry.id || '').startsWith('bad_habit_occurred_') ||
-    (!(entry.id || '').startsWith('bad_habit_') && APP_WRITTEN_DAY_SOURCES.has(entry.source)));
-
-/** An app-written resist/occurred row for a day the server owns: the server retired every such row. */
-export const isRetiredAppBadHabitAward = (entry: PointsEntry): boolean =>
-  !(entry.id || '').startsWith('bad_habit_') &&
-  APP_WRITTEN_DAY_SOURCES.has(entry.source) &&
-  typeof entry.metadata?.date === 'string' &&
-  entry.metadata.date >= BAD_HABIT_AWARDS_SERVER_SINCE;
+  ((entry.id || '').startsWith('bad_habit_resist_') || (entry.id || '').startsWith('bad_habit_occurred_'));
 
 const timeOf = (value?: string): number => timeMsOr(value, 0);
 

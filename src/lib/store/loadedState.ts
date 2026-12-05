@@ -3,13 +3,6 @@
 import { DEFAULT_STATE, DEFAULT_TIME_TRACKER_ACTIVITIES, DEFAULT_TIME_TRACKER_STATE, type AppState, type UserProfile, type PointsEntry, type LeagueArchive, type BadHabitLog, type Book, type UserBook, type UserBookStatus, type WeeklyGoalReflection, type WeeklyGoalItem } from '@/types';
 import { removeLinkedWeeklyGoals, groupWeeklyGoalEntriesByWeekKey, reconcileWeeklyGoalsPointsForAllWeeks, reconcileLinkedWeeklyGoals } from '../points/weeklyGoalPoints';
 import { withoutRetiredKeys } from './retiredStateKeys';
-import { isRetiredAppHabitAward } from '../points/habitAwards';
-import { isRetiredAppBadHabitAward } from '../points/badHabitAwards';
-import { isRetiredAppWorkoutAward } from '../points/workoutAwards';
-import { isRetiredAppSkillAward } from '../points/skillAwards';
-import { isRetiredAppReadingAward } from '../points/readingAwards';
-import { isRetiredAppJournalAward } from '../points/journalAwards';
-import { isRetiredAppFocusAward } from '../points/focusAwards';
 import { weekKey, uid, todayKey, parseDate } from '../time/dates';
 import { WEEKLY_REFLECTION_POINTS, calculateWeeklyGoalsPoints } from '../points/pointsConfig';
 import { trustedNow, trustedNowMs } from '../time/clock';
@@ -86,7 +79,6 @@ export function sanitizeLoadedState(loaded: Partial<AppState>, profile: UserProf
   const nonReviewHistory: PointsEntry[] = [];
 
   for (const entry of rawHistory) {
-    if (entry && (isRetiredAppHabitAward(entry) || isRetiredAppBadHabitAward(entry) || isRetiredAppWorkoutAward(entry) || isRetiredAppSkillAward(entry) || isRetiredAppReadingAward(entry) || isRetiredAppJournalAward(entry) || isRetiredAppFocusAward(entry))) continue;
     if (entry && entry.source === 'weekly_review') {
       let weekKey: string | null = null;
       if (entry.metadata && typeof entry.metadata.weekKey === 'string' && entry.metadata.weekKey) {

@@ -1,6 +1,6 @@
 import type { PointsEntry, WorkoutLog } from '@/types';
 import { WORKOUT_POINTS, calculateWorkoutPoints } from './pointsConfig';
-import { localDayOf, timeMsOr } from '../time/dates';
+import { timeMsOr } from '../time/dates';
 import { awardGainedAt, gainedAtField } from './awardGainedAt';
 
 /**
@@ -10,26 +10,16 @@ import { awardGainedAt, gainedAtField } from './awardGainedAt';
  * any app write to it. Change both sides together.
  */
 
-/** First local day whose workout points come from the server; older app-written rows stay. */
-export const WORKOUT_AWARDS_SERVER_SINCE = '2026-10-15';
-
 export const workoutAwardId = (day: string) => `workout_award_${day}`;
 
-/** A workout award the app wrote itself ("Workout logged"), on the local day it was logged. */
-const appWrittenAwardDay = (entry: PointsEntry): string | null =>
-  !(entry.id || '').startsWith('workout_award_') && entry.source === 'exercise' && entry.amount > 0
-    ? localDayOf(entry.timestamp)
-    : null;
+/** The day's award row (the ledger holds no other workout rows: every point row is the server's). */
+export const isWorkoutDayEntry = (entry: PointsEntry, day: string): boolean => entry.id === workoutAwardId(day);
 
-/** The day's award row: the server's own, or one the app wrote for a day the server owns. */
-export const isWorkoutDayEntry = (entry: PointsEntry, day: string): boolean =>
-  entry.id === workoutAwardId(day) || (day >= WORKOUT_AWARDS_SERVER_SINCE && appWrittenAwardDay(entry) === day);
-
-/** An app-written workout award for a day the server owns: the server retired every such row. */
-export const isRetiredAppWorkoutAward = (entry: PointsEntry): boolean => {
-  const day = appWrittenAwardDay(entry);
-  return day !== null && day >= WORKOUT_AWARDS_SERVER_SINCE;
-};
+/**
+ * @deprecated Always false: no app-written workout award exists (point_entries has none, deleted
+ * rows included, and the database drops app writes). Kept only until ExerciseTracker stops passing it.
+ */
+export const isRetiredAppWorkoutAward = (_entry: PointsEntry): boolean => false;
 
 const timeOf = (value: string): number => timeMsOr(value, Infinity);
 

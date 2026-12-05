@@ -1,6 +1,6 @@
 import type { PointsEntry, Skill, SkillSessionLog } from '@/types';
 import { SKILLS_POINTS, calculateSkillPoints } from './pointsConfig';
-import { addDays, localDayOf, timeMsOr } from '../time/dates';
+import { addDays, timeMsOr } from '../time/dates';
 import { awardGainedAt, gainedAtField } from './awardGainedAt';
 
 /**
@@ -15,26 +15,16 @@ import { awardGainedAt, gainedAtField } from './awardGainedAt';
  * the server can only be edited on its own day.
  */
 
-/** First local day whose skill points come from the server; older app-written rows stay. */
-export const SKILL_AWARDS_SERVER_SINCE = '2026-10-15';
-
 export const skillAwardId = (day: string) => `skill_award_${day}`;
 
-/** A skill award the app wrote itself ("Skill practiced"), on the local day it was logged. */
-const appWrittenAwardDay = (entry: PointsEntry): string | null =>
-  !(entry.id || '').startsWith('skill_award_') && entry.source === 'skill' && entry.amount > 0
-    ? localDayOf(entry.timestamp)
-    : null;
+/** The day's award row (the ledger holds no other skill rows: every point row is the server's). */
+export const isSkillDayEntry = (entry: PointsEntry, day: string): boolean => entry.id === skillAwardId(day);
 
-/** The day's award row: the server's own, or one the app wrote for a day the server owns. */
-export const isSkillDayEntry = (entry: PointsEntry, day: string): boolean =>
-  entry.id === skillAwardId(day) || (day >= SKILL_AWARDS_SERVER_SINCE && appWrittenAwardDay(entry) === day);
-
-/** An app-written skill award for a day the server owns: the server retired every such row. */
-export const isRetiredAppSkillAward = (entry: PointsEntry): boolean => {
-  const day = appWrittenAwardDay(entry);
-  return day !== null && day >= SKILL_AWARDS_SERVER_SINCE;
-};
+/**
+ * @deprecated Always false: no app-written skill award exists (point_entries has none, deleted rows
+ * included, and the database drops app writes). Kept only until SkillTracker stops passing it.
+ */
+export const isRetiredAppSkillAward = (_entry: PointsEntry): boolean => false;
 
 const timeOf = (value: string): number => timeMsOr(value, Infinity);
 

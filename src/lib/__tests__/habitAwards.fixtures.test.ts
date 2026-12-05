@@ -1,7 +1,7 @@
 // Fixtures for server-owned habit awards: the app's copy of the server's award rule
 // (ascend_recompute_habit_awards), and the sync rules that keep those rows server-only.
 import { DEFAULT_STATE, type AppState, type Habit } from '@/types';
-import { computeHabitAwards, isDailyHabit, isRetiredAppHabitAward, presetHabitPoints } from '../points/habitAwards';
+import { computeHabitAwards, isDailyHabit, isHabitAwardEntry, presetHabitPoints } from '../points/habitAwards';
 import { diffSyncedCollections, hashRow } from '../sync/outbox';
 import { applyRemoteChanges } from '../sync/pull';
 
@@ -114,12 +114,11 @@ function habit(id: string, name: string, checkedHour: number | null, extra: Part
   assert(entries[0].timestamp === new Date(START).toISOString(), 'clamped to day start');
 }
 
-// 3. App-written awards for server days are retired; older ones and server rows stay.
+// 3. A habit award row is the server's id only (no app-written awards exist since the ledger wipe).
 {
-  const legacy = { id: 'r1', amount: 2, reason: '', source: 'habit_completed', timestamp: at(1), metadata: { periodKey: DAY } };
-  assert(isRetiredAppHabitAward(legacy), 'legacy today retired');
-  assert(!isRetiredAppHabitAward({ ...legacy, metadata: { periodKey: '2026-10-14' } }), 'older kept');
-  assert(!isRetiredAppHabitAward({ ...legacy, id: `habit_award_a_${DAY}` }), 'server row kept');
+  const server = { id: `habit_award_a_${DAY}`, amount: 2, reason: '', source: 'habit_completed', timestamp: at(1), metadata: { periodKey: DAY } };
+  assert(isHabitAwardEntry(server), 'server row is a habit award');
+  assert(!isHabitAwardEntry({ ...server, id: 'r1' }), 'a non-server id is not');
 }
 
 // 4. The outbox never uploads or deletes a points row (every one is the server's since

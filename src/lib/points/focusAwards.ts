@@ -1,6 +1,6 @@
 import type { FocusSessionLog, PointsEntry } from '@/types';
 import { PFC_POINTS, calculateFocusPoints } from './pointsConfig';
-import { addDays, localDayStartMs, todayKey, localDayOf } from '../time/dates';
+import { addDays, localDayStartMs, todayKey } from '../time/dates';
 import { awardGainedAt, gainedAtField } from './awardGainedAt';
 import { FOCUS_MILESTONES, FOCUS_MIN_MINUTES, finishBonus, focusDayPoints, milestonePoints, type FocusDayTally } from './focusPoints';
 
@@ -28,21 +28,13 @@ import { FOCUS_MILESTONES, FOCUS_MIN_MINUTES, finishBonus, focusDayPoints, miles
  * arrives; it never uploads them, and the server skips any app write to them. Change both sides together.
  */
 
-/** First local day whose focus points come from the server; older app-written rows stay. */
-export const FOCUS_AWARDS_SERVER_SINCE = '2026-10-15';
-
 export const focusAwardId = (day: string) => `focus_award_${day}`;
 
 /** Point entry ids only the server writes. */
 export const isServerOwnedFocusPointId = (id: string): boolean => id.startsWith('focus_award_');
 
-/** A focus row the app wrote itself (award or delete delta), on the local day it was written. */
-const appWrittenRowDay = (entry: PointsEntry): string | null =>
-  !isServerOwnedFocusPointId(entry.id || '') && entry.source === 'focus' ? localDayOf(entry.timestamp) : null;
-
-/** The day's award row: the server's own, or one the app wrote on a day the server owns. */
-export const isFocusDayEntry = (entry: PointsEntry, day: string): boolean =>
-  entry.id === focusAwardId(day) || (day >= FOCUS_AWARDS_SERVER_SINCE && appWrittenRowDay(entry) === day);
+/** The day's award row (the ledger holds no other focus rows: every point row is the server's). */
+export const isFocusDayEntry = (entry: PointsEntry, day: string): boolean => entry.id === focusAwardId(day);
 
 /**
  * Focus points of a local day as the ledger holds them (the day's award row, or the app's preview
@@ -51,12 +43,6 @@ export const isFocusDayEntry = (entry: PointsEntry, day: string): boolean =>
  */
 export const focusPointsOnDay = (history: PointsEntry[] | undefined, day: string): number =>
   (history || []).filter((e) => e && isFocusDayEntry(e, day)).reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
-
-/** An app-written focus row on a day the server owns: the server retired every such row. */
-export const isRetiredAppFocusAward = (entry: PointsEntry): boolean => {
-  const day = appWrittenRowDay(entry);
-  return day !== null && day >= FOCUS_AWARDS_SERVER_SINCE;
-};
 
 // Not timeMsOr: a null or empty value (milestonesAt comes from JSON) must give Infinity here, timeMsOr(null) gives 0.
 const timeOf = (value: string | undefined): number => {

@@ -1,6 +1,5 @@
 import type { JournalEntry, PointsEntry } from '@/types';
 import { JOURNAL_POINTS } from './pointsConfig';
-import { localDayOf } from '../time/dates';
 import { getSeasonEnd, getSeasonStart } from '../time/leagueTime';
 
 /**
@@ -11,31 +10,17 @@ import { getSeasonEnd, getSeasonStart } from '../time/leagueTime';
  * app write to it. Change both sides together.
  */
 
-/** First local day whose journal points come from the server; older app-written rows stay. */
-export const JOURNAL_AWARDS_SERVER_SINCE = '2026-10-15';
-
 export const journalAwardId = (day: string) => `journal_award_${day}`;
 
 /** Point entry ids only the server writes. */
 export const isServerOwnedJournalPointId = (id: string): boolean => id.startsWith('journal_award_');
 
-/** A journal row the app wrote itself (award or deduction), on the local day it was written. */
-const appWrittenRowDay = (entry: PointsEntry): string | null =>
-  !isServerOwnedJournalPointId(entry.id || '') && entry.source === 'journal' ? localDayOf(entry.timestamp) : null;
-
-/** The day's award row: the server's own, or one the app wrote on a day the server owns. */
-export const isJournalDayEntry = (entry: PointsEntry, day: string): boolean =>
-  entry.id === journalAwardId(day) || (day >= JOURNAL_AWARDS_SERVER_SINCE && appWrittenRowDay(entry) === day);
-
-/** An app-written journal row on a day the server owns: the server retired every such row. */
-export const isRetiredAppJournalAward = (entry: PointsEntry): boolean => {
-  const day = appWrittenRowDay(entry);
-  return day !== null && day >= JOURNAL_AWARDS_SERVER_SINCE;
-};
+/** The day's award row (the ledger holds no other journal rows: every point row is the server's). */
+export const isJournalDayEntry = (entry: PointsEntry, day: string): boolean => entry.id === journalAwardId(day);
 
 /**
  * Journal points held in the season `atMs` falls in, from the ledger rows (the app shows season
- * points only; pointsHistory holds every season). Retired app rows are left out, as on the server.
+ * points only; pointsHistory holds every season).
  */
 export function journalPointsInSeason(history: PointsEntry[], atMs: number): number {
   const at = new Date(atMs);
@@ -43,7 +28,7 @@ export function journalPointsInSeason(history: PointsEntry[], atMs: number): num
   const endMs = getSeasonEnd(at).getTime();
   let held = 0;
   for (const e of history) {
-    if (!e || e.source !== 'journal' || isRetiredAppJournalAward(e)) continue;
+    if (!e || e.source !== 'journal') continue;
     const ms = new Date(e.timestamp).getTime();
     if (ms >= startMs && ms < endMs) held += Number(e.amount) || 0;
   }

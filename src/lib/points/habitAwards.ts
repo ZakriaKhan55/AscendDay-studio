@@ -9,26 +9,13 @@ import { isDailyFrequency, timeMsOr } from '../time/dates';
  * uploads them, and the server skips any app write to them. Change both sides together.
  */
 
-/** First local day whose habit awards come from the server; older app-written awards stay. */
-export const HABIT_AWARDS_SERVER_SINCE = '2026-10-15';
-
 const HABIT_AWARD_ID_PREFIX = 'habit_award_';
 
 /** Point entry ids only the server writes (never uploaded or deleted by the outbox). */
 export const isServerOwnedPointId = (id: string): boolean => id.startsWith(HABIT_AWARD_ID_PREFIX);
 
-/** A habit award row, or one of the app-written awards it replaced. */
-export const isHabitAwardEntry = (entry: PointsEntry): boolean =>
-  isServerOwnedPointId(entry.id || '') ||
-  entry.source === 'habit_completed' ||
-  entry.source === 'habit_cap_redistribution';
-
-/** An app-written habit award for a day the server owns: the server retired every such row. */
-export const isRetiredAppHabitAward = (entry: PointsEntry): boolean =>
-  !isServerOwnedPointId(entry.id || '') &&
-  (entry.source === 'habit_completed' || entry.source === 'habit_cap_redistribution') &&
-  typeof entry.metadata?.periodKey === 'string' &&
-  entry.metadata.periodKey >= HABIT_AWARDS_SERVER_SINCE;
+/** A habit award row (the server's; the ledger holds no app-written habit awards). */
+export const isHabitAwardEntry = (entry: PointsEntry): boolean => isServerOwnedPointId(entry.id || '');
 
 /**
  * A habit with no frequency counts as daily, the same default penalty processing uses
