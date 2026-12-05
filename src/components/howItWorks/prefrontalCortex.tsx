@@ -22,6 +22,8 @@ import {
  * Tabs: Focus, Schedule (follows Time Tracker blocks), Decisions (Revisit on), Emotions.
  */
 const capMinutes = PFC_POINTS.focus.dailyCap * FOCUS_MINUTES_PER_POINT;
+/** The "sessions add up" example: a session just over the minimum, so it always counts (30 today). */
+const exampleSessionMinutes = FOCUS_MIN_MINUTES + 5;
 
 export const prefrontalCortexGuide: HowItWorksGuide = {
   title: 'How Focus works',
@@ -60,7 +62,7 @@ export const prefrontalCortexGuide: HowItWorksGuide = {
       Break and paused time don’t count.
     </>,
     <>
-      The minutes of all of today’s sessions add up, so two 30-min sessions give <Fig>{ptsText(focusPointsForMinutes(60))}</Fig>. Any length
+      The minutes of all of today’s sessions add up, so two <Fig>{exampleSessionMinutes}</Fig>-min sessions give <Fig>{ptsText(focusPointsForMinutes(exampleSessionMinutes * 2))}</Fig>. Any length
       works the same way: {FOCUS_PRESETS.map((p) => p.focus).join(' / ')} min on their own give{' '}
       {FOCUS_PRESETS.map((p) => focusFinishedPoints(p.focus)).join(' / ')} pts.
     </>,
