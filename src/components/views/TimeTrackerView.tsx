@@ -195,13 +195,13 @@ export function TimeTrackerView({ store, onNavigate }: TimeTrackerViewProps) {
 
   return (
     <div className="space-y-6 pb-12">
-      <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+      <div className="page-header">
         <div>
           <h1 className="page-title">Time Tracker</h1>
           <p className="page-subtitle">Plan your day in blocks and tick them off.</p>
           <HowItWorksButton onClick={guide.show} />
         </div>
-        <div className="max-w-full shrink-0 self-start md:self-auto">
+        <div className="page-header-actions max-w-full">
           <Tabs
             idBase="time-tracker"
             ariaLabel="Time Tracker sections"

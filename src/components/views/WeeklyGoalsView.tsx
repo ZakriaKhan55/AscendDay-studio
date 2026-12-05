@@ -272,16 +272,18 @@ export function WeeklyGoalsView({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+      <div className="page-header">
         <div>
           <h1 className="page-title">Weekly Goals</h1>
           <p className="page-subtitle">Pick a few goals, watch them fill in, reflect at the weekend.</p>
           <HowItWorksButton onClick={guide.show} />
         </div>
         {!isPastWeek && (
-          <button type="button" onClick={() => openForm(null)} className="btn-primary self-start md:self-auto">
-            <Plus size={16} /> Add goal
-          </button>
+          <div className="page-header-actions">
+            <button type="button" onClick={() => openForm(null)} className="btn-primary">
+              <Plus size={16} /> Add goal
+            </button>
+          </div>
         )}
       </div>
 
