@@ -56,7 +56,7 @@ export function getBlockContextualMessage(activity?: ActivityLike): string {
 
 // Early Completion Messages - Tier 1: Exact Default Category ID Match
 const EARLY_COMPLETION_EXACT_MESSAGES: Record<string, string> = {
-  'act-deep-work': "Done early. Take a breath or start what's next.",
+  'act-deep-work': "Done early. Take a breath or start what’s next.",
   'act-exercise': 'Workout done early. Drink some water.',
   'act-reading': 'Reading done early.',
   'act-skills': 'Practice done early.',

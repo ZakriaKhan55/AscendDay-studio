@@ -107,7 +107,7 @@ export function ScheduleActiveBlock({
               act(() => {
                 store.endDailyBlockBreakEarly(day, block.id);
                 showSuccessToast('Break ended', 'Back to focus.');
-              }, "Couldn't end break")
+              }, "Couldn’t end break")
             }
             className="btn-secondary min-h-11 mx-auto"
           >
@@ -203,7 +203,7 @@ export function ScheduleActiveBlock({
                 act(() => {
                   store.undoEarlyStartTimeBlock(day, block.id);
                   showSuccessToast('Start time restored', `Back to ${formatTime12h(block.originalStartTime!)}.`);
-                }, "Couldn't restore the start time")
+                }, "Couldn’t restore the start time")
               }
               className={cx(ACTION, 'bg-overlay-subtle text-content-tertiary hover:bg-overlay-default')}
             >
@@ -241,7 +241,7 @@ export function ScheduleActiveBlock({
                 store.markDailyTimeBlockSkipped(day, block.id, hhmm(now));
                 const toast = getSkipToastMessage(activity);
                 showSuccessToast(toast.title, toast.subtitle);
-              }, "Couldn't skip block")
+              }, "Couldn’t skip block")
             }
             className={cx(ACTION, 'bg-overlay-subtle text-content-muted hover:text-content-secondary hover:bg-overlay-default')}
           >
@@ -257,7 +257,7 @@ export function ScheduleActiveBlock({
                 const changed = store.toggleDailyTimeBlockCompleted(day, block.id, at);
                 if (changed && !block.completed) actionFeedback('tick');
                 if (changed && !block.completed) showSuccessToast('Block completed', `Ended at ${formatTime12h(at)}.`);
-              }, "Couldn't complete block")
+              }, "Couldn’t complete block")
             }
             className={cx(ACTION, 'bg-primary-600 hover:bg-primary-700 text-on-brand')}
           >

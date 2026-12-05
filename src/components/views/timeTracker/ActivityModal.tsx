@@ -86,7 +86,7 @@ export function ActivityModal({
       });
       onClose();
     } catch (err: any) {
-      formIssues.showError(toUserMessage(err, "Couldn't save this category. Try again."));
+      formIssues.showError(toUserMessage(err, "Couldn’t save this category. Try again."));
     } finally {
       setIsSaving(false);
     }

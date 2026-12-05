@@ -117,7 +117,7 @@ export function BadHabitTracker({ store }: { store: AppStore }) {
       <div className="page-header">
         <div>
           <h1 className="page-title">Bad habits</h1>
-          <p className="page-subtitle">Mark each day you resist the habits you're quitting.</p>
+          <p className="page-subtitle">Mark each day you resist the habits you’re quitting.</p>
           <HowItWorksButton onClick={guide.show} />
         </div>
         <button type="button" onClick={openAdd} className="btn-primary sm:shrink-0">
@@ -128,7 +128,7 @@ export function BadHabitTracker({ store }: { store: AppStore }) {
 
       <Reveal index={0}>
         <PageHero
-          ariaLabel="Today's bad habits"
+          ariaLabel="Today’s bad habits"
           ring={{
             value: resistedToday,
             max: habits.length,
@@ -250,7 +250,7 @@ export function BadHabitTracker({ store }: { store: AppStore }) {
         }}
         title="Delete bad habit?"
         itemName={confirmDelete?.name}
-        description={`This permanently removes its history and streak. Only today's points from it are removed; earlier points and penalties stay.${
+        description={`This permanently removes its history and streak. Only today’s points from it are removed; earlier points and penalties stay.${
           confirmDelete ? pactUnlinkNote(runningPactsLinkedToBadHabit(store.state, confirmDelete), 'bad habit') : ''
         }`}
       />

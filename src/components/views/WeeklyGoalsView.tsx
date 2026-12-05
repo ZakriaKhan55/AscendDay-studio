@@ -246,8 +246,8 @@ export function WeeklyGoalsView({
   const deletePoints = deletingGoal && !isFutureWeek ? pointsLostOnDelete(allWeekGoals, deletingGoal.id, heldGoals) : 0;
   const deleteDescription = deletingGoal
     ? [
-        deletePoints > 0 ? `It counts toward ${selectedText}'s points, so ${ptsText(deletePoints)} come off.` : '',
-        deletingGoal.carriedOverFromGoalId ? "Its earlier week won't suggest it again." : '',
+        deletePoints > 0 ? `It counts toward ${selectedText}’s points, so ${ptsText(deletePoints)} come off.` : '',
+        deletingGoal.carriedOverFromGoalId ? "Its earlier week won’t suggest it again." : '',
       ]
         .filter(Boolean)
         .join(' ') || undefined
@@ -266,7 +266,7 @@ export function WeeklyGoalsView({
         });
       }
     } catch (err) {
-      showErrorToast("Couldn't update goal", toUserMessage(err, 'Try again.'));
+      showErrorToast("Couldn’t update goal", toUserMessage(err, 'Try again.'));
     }
   };
 

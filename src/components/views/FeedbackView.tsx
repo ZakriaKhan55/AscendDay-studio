@@ -229,7 +229,7 @@ export function FeedbackView({ initialKind, store, fromView, onNavigate }: Feedb
       try {
         added.push(await prepareScreenshot(file));
       } catch (err) {
-        setScreenshotError(err instanceof Error ? err.message : "That file couldn't be read.");
+        setScreenshotError(err instanceof Error ? err.message : "That file couldn’t be read.");
       }
     }
     setScreenshots((prev) => [...prev, ...added].slice(0, MAX_SCREENSHOTS));

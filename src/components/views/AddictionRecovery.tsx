@@ -217,7 +217,7 @@ export function AddictionRecovery({ store }: { store: AppStore }) {
       setRenameOpen(false);
       showSuccessToast('Tracker renamed', 'Your streak keeps going.');
     } catch (err) {
-      renameIssues.showError(toUserMessage(err, "Couldn't rename the tracker. Try again."));
+      renameIssues.showError(toUserMessage(err, "Couldn’t rename the tracker. Try again."));
     }
   };
 
@@ -277,7 +277,7 @@ export function AddictionRecovery({ store }: { store: AppStore }) {
         <EmptyState
           icon={HeartPulse}
           title="Start your clean streak"
-          description="Pick what you're stepping away from, like smoking, alcohol, sugar or social media. Your clock starts now."
+          description="Pick what you’re stepping away from, like smoking, alcohol, sugar or social media. Your clock starts now."
           action={
             <button
               onClick={() => {
@@ -371,9 +371,9 @@ export function AddictionRecovery({ store }: { store: AppStore }) {
                   <button
                     type="button"
                     onClick={() => setUndoDay(confirmingUndo ? null : today)}
-                    aria-label="Undo today's check-in"
+                    aria-label="Undo today’s check-in"
                     aria-expanded={confirmingUndo}
-                    title="Undo today's check-in"
+                    title="Undo today’s check-in"
                     className={cx(
                       'w-9 h-9 rounded-xl flex items-center justify-center shrink-0 bg-emerald-500/20 text-success-text hover:bg-emerald-500/30 transition-colors',
                       TAP_TARGET
@@ -388,10 +388,10 @@ export function AddictionRecovery({ store }: { store: AppStore }) {
                 )}
                 <div className="min-w-0 flex-1">
                   <p className="item-name text-sm text-content-secondary">
-                    {confirmingUndo ? "Undo today's check-in?" : checkedToday ? 'Checked in today' : 'Stayed clean today?'}
+                    {confirmingUndo ? "Undo today’s check-in?" : checkedToday ? 'Checked in today' : 'Stayed clean today?'}
                   </p>
                   <p className={cx('text-xs', !confirmingUndo && checkedToday && todayPoints > 0 ? 'figure text-success-text' : 'text-content-muted')}>
-                    {confirmingUndo ? (todayPoints > 0 ? "Today's point goes too. Your streak stays." : 'Your streak stays.') : checkInLine}
+                    {confirmingUndo ? (todayPoints > 0 ? "Today’s point goes too. Your streak stays." : 'Your streak stays.') : checkInLine}
                   </p>
                 </div>
                 {confirmingUndo && (
@@ -501,7 +501,7 @@ export function AddictionRecovery({ store }: { store: AppStore }) {
               <EmptyState
                 icon={Activity}
                 title="No cravings logged yet"
-                description="Log a craving when it hits. Over time you'll see what triggers it and what helps."
+                description="Log a craving when it hits. Over time you’ll see what triggers it and what helps."
                 action={
                   <button onClick={openCravingModal} className="btn-secondary mx-auto">
                     <Plus size={16} /> Log craving
@@ -720,7 +720,7 @@ export function AddictionRecovery({ store }: { store: AppStore }) {
         onClose={() => setResetConfirmOpen(false)}
         title="Reset your streak?"
         description={`Your clock starts again from now. ${
-          checkedToday ? "Today's check-in and its point go too. Points from earlier days stay." : pointsLine
+          checkedToday ? "Today’s check-in and its point go too. Points from earlier days stay." : pointsLine
         } A slip is a setback, not the end.`}
         footer={
           <>
@@ -776,7 +776,7 @@ export function AddictionRecovery({ store }: { store: AppStore }) {
         isDeleting={deleteCravingModalLog ? isKeyLoading(`delete_craving_log_${deleteCravingModalLog.id}`) : false}
         title="Delete craving?"
         itemName={deleteCravingModalLog?.trigger || undefined}
-        description="Your streak and points don't change. Cravings this week may go down."
+        description="Your streak and points don’t change. Cravings this week may go down."
       />
 
       <ConfirmDeleteModal
@@ -802,7 +802,7 @@ export function AddictionRecovery({ store }: { store: AppStore }) {
             ? `${CLEAR_CRAVING_LOGS_MAX} of the ${olderCravingCount} cravings before this week`
             : `${olderCravingCount} ${olderCravingCount === 1 ? 'craving' : 'cravings'} before this week`
         }
-        description={`Your streak and points don't change. Their triggers and what helped are deleted for good. This week's cravings are kept.${
+        description={`Your streak and points don’t change. Their triggers and what helped are deleted for good. This week’s cravings are kept.${
           olderCravingCount > CLEAR_CRAVING_LOGS_MAX ? ` Up to ${CLEAR_CRAVING_LOGS_MAX} go at a time: tap again for the rest.` : ''
         }`}
         confirmText="Clear cravings"

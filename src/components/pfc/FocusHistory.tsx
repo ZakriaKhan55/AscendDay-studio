@@ -44,8 +44,8 @@ export function FocusHistory({ store, today }: { store: AppStore; today: string 
     const after = todaysFocusPoints(logs.filter((l) => l.id !== toDelete.id), today);
     return (
       (before > after
-        ? `Today's focus points go down by ${before - after} (from ${before} to ${after}).`
-        : "Today's focus points don't change.") + skillLogNote
+        ? `Today’s focus points go down by ${before - after} (from ${before} to ${after}).`
+        : "Today’s focus points don’t change.") + skillLogNote
     );
   })();
 

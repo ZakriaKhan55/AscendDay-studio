@@ -44,7 +44,7 @@ export function TakeBreakDialog({
       onStart(value);
       onClose();
     } catch (err) {
-      setError(toUserMessage(err, "Couldn't start the break. Try again."));
+      setError(toUserMessage(err, "Couldn’t start the break. Try again."));
     }
   };
 

@@ -333,7 +333,7 @@ export function SkillTracker({ store, onNavigate }: { store: AppStore; onNavigat
       showSuccessToast('Count saved', drillName.trim());
       setDrillDialog(null);
     } catch (err) {
-      drillIssues.showError(toUserMessage(err, "Couldn't save the count. Try again."));
+      drillIssues.showError(toUserMessage(err, "Couldn’t save the count. Try again."));
     }
   };
 
@@ -385,7 +385,7 @@ export function SkillTracker({ store, onNavigate }: { store: AppStore; onNavigat
         setAddModalOpen(false);
         showSuccessToast('Skill saved', skillName.trim());
       } catch (err) {
-        addIssues.showError(toUserMessage(err, "Couldn't save the skill. Try again."));
+        addIssues.showError(toUserMessage(err, "Couldn’t save the skill. Try again."));
       }
       return;
     }
@@ -439,7 +439,7 @@ export function SkillTracker({ store, onNavigate }: { store: AppStore; onNavigat
         setLogModalOpen(false);
         showSuccessToast('Practice updated', `${nameOf(editLog.skillId)} saved.`);
       } catch (err) {
-        logIssues.showError(toUserMessage(err, "Couldn't save the practice. Try again."));
+        logIssues.showError(toUserMessage(err, "Couldn’t save the practice. Try again."));
       }
       return;
     }
@@ -451,7 +451,7 @@ export function SkillTracker({ store, onNavigate }: { store: AppStore; onNavigat
         showSuccessToast('Practice logged', previewPoints > 0 && !timezoneWait ? ptsText(previewPoints, true) : `${nameOf(logSkillId)} saved.`);
       });
     } catch (err) {
-      logIssues.showError(toUserMessage(err, "Couldn't save the practice. Try again."));
+      logIssues.showError(toUserMessage(err, "Couldn’t save the practice. Try again."));
     }
   };
 
@@ -504,7 +504,7 @@ export function SkillTracker({ store, onNavigate }: { store: AppStore; onNavigat
       <div className="page-header">
         <div>
           <h1 className="page-title">Skills</h1>
-          <p className="page-subtitle">Practice what you're learning. Your hours build each skill's level.</p>
+          <p className="page-subtitle">Practice what you’re learning. Your hours build each skill’s level.</p>
           <HowItWorksButton onClick={guide.show} />
         </div>
         <div className="flex gap-2 sm:shrink-0">
@@ -575,7 +575,7 @@ export function SkillTracker({ store, onNavigate }: { store: AppStore; onNavigat
           <EmptyState
             icon={Target}
             title="No skills yet"
-            description="Add something you're learning, like Programming, Public speaking or Spanish, then log practice to earn points."
+            description="Add something you’re learning, like Programming, Public speaking or Spanish, then log practice to earn points."
             action={
               <button onClick={openAddModal} className="btn-primary mx-auto">
                 <Plus size={18} /> Add your first skill
@@ -1028,7 +1028,7 @@ export function SkillTracker({ store, onNavigate }: { store: AppStore; onNavigat
                 );
               })}
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-xs text-content-muted">Something you count, like LeetCode problems. Counts don't earn points; minutes do.</p>
+                <p className="text-xs text-content-muted">Something you count, like LeetCode problems. Counts don’t earn points; minutes do.</p>
                 {canAddRow && (
                   <button
                     type="button"
@@ -1074,7 +1074,7 @@ export function SkillTracker({ store, onNavigate }: { store: AppStore; onNavigat
         onClose={() => setDrillDialog(null)}
         dirty={drillForm.dirty}
         title="Edit count"
-        description={drillSkill ? `Something in ${drillSkill.name} you count, not time. Counts don't earn points.` : undefined}
+        description={drillSkill ? `Something in ${drillSkill.name} you count, not time. Counts don’t earn points.` : undefined}
         footer={
           <>
             {drillDialog && drillSkill && (
@@ -1187,7 +1187,7 @@ export function SkillTracker({ store, onNavigate }: { store: AppStore; onNavigat
             ? 'This removes the skill, its counts and all its practice logs.'
             : 'This removes the skill and all its practice logs.',
           skillHasToday
-            ? "Points from today's practice come off today's total. Earlier days keep their points."
+            ? "Points from today’s practice come off today’s total. Earlier days keep their points."
             : 'The points you already earned stay.',
           linkedSkillGoalsCount > 0
             ? `${linkedSkillGoalsCount} linked weekly goal${linkedSkillGoalsCount > 1 ? 's' : ''} for this week and later go too.`
@@ -1214,8 +1214,8 @@ export function SkillTracker({ store, onNavigate }: { store: AppStore; onNavigat
         itemName={deleteModalLog ? `${nameOf(deleteModalLog.skillId)} (${minutesOf(deleteModalLog)} min)` : ''}
         description={
           deletingTodayLog
-            ? `Its points and minutes${deleteModalLog?.counts?.length ? ' and counts' : ''} come off today's total. The skill's streak may go down.`
-            : `The points and practice hours you earned that day stay${deleteModalLog?.counts?.length ? ', and so do count totals' : ''}. The skill's streak may go down.`
+            ? `Its points and minutes${deleteModalLog?.counts?.length ? ' and counts' : ''} come off today’s total. The skill’s streak may go down.`
+            : `The points and practice hours you earned that day stay${deleteModalLog?.counts?.length ? ', and so do count totals' : ''}. The skill’s streak may go down.`
         }
       />
 

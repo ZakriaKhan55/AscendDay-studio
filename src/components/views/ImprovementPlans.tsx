@@ -115,7 +115,7 @@ export function ImprovementPlans({ store }: { store: AppStore }) {
       try {
         await store.togglePlanVisibility(plan.id, !plan.isPublic);
       } catch (err: any) {
-        showErrorToast("Couldn't change who can see it", toUserMessage(err, 'Try again in a moment.'));
+        showErrorToast("Couldn’t change who can see it", toUserMessage(err, 'Try again in a moment.'));
       }
     });
   };
@@ -126,7 +126,7 @@ export function ImprovementPlans({ store }: { store: AppStore }) {
         const added = await store.copyPublicPlan(plan);
         if (added) showSuccessToast('Plan copied', `"${plan.title}" is in your plans.`);
       } catch (err: any) {
-        showErrorToast("Couldn't copy plan", toUserMessage(err, 'Try again in a moment.'));
+        showErrorToast("Couldn’t copy plan", toUserMessage(err, 'Try again in a moment.'));
       }
     });
   };

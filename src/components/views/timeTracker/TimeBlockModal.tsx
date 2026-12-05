@@ -167,7 +167,7 @@ export function TimeBlockModal({
       });
       onClose();
     } catch (err: unknown) {
-      formIssues.showError(toUserMessage(err, "Couldn't save this block. Try again."));
+      formIssues.showError(toUserMessage(err, "Couldn’t save this block. Try again."));
     } finally {
       setIsSaving(false);
     }

@@ -49,7 +49,7 @@ export function ScheduleGap({
       store.undoDailyTimeBlockResolution(day, resolved.id);
       showSuccessToast('Status undone', resolved.skipped ? 'The block is no longer skipped.' : 'The block is no longer completed.');
     } catch (err) {
-      showErrorToast("Couldn't undo", toUserMessage(err, 'Try again.'));
+      showErrorToast("Couldn’t undo", toUserMessage(err, 'Try again.'));
     }
   };
 
@@ -60,7 +60,7 @@ export function ScheduleGap({
       store.pullForwardDailyTimeBlock(day, nextBlock.id, at, mode, gapTriggerBlock?.id);
       showSuccessToast(mode === 'shift' ? 'Block moved to now' : 'Block extended to now', `Started early at ${formatTime12h(at)}.`);
     } catch (err) {
-      showErrorToast(mode === 'shift' ? "Couldn't move block" : "Couldn't extend block", toUserMessage(err, 'Try again.'));
+      showErrorToast(mode === 'shift' ? "Couldn’t move block" : "Couldn’t extend block", toUserMessage(err, 'Try again.'));
     }
   };
 
@@ -128,7 +128,7 @@ export function ScheduleGap({
           </div>
           <div className="space-y-1">
             <h3 className="section-title">All blocks done for today</h3>
-            <p className="text-xs text-content-muted">Every block on today&apos;s schedule is completed or skipped.</p>
+            <p className="text-xs text-content-muted">Every block on today’s schedule is completed or skipped.</p>
           </div>
           {banner}
         </div>

@@ -57,7 +57,7 @@ export function ApplyTemplateModal({
   const replaceNote =
     existing.length === 0
       ? 'The day is empty, so nothing is removed.'
-      : `Removes the ${existing.length} block${existing.length === 1 ? '' : 's'} on this day${existingDone > 0 ? `, ${existingDone} of them done` : ''}.${selectedDate === today && existingDone > 0 ? " Today's points are worked out again." : ''}`;
+      : `Removes the ${existing.length} block${existing.length === 1 ? '' : 's'} on this day${existingDone > 0 ? `, ${existingDone} of them done` : ''}.${selectedDate === today && existingDone > 0 ? " Today’s points are worked out again." : ''}`;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -71,7 +71,7 @@ export function ApplyTemplateModal({
       await onApply(selectedTemplateId, mode, selectedDate);
       onClose();
     } catch (err) {
-      formIssues.showError(toUserMessage(err, "Couldn't apply this template. Try again."));
+      formIssues.showError(toUserMessage(err, "Couldn’t apply this template. Try again."));
     } finally {
       setIsApplying(false);
     }
@@ -150,13 +150,13 @@ export function ApplyTemplateModal({
               <span className="mb-0.5 flex items-center gap-1.5 text-sm font-medium">
                 <Plus size={14} aria-hidden="true" /> Add to the day
               </span>
-              <span className="block text-xs leading-snug text-content-muted">Keeps what's there and adds the blocks that fit.</span>
+              <span className="block text-xs leading-snug text-content-muted">Keeps what’s there and adds the blocks that fit.</span>
             </button>
             <button type="button" onClick={() => setMode('replace')} aria-pressed={mode === 'replace'} className={choice(mode === 'replace')}>
               <span className="mb-0.5 flex items-center gap-1.5 text-sm font-medium">
                 <RefreshCw size={14} aria-hidden="true" /> Replace
               </span>
-              <span className="block text-xs leading-snug text-content-muted">Swaps the day's blocks for this template.</span>
+              <span className="block text-xs leading-snug text-content-muted">Swaps the day’s blocks for this template.</span>
             </button>
           </div>
         </FieldGroup>

@@ -173,7 +173,7 @@ function DeleteCategoryDialog({ store, activities, today, category, onClose }: D
       showSuccessToast('Category deleted', targetName ? `Blocks move to ${targetName}.` : undefined, `activity_${category.id}`);
       onClose();
     } catch (err) {
-      formIssues.showError(toUserMessage(err, "Couldn't delete this category. Try again."));
+      formIssues.showError(toUserMessage(err, "Couldn’t delete this category. Try again."));
     }
   };
 
@@ -184,7 +184,7 @@ function DeleteCategoryDialog({ store, activities, today, category, onClose }: D
       title="Delete category?"
       description={
         category
-          ? `${usageText ? `${category.name} is used by ${usageText}.` : `${category.name} isn't used from today on.`} Past days keep their blocks as they were.`
+          ? `${usageText ? `${category.name} is used by ${usageText}.` : `${category.name} isn’t used from today on.`} Past days keep their blocks as they were.`
           : undefined
       }
       maxWidth="max-w-md"

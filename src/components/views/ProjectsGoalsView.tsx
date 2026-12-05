@@ -468,7 +468,7 @@ export function ProjectsGoalsView({
       store.createTask({ title, priority: quickTaskPriority, projectId: quickProjectId || undefined, completed: false, subtasks: [] });
       setQuickTaskTitle('');
       showSuccessToast('Task added', `"${title}" is on your list.`);
-    }).catch((err) => quickTaskForm.showError(toUserMessage(err, "Couldn't add the task. Try again.")));
+    }).catch((err) => quickTaskForm.showError(toUserMessage(err, "Couldn’t add the task. Try again.")));
   };
 
   const changeGoalStatus = (goal: Goal, next: GoalStatus) => {

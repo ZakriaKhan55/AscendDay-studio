@@ -192,7 +192,7 @@ export function Leagues({ store, onOpenAuth }: LeaguesProps) {
 
       {(!currentUser || currentUser.isAnonymous) && onOpenAuth && (
         <GuestSaveBanner
-          title={`You're competing as a guest (${currentUser?.username || store.state.username})`}
+          title={`You’re competing as a guest (${currentUser?.username || store.state.username})`}
           description="Create an account to keep your rank and choose your own username."
           onCreateAccount={onOpenAuth}
         />
@@ -273,7 +273,7 @@ export function Leagues({ store, onOpenAuth }: LeaguesProps) {
                   <div role="status" className="flex flex-wrap items-center justify-between gap-2 border-b border-overlay-subtle px-4 py-2 text-xs text-content-secondary sm:px-5">
                     <span className="flex items-center gap-2">
                       <WifiOff size={14} aria-hidden="true" className="shrink-0 text-content-muted" />
-                      Couldn't refresh. Showing what was loaded last.
+                      Couldn’t refresh. Showing what was loaded last.
                     </span>
                     <Button variant="ghost" size="sm" type="button" onClick={retry} loading={retrying}>
                       Retry
@@ -287,7 +287,7 @@ export function Leagues({ store, onOpenAuth }: LeaguesProps) {
                     className="p-8"
                     icon={WifiOff}
                     iconClassName="bg-overlay-subtle text-content-muted ring-1 ring-inset ring-overlay-default"
-                    title="Couldn't load the table"
+                    title="Couldn’t load the table"
                     description="Check your connection, then try again."
                     action={
                       <Button variant="secondary" size="sm" type="button" onClick={retry} loading={retrying}>

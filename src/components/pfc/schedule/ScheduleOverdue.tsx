@@ -38,7 +38,7 @@ export function ScheduleOverdue({
         showSuccessToast('Block completed', 'Marked as completed.');
       }
     } catch (err) {
-      showErrorToast("Couldn't complete block", toUserMessage(err, 'Try again.'));
+      showErrorToast("Couldn’t complete block", toUserMessage(err, 'Try again.'));
     }
   };
   const skip = () => {
@@ -47,7 +47,7 @@ export function ScheduleOverdue({
       const toast = getSkipToastMessage(activity);
       showSuccessToast(toast.title, toast.subtitle);
     } catch (err) {
-      showErrorToast("Couldn't skip block", toUserMessage(err, 'Try again.'));
+      showErrorToast("Couldn’t skip block", toUserMessage(err, 'Try again.'));
     }
   };
 

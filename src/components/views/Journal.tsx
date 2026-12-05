@@ -128,13 +128,13 @@ export function Journal({ store }: { store: AppStore }) {
         await store.saveJournalEntry(mood, content);
         showSuccessToast(
           wasAwarded ? 'Journal updated' : 'Journal saved',
-          wasAwarded ? 'Your entry has been updated.' : `${ptsText(JOURNAL_POINTS.entryCompleted, true)} for today's entry.`
+          wasAwarded ? 'Your entry has been updated.' : `${ptsText(JOURNAL_POINTS.entryCompleted, true)} for today’s entry.`
         );
       });
       if (focusStillInForm('journal-notes')) focusNext('journal-edit');
       setIsEditingToday(false);
     } catch (err: unknown) {
-      entryIssues.showError(toUserMessage(err, "Couldn't save your entry. Try again."));
+      entryIssues.showError(toUserMessage(err, "Couldn’t save your entry. Try again."));
     }
   };
 
@@ -194,7 +194,7 @@ export function Journal({ store }: { store: AppStore }) {
       setEditingEntryId(null);
       showSuccessToast('Entry updated', formatDateLong(target.date));
     } catch (err: unknown) {
-      entryEditIssues.showError(toUserMessage(err, "Couldn't save your changes. Try again."));
+      entryEditIssues.showError(toUserMessage(err, "Couldn’t save your changes. Try again."));
     }
   };
   const byDate = useMemo(() => new Map(entries.map((e) => [e.date, e])), [entries]);
@@ -372,7 +372,7 @@ export function Journal({ store }: { store: AppStore }) {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <CheckCircle2 size={18} className="text-success-text" />
-                    <span className="text-sm text-content-secondary">Today's entry is saved</span>
+                    <span className="text-sm text-content-secondary">Today’s entry is saved</span>
                     <MoodBadge mood={existingToday.mood} />
                   </div>
                   <div className="flex items-center gap-2">
@@ -394,8 +394,8 @@ export function Journal({ store }: { store: AppStore }) {
                     <button
                       type="button"
                       onClick={() => setDeleteModalEntry(existingToday)}
-                      aria-label="Delete today's entry"
-                      title="Delete today's entry"
+                      aria-label="Delete today’s entry"
+                      title="Delete today’s entry"
                       className={`p-1.5 rounded-lg text-content-muted hover:text-rose-theme hover:bg-rose-500/10 transition-colors shrink-0 ${TAP_TARGET}`}
                     >
                       <Trash2 size={16} />
@@ -624,7 +624,7 @@ export function Journal({ store }: { store: AppStore }) {
           'Your writing for this day is deleted for good.',
           deleteModalEntry?.pointsAwarded
             ? deletingToday
-              ? `Today's ${ptsText(JOURNAL_POINTS.entryCompleted)} come off.`
+              ? `Today’s ${ptsText(JOURNAL_POINTS.entryCompleted)} come off.`
               : 'The points you earned that day stay.'
             : '',
           deletingToday

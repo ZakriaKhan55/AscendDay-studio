@@ -13,7 +13,7 @@ export function ScheduleStart({
   return (
     <div className="max-w-md mx-auto space-y-5 text-center py-2">
       <div>
-        <h3 className="section-title mb-1">Follow today&apos;s schedule</h3>
+        <h3 className="section-title mb-1">Follow today’s schedule</h3>
         <p className="text-xs text-content-muted leading-relaxed">
           The timer follows your Time Tracker blocks as they happen.
         </p>
@@ -29,7 +29,7 @@ export function ScheduleStart({
 
       <button type="button" onClick={onStart} className="btn-primary w-full min-h-11">
         <Play size={16} aria-hidden="true" />
-        <span>Start today&apos;s schedule</span>
+        <span>Start today’s schedule</span>
       </button>
     </div>
   );

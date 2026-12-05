@@ -48,7 +48,7 @@ function pendingTask(): string | null {
   }
 }
 
-const CAP_REACHED = `Today's ${ptsText(FOCUS_DAILY_CAP)} are reached`;
+const CAP_REACHED = `Today’s ${ptsText(FOCUS_DAILY_CAP)} are reached`;
 
 /** Re-renders the caller once a second while `on` (pause countdown, points so far). */
 function useSecondTick(on: boolean): number {
@@ -322,7 +322,7 @@ function ManualTimer({ store }: { store: AppStore }) {
             <>{previewCapReachedText(FOCUS_DAILY_CAP)}</>
           ) : (
             <>
-              Today's max <span className="figure text-success-text">{ptsText(readyGain)}</span>
+              Today’s max <span className="figure text-success-text">{ptsText(readyGain)}</span>
             </>
           )}
         </p>

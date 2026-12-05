@@ -163,12 +163,12 @@ export function TimeTrackerView({ store, onNavigate }: TimeTrackerViewProps) {
     const result = store.applyTemplateToDate(dateKey, templateId, mode);
     if (!result.applied) {
       // Nothing changed: the dialog stays open and says why.
-      if (result.reason === 'past') throw new Error("Past days can't change. Pick today or a later day.");
+      if (result.reason === 'past') throw new Error("Past days can’t change. Pick today or a later day.");
       if (result.reason === 'overlap')
         throw new Error(
           result.rejected === 1
-            ? "That block overlaps what's planned. Pick Replace to use this template."
-            : `All ${result.rejected} blocks overlap what's planned. Pick Replace to use this template.`
+            ? "That block overlaps what’s planned. Pick Replace to use this template."
+            : `All ${result.rejected} blocks overlap what’s planned. Pick Replace to use this template.`
         );
       throw new Error('This template is no longer there.');
     }

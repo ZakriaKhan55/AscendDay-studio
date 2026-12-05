@@ -269,7 +269,7 @@ export function ReadingHub({ store }: { store: AppStore }) {
       trustedNow().toISOString()
     );
     const cap = READING_POINTS.dailyCap;
-    if (after < before) return line(`Today's reading points go down by ${before - after}.`);
+    if (after < before) return line(`Today’s reading points go down by ${before - after}.`);
     if (next <= bookProgress(progressBook).current) return null;
     if (before >= cap) return line(previewCapReachedText(cap));
     return line(after >= cap ? PREVIEW_MAX_LABEL : PREVIEW_EARN_LABEL, ptsText(after - before, true));
@@ -455,7 +455,7 @@ export function ReadingHub({ store }: { store: AppStore }) {
               />
             ) : reorderingReading ? (
               <LazyReorderList
-                label="books you're reading"
+                label="books you’re reading"
                 items={readingBooks.map((b) => ({ id: b.id, title: b.title }))}
                 onCancel={() => setReorderingReading(false)}
                 onDone={(ids) => {
@@ -467,7 +467,7 @@ export function ReadingHub({ store }: { store: AppStore }) {
               <div className="space-y-3">
               {readingBooks.length >= 2 && (
                 <div className="flex justify-end">
-                  <ReorderButton label="books you're reading" onClick={() => setReorderingReading(true)} />
+                  <ReorderButton label="books you’re reading" onClick={() => setReorderingReading(true)} />
                 </div>
               )}
               <div className="grid-cards-lg gap-4">

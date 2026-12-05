@@ -282,7 +282,7 @@ export function Dashboard({ store, onViewChange, onOpenAuth }: DashboardProps) {
 
       {store.state.currentUser?.isAnonymous && onOpenAuth && (
         <GuestSaveBanner
-          title={`You're using AscendDay as a guest (${store.state.currentUser.username})`}
+          title={`You’re using AscendDay as a guest (${store.state.currentUser.username})`}
           description="Create an account to keep your habits, points, and league rank."
           onCreateAccount={onOpenAuth}
         />
@@ -416,7 +416,7 @@ export function Dashboard({ store, onViewChange, onOpenAuth }: DashboardProps) {
                   </ul>
                   {standingsState === 'failed' && (
                     <div className="flex items-center justify-between gap-3 border-t border-overlay-subtle px-4 py-3">
-                      <p className="text-xs text-content-muted">Couldn't load the standings.</p>
+                      <p className="text-xs text-content-muted">Couldn’t load the standings.</p>
                       <button
                         type="button"
                         onClick={retryStandings}
@@ -441,7 +441,7 @@ export function Dashboard({ store, onViewChange, onOpenAuth }: DashboardProps) {
                 >
                   {todayEntry ? (
                     <span className="block">
-                      <span className="sr-only">Today's journal: </span>
+                      <span className="sr-only">Today’s journal: </span>
                       <span className="mb-1.5 flex items-center justify-between gap-2">
                         <MoodBadge mood={todayEntry.mood} />
                         <span className="text-xs text-content-muted">Edit</span>
@@ -454,7 +454,7 @@ export function Dashboard({ store, onViewChange, onOpenAuth }: DashboardProps) {
                     <span className="flex items-center gap-3">
                       <BookOpen size={18} className="shrink-0 text-content-muted" aria-hidden="true" />
                       <span className="block">
-                        <span className="block text-sm font-medium text-content-secondary">Write today's entry</span>
+                        <span className="block text-sm font-medium text-content-secondary">Write today’s entry</span>
                         <span className="block text-xs text-content-muted">
                           How was your day? <span className="figure text-brand-text">{ptsText(JOURNAL_POINTS.entryCompleted, true)}</span>
                         </span>

@@ -202,7 +202,7 @@ export function TemplateEditorModal({
       await onSave({ title: title.trim(), activeDays, blocks }, options);
       onClose();
     } catch (err: any) {
-      formIssues.showError(toUserMessage(err, "Couldn't save this template. Try again."));
+      formIssues.showError(toUserMessage(err, "Couldn’t save this template. Try again."));
     } finally {
       setIsSaving(false);
     }
@@ -293,7 +293,7 @@ export function TemplateEditorModal({
               Fills these days
             </p>
             <p className="text-xs text-content-muted mb-2">
-              On these weekdays, a day you haven't planned starts with this template.
+              On these weekdays, a day you haven’t planned starts with this template.
             </p>
             <div className="flex flex-wrap gap-1.5">
               {DAYS_OF_WEEK.map((day) => {

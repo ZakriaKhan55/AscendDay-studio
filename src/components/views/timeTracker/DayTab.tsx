@@ -121,13 +121,13 @@ export function DayTab({
       const changed = store.toggleDailyTimeBlockCompleted(selectedDateKey, block.id);
       if (changed && !block.completed) actionFeedback('tick');
       if (changed && !block.completed) showSuccessToast('Done', blockName(block, activityMap.get(block.activityId)));
-    }, "Couldn't update block");
+    }, "Couldn’t update block");
 
   const skip = (block: TimeTrackerBlock) =>
     run(() => {
       store.markDailyTimeBlockSkipped(selectedDateKey, block.id);
       showSuccessToast('Skipped', blockName(block, activityMap.get(block.activityId)));
-    }, "Couldn't skip block");
+    }, "Couldn’t skip block");
 
   // Today's blocks that ended without done or skip: one tap skips them all (each can still be undone on its row).
   const missed = mode === 'today' ? blocks.filter((b) => isMissedBlock(b, live.currentMinutes)) : [];
@@ -135,14 +135,14 @@ export function DayTab({
     run(() => {
       for (const block of missed) store.markDailyTimeBlockSkipped(selectedDateKey, block.id);
       showSuccessToast(missed.length === 1 ? 'Skipped 1 block' : `Skipped ${missed.length} blocks`, 'Undo any of them from its row.');
-    }, "Couldn't skip blocks");
+    }, "Couldn’t skip blocks");
 
   // Undo skip puts the block back to not done (never marks it done).
   const undoSkip = (block: TimeTrackerBlock) =>
     run(() => {
       store.undoDailyTimeBlockResolution(selectedDateKey, block.id);
       showSuccessToast('Skip undone');
-    }, "Couldn't undo skip");
+    }, "Couldn’t undo skip");
 
   const openModule = (block: TimeTrackerBlock, moduleId: string) => {
     const target = getAscendViewForModule(moduleId, activityMap.get(block.activityId)?.name);
@@ -349,7 +349,7 @@ export function DayTab({
         onConfirm={() => confirmDelete(false)}
         title="Delete block?"
         itemName={deletingName}
-        description={deletingDoneToday ? "It's done, so today's points are worked out again." : undefined}
+        description={deletingDoneToday ? "It’s done, so today’s points are worked out again." : undefined}
         confirmText="Delete block"
       />
       <Dialog
@@ -383,7 +383,7 @@ export function DayTab({
         onClose={hideClearing}
         onConfirm={confirmClear}
         title="Clear this day?"
-        description={`Removes all ${blocks.length} block${blocks.length === 1 ? '' : 's'}${doneCount > 0 ? `, ${doneCount} of them done` : ''}.${mode === 'today' && doneCount > 0 ? " Today's points are worked out again." : ''} Its template won't fill it again.`}
+        description={`Removes all ${blocks.length} block${blocks.length === 1 ? '' : 's'}${doneCount > 0 ? `, ${doneCount} of them done` : ''}.${mode === 'today' && doneCount > 0 ? " Today’s points are worked out again." : ''} Its template won’t fill it again.`}
         confirmText="Clear day"
       />
     </div>

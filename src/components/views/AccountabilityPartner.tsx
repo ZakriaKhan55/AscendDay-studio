@@ -399,7 +399,7 @@ export function AccountabilityPartner({ store, onNavigate }: { store: AppStore; 
         const { tickedToday, todayTickFailed } = await store.linkSharedChallengeSide(current.id, check.goal);
         setLinkTarget(null);
         if (todayTickFailed) {
-          showErrorToast('Challenge linked', `Today's tick from your ${linkResist ? 'bad habit log' : 'habit'} didn't save. It will try again soon.`);
+          showErrorToast('Challenge linked', `Today’s tick from your ${linkResist ? 'bad habit log' : 'habit'} didn’t save. It will try again soon.`);
         } else if (check.linksTo) {
           showSuccessToast(
             'Challenge linked',
@@ -409,7 +409,7 @@ export function AccountabilityPartner({ store, onNavigate }: { store: AppStore; 
           showSuccessToast(wasLinked ? 'Link removed' : 'Challenge updated', 'You tick this challenge by hand.');
         }
       } catch (err: any) {
-        linkIssues.showError(toUserMessage(err, "Couldn't change the link. Try again."));
+        linkIssues.showError(toUserMessage(err, "Couldn’t change the link. Try again."));
       }
     });
   };
@@ -434,7 +434,7 @@ export function AccountabilityPartner({ store, onNavigate }: { store: AppStore; 
     const uid = partnerUidInput.trim();
     if (!uid) return;
     if (currentUser?.uid && uid === currentUser.uid) {
-      inviteIssues.showError("That's your own ID. Enter your friend's.", 'partner-invite-uid');
+      inviteIssues.showError("That’s your own ID. Enter your friend’s.", 'partner-invite-uid');
       return;
     }
     if (!canInvite) {
@@ -446,9 +446,9 @@ export function AccountabilityPartner({ store, onNavigate }: { store: AppStore; 
         await store.sendPartnerInvite(uid);
         setInviteModalOpen(false);
         setPartnerUidInput('');
-        showSuccessToast('Invite sent', "You'll be partners once they accept.");
+        showSuccessToast('Invite sent', "You’ll be partners once they accept.");
       } catch (err: any) {
-        const message = partnerLimitText(err?.message ?? '') ?? toUserMessage(err, "Couldn't send the invite. Try again.");
+        const message = partnerLimitText(err?.message ?? '') ?? toUserMessage(err, "Couldn’t send the invite. Try again.");
         inviteIssues.showError(message, /\bID\b/.test(message) ? 'partner-invite-uid' : undefined);
       }
     });
@@ -504,11 +504,11 @@ export function AccountabilityPartner({ store, onNavigate }: { store: AppStore; 
           try {
             await store.deleteSharedChallenge(replacing.id);
           } catch (err: any) {
-            showErrorToast("Couldn't delete the old challenge", toUserMessage(err, 'Delete it from its card.'));
+            showErrorToast("Couldn’t delete the old challenge", toUserMessage(err, 'Delete it from its card.'));
           }
         }
         if (todayTickFailed) {
-          showErrorToast('Challenge started', `Today's tick from your ${resist ? 'bad habit log' : 'habit'} didn't save. It will try again soon.`);
+          showErrorToast('Challenge started', `Today’s tick from your ${resist ? 'bad habit log' : 'habit'} didn’t save. It will try again soon.`);
         } else {
           showSuccessToast(
             'Challenge started',
@@ -518,7 +518,7 @@ export function AccountabilityPartner({ store, onNavigate }: { store: AppStore; 
           );
         }
       } catch (err: any) {
-        challengeIssues.showError(toUserMessage(err, "Couldn't start the challenge. Try again."));
+        challengeIssues.showError(toUserMessage(err, "Couldn’t start the challenge. Try again."));
       }
     });
   };
@@ -527,10 +527,10 @@ export function AccountabilityPartner({ store, onNavigate }: { store: AppStore; 
     executeWithKey(`accept_invite_${inviteId}`, async () => {
       try {
         await store.acceptPartnerInvite(inviteId);
-        showSuccessToast('Partner added', "You're partners now. Start a challenge together.");
+        showSuccessToast('Partner added', "You’re partners now. Start a challenge together.");
       } catch (err: any) {
         const from = incomingInvites.find((i) => i.id === inviteId)?.fromUsername;
-        showErrorToast("Couldn't accept", partnerLimitText(err?.message ?? '', from) ?? toUserMessage(err, 'Try again.'));
+        showErrorToast("Couldn’t accept", partnerLimitText(err?.message ?? '', from) ?? toUserMessage(err, 'Try again.'));
       }
     });
 
@@ -539,7 +539,7 @@ export function AccountabilityPartner({ store, onNavigate }: { store: AppStore; 
       try {
         await store.declinePartnerInvite(inviteId);
       } catch (err: any) {
-        showErrorToast("Couldn't decline", toUserMessage(err, 'Try again.'));
+        showErrorToast("Couldn’t decline", toUserMessage(err, 'Try again.'));
       }
     });
 
@@ -568,7 +568,7 @@ export function AccountabilityPartner({ store, onNavigate }: { store: AppStore; 
       try {
         await store.logSharedChallengeHabit(challenge.id);
       } catch (err: any) {
-        showErrorToast("Couldn't save", toUserMessage(err, 'Try again.'));
+        showErrorToast("Couldn’t save", toUserMessage(err, 'Try again.'));
       }
     });
   };
@@ -627,7 +627,7 @@ export function AccountabilityPartner({ store, onNavigate }: { store: AppStore; 
           title: partnerMissedYesterday ? 'Your partner sent support' : 'Your partner nudged you',
           message: partnerMissedYesterday
             ? `${currentUsername} is cheering you on. Today is a fresh start.`
-            : `${currentUsername} is waiting for you to finish today's challenges.`,
+            : `${currentUsername} is waiting for you to finish today’s challenges.`,
           payload: { date: today, dedupKey: `partner_nudge_${currentUser?.id || currentUsername}_${today}` },
         });
         const next = { ...nudgedOn, [key]: today };
@@ -642,7 +642,7 @@ export function AccountabilityPartner({ store, onNavigate }: { store: AppStore; 
         showSuccessToast(partnerMissedYesterday ? 'Support sent' : 'Nudge sent');
       } catch (err: any) {
         console.error('[Partners] nudge failed:', err);
-        showErrorToast("Couldn't send nudge", toUserMessage(err, 'Try again later.'));
+        showErrorToast("Couldn’t send nudge", toUserMessage(err, 'Try again later.'));
       }
     });
   };
@@ -718,7 +718,7 @@ export function AccountabilityPartner({ store, onNavigate }: { store: AppStore; 
                 : readingLinked
                 ? `${mine}: ${mineDone ? 'done today' : 'not done yet'}. Open Reading to log reading.`
                 : slipped
-                ? `${mine}: slipped today. Undo today's log`
+                ? `${mine}: slipped today. Undo today’s log`
                 : resist
                 ? (mineDone ? `Undo resisted today for ${mine}` : `Mark ${mine} resisted today`) + (linked ? ' (your bad habit too)' : '')
                 : (mineDone ? `Undo today for ${mine}` : `Mark ${mine} done today`) + (linked ? ' (your habit too)' : '')
@@ -845,7 +845,7 @@ export function AccountabilityPartner({ store, onNavigate }: { store: AppStore; 
           </div>
           {!canFinish && (
             <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5">
-              <p className="text-xs text-content-muted">A day was missed, so this one can&apos;t finish.</p>
+              <p className="text-xs text-content-muted">A day was missed, so this one can’t finish.</p>
               <button type="button" onClick={() => openChallengeForm(c, true)} className="btn-secondary min-h-11 text-xs px-3">
                 <RotateCcw size={14} aria-hidden="true" />
                 <span>Start again from today</span>
@@ -926,7 +926,7 @@ export function AccountabilityPartner({ store, onNavigate }: { store: AppStore; 
         <EmptyState
           icon={WifiOff}
           iconClassName="bg-overlay-subtle text-content-muted ring-1 ring-inset ring-overlay-default"
-          title="Couldn't load your partners"
+          title="Couldn’t load your partners"
           description="Check your connection, then try again."
           action={
             <Button variant="secondary" size="sm" type="button" onClick={retry} loading={isRetrying}>
@@ -940,7 +940,7 @@ export function AccountabilityPartner({ store, onNavigate }: { store: AppStore; 
         <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-overlay-default px-4 py-2 text-xs text-content-secondary">
           <span className="flex items-center gap-2">
             <WifiOff size={14} aria-hidden="true" className="shrink-0 text-content-muted" />
-            Couldn't refresh. Showing what was loaded last.
+            Couldn’t refresh. Showing what was loaded last.
           </span>
           <Button variant="ghost" size="sm" type="button" onClick={retry} loading={isRetrying}>
             Retry
@@ -1011,7 +1011,7 @@ export function AccountabilityPartner({ store, onNavigate }: { store: AppStore; 
                     type="button"
                     disabled={accepting || declining}
                     onClick={() => handleDecline(invite.id)}
-                    aria-label={`Decline ${invite.fromUsername}'s invite`}
+                    aria-label={`Decline ${invite.fromUsername}’s invite`}
                     className="btn-secondary min-h-11 text-xs px-3 disabled:cursor-not-allowed"
                   >
                     {declining && <AscendLoadingIndicator size="sm" />}
@@ -1049,7 +1049,7 @@ export function AccountabilityPartner({ store, onNavigate }: { store: AppStore; 
         <EmptyState
           icon={Users}
           title="No partners yet"
-          description="Add a friend with their 6-digit ID (it's in their Settings). Then pick something you'll both do every day and tick it off together."
+          description="Add a friend with their 6-digit ID (it’s in their Settings). Then pick something you’ll both do every day and tick it off together."
           action={
             canInvite ? (
               <button type="button" onClick={() => setInviteModalOpen(true)} className="btn-primary mx-auto">
@@ -1092,12 +1092,12 @@ export function AccountabilityPartner({ store, onNavigate }: { store: AppStore; 
                         {mySeasonPoints === partnerSeasonPoints
                           ? 'Level on points this season'
                           : mySeasonPoints > partnerSeasonPoints
-                          ? `You're ahead by ${ptsText(mySeasonPoints - partnerSeasonPoints)} this season`
+                          ? `You’re ahead by ${ptsText(mySeasonPoints - partnerSeasonPoints)} this season`
                           : `${partnerName} is ahead by ${ptsText(partnerSeasonPoints - mySeasonPoints)} this season`}
                       </p>
                     ) : partnerStatsFailed ? (
                       <p className="flex flex-wrap items-center gap-x-2 text-xs text-content-muted">
-                        <span>Couldn't load {partnerName}'s points.</span>
+                        <span>Couldn’t load {partnerName}’s points.</span>
                         <button type="button" onClick={retryPartnerStats} className={cx('font-medium text-brand-text hover:underline', TAP_TARGET_Y, FOCUS_RING)}>
                           Retry
                         </button>
@@ -1262,7 +1262,7 @@ export function AccountabilityPartner({ store, onNavigate }: { store: AppStore; 
         dirty={inviteForm.dirty}
         onClose={() => setInviteModalOpen(false)}
         title="Add a partner"
-        description={`Enter your friend's 6-digit ID. They can find it in their Settings. You can have up to ${MAX_PARTNERS} partners.`}
+        description={`Enter your friend’s 6-digit ID. They can find it in their Settings. You can have up to ${MAX_PARTNERS} partners.`}
         footer={
           <>
             <button
@@ -1283,7 +1283,7 @@ export function AccountabilityPartner({ store, onNavigate }: { store: AppStore; 
         <Form id="partner-invite-form" onSubmit={handleSendInvite} controller={inviteIssues}>
           <Input
             id="partner-invite-uid"
-            label="Friend's ID"
+            label="Friend’s ID"
             placeholder="e.g. 049201"
             value={partnerUidInput}
             onChange={(e) => setPartnerUidInput(e.target.value.replace(/\D/g, ''))}
@@ -1307,7 +1307,7 @@ export function AccountabilityPartner({ store, onNavigate }: { store: AppStore; 
         title={`New challenge with ${partnerName || 'partner'}`}
         description={
           replacing
-            ? `This replaces "${challengeName(replacing, amUser1)}": it's deleted for both of you, with its days.`
+            ? `This replaces "${challengeName(replacing, amUser1)}": it’s deleted for both of you, with its days.`
             : undefined
         }
         initialFocus="challenge-my-goal"
@@ -1462,7 +1462,7 @@ export function AccountabilityPartner({ store, onNavigate }: { store: AppStore; 
         dirty={linkForm.dirty}
         onClose={() => setLinkTarget(null)}
         title={linkTarget ? `Your side of "${challengeName(linkTarget, amUser1)}"` : 'Your side'}
-        description={`Only your side changes. ${partnerName || 'Your partner'}'s side and the days already ticked stay as they are.`}
+        description={`Only your side changes. ${partnerName || 'Your partner'}’s side and the days already ticked stay as they are.`}
         initialFocus="link-my-goal"
         footer={
           <>
@@ -1569,7 +1569,7 @@ export function AccountabilityPartner({ store, onNavigate }: { store: AppStore; 
         isDeleting={challengeToDelete ? isKeyLoading(`delete_challenge_${challengeToDelete.id}`) : false}
         title="Delete challenge?"
         itemName={challengeToDelete ? challengeName(challengeToDelete, amUser1) : undefined}
-        description={`It's deleted for both you and ${partnerName}, with all its days.`}
+        description={`It’s deleted for both you and ${partnerName}, with all its days.`}
         confirmText="Delete challenge"
       />
 

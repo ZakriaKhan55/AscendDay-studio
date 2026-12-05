@@ -119,7 +119,7 @@ export function HabitTracker({ store }: { store: AppStore }) {
     if (!habit) return '';
     const earns = habit.points > 0 && !isReadingLinked(habit);
     const points = earns
-      ? " Only today's points from it are removed; earlier points and penalties stay."
+      ? " Only today’s points from it are removed; earlier points and penalties stay."
       : ' It earns no points, so your points stay the same.';
     const goals =
       linkedGoalsCount > 0
@@ -134,7 +134,7 @@ export function HabitTracker({ store }: { store: AppStore }) {
       <div className="page-header">
         <div>
           <h1 className="page-title">Habits</h1>
-          <p className="page-subtitle">Tick off today's habits and keep your streaks going.</p>
+          <p className="page-subtitle">Tick off today’s habits and keep your streaks going.</p>
           <HowItWorksButton onClick={guide.show} />
         </div>
         <button type="button" onClick={() => setShowAdd(true)} className="btn-primary sm:shrink-0">
@@ -145,7 +145,7 @@ export function HabitTracker({ store }: { store: AppStore }) {
 
       <Reveal index={0}>
         <PageHero
-          ariaLabel="Today's habits"
+          ariaLabel="Today’s habits"
           ring={{
             value: ring.done,
             max: Math.max(ring.due, 1),

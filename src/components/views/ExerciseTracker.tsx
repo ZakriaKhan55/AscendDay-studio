@@ -206,7 +206,7 @@ export function ExerciseTracker({ store }: { store: AppStore }) {
         setLogModalOpen(false);
         showSuccessToast('Workout saved', `${name} saved.`);
       } catch (err) {
-        logIssues.showError(toUserMessage(err, "Couldn't save the workout. Try again."));
+        logIssues.showError(toUserMessage(err, "Couldn’t save the workout. Try again."));
       }
       return;
     }
@@ -516,7 +516,7 @@ export function ExerciseTracker({ store }: { store: AppStore }) {
           {!timezoneWait && editPreview && editWorkout && editPreview.dayAfter - editPreview.dayBefore !== previewPoints - (workouts.find((x) => x && x.id === editWorkout.id)?.pointsAwarded || 0) && (
             // The cap moved points between workouts: say what the day really gets.
             <p className="text-xs text-content-muted">
-              Today&apos;s total goes from <span className="figure">{editPreview.dayBefore}</span> to{' '}
+              Today’s total goes from <span className="figure">{editPreview.dayBefore}</span> to{' '}
               <span className="figure">{editPreview.dayAfter}</span> pts. Later workouts get what is left of the {WORKOUT_POINTS.dailyCap}.
             </p>
           )}
@@ -540,7 +540,7 @@ export function ExerciseTracker({ store }: { store: AppStore }) {
         itemName={deleteModalWorkout ? `${deleteModalWorkout.type} (${formatAmount(amountOf(deleteModalWorkout), measureOf(deleteModalWorkout))})` : ''}
         description={
           deletingToday
-            ? "Its points come off today's total. Your exercise streak and the exercise stats on your profile may go down."
+            ? "Its points come off today’s total. Your exercise streak and the exercise stats on your profile may go down."
             : 'The points you earned that day stay. Your exercise streak and the exercise stats on your profile may go down.'
         }
       />
@@ -568,7 +568,7 @@ export function ExerciseTracker({ store }: { store: AppStore }) {
             ? `${CLEAR_WORKOUTS_MAX} of the ${olderLogCount} workouts before this week`
             : `${olderLogCount} ${olderLogCount === 1 ? 'workout' : 'workouts'} before this week`
         }
-        description={`The points you earned stay. Your exercise streak can break, and the exercise stats on your profile may go down. This week's logs are kept.${
+        description={`The points you earned stay. Your exercise streak can break, and the exercise stats on your profile may go down. This week’s logs are kept.${
           olderLogCount > CLEAR_WORKOUTS_MAX ? ` Up to ${CLEAR_WORKOUTS_MAX} go at a time: tap again for the rest.` : ''
         }`}
         confirmText="Clear logs"
