@@ -2,7 +2,7 @@ import { useId } from 'react';
 import type { LeagueCompetitor, MemberCard } from '@/types';
 import { TierBadge } from './TierBadge';
 import { Dialog, Skeleton } from '@/components/ui/primitives';
-import { CalendarCheck, CheckSquare, BookOpen, Book, Target, Timer, Lock, EyeOff, WifiOff, type LucideIcon } from 'lucide-react';
+import { CalendarCheck, CheckSquare, NotebookPen, Book, Target, Timer, Lock, EyeOff, WifiOff, type LucideIcon } from 'lucide-react';
 import { getProfileStreakStats } from '@/lib/time/streakLogic';
 import { getCurrentTier } from '@/lib/leagues/tiers';
 import { formatDateShort } from '@/lib/time/dates';
@@ -37,8 +37,35 @@ export function CompetitorProfileModal({
   open,
   onClose,
 }: CompetitorProfileModalProps) {
-  if (!competitor) return null;
+  // Always mounted, so the dialog plays its exit; it keeps showing the last member while it leaves.
+  return (
+    <Dialog open={open && Boolean(competitor)} onClose={onClose} title="Member profile" maxWidth="max-w-xl">
+      {competitor && (
+        <MemberProfile
+          competitor={competitor}
+          seasonPoints={seasonPoints}
+          periodLabel={periodLabel}
+          viewerIsPublic={viewerIsPublic}
+          isPartner={isPartner}
+          details={details}
+        />
+      )}
+    </Dialog>
+  );
+}
 
+function MemberProfile({
+  competitor,
+  seasonPoints,
+  periodLabel,
+  viewerIsPublic,
+  isPartner,
+  details,
+}: Omit<CompetitorProfileModalProps, 'competitor' | 'open' | 'onClose' | 'viewerIsPublic' | 'isPartner'> & {
+  competitor: LeagueCompetitor;
+  viewerIsPublic: boolean;
+  isPartner: boolean;
+}) {
   const isSelf = competitor.isUser;
   const targetIsPublic = competitor.isProfilePublic ?? true;
   const canViewDetailed = isSelf || isPartner || (viewerIsPublic && targetIsPublic);
@@ -59,178 +86,171 @@ export function CompetitorProfileModal({
   const streakLoading = !streak && canViewDetailed && details?.status === 'loading';
 
   return (
-    <Dialog
-      open={open}
-      onClose={onClose}
-      title="Member profile"
-      maxWidth="max-w-xl"
-    >
-      <div className="space-y-5">
-        {/* Who: avatar, name, role, ID, and the season tier. */}
-        <div className="flex items-start gap-3.5">
-          <div
-            className="w-14 h-14 rounded-2xl bg-primary-500/20 border border-primary-500/30 flex items-center justify-center text-3xl shrink-0"
-            aria-hidden="true"
-          >
-            {competitor.avatar}
-          </div>
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <h3 className="text-xl font-semibold leading-tight text-content-primary truncate max-w-full">{competitor.name}</h3>
-              {competitor.isUser && (
-                <span className="text-2xs bg-primary-500/20 text-brand-text border border-primary-500/30 px-2 py-0.5 rounded-full font-medium shrink-0">
-                  You
-                </span>
-              )}
-              {isPartner && !competitor.isUser && (
-                <span className="badge-sky text-2xs font-medium px-2 py-0.5 rounded-lg shrink-0">Partner</span>
-              )}
-              {competitor.isRealUser && !competitor.isUser && !isPartner && (
-                <span className="badge-emerald text-2xs font-medium px-2 py-0.5 rounded-lg shrink-0">Member</span>
-              )}
-            </div>
-            {/* Their 6-digit ID; never a made-up one from the account id (C11), like Settings. */}
-            <div className="text-micro font-mono tabular-nums text-content-muted mt-1 truncate">
-              {competitor.uid ? (
-                <>ID: #{competitor.uid}</>
-              ) : (
-                <>
-                  ID: <span aria-hidden="true">—</span>
-                  <span className="sr-only">not available</span>
-                </>
-              )}
-            </div>
-            {/* Phones: the tier goes under the ID, so a long name keeps the row. */}
-            <div className="mt-2 sm:hidden">
-              <TierBadge totalPoints={seasonPoints} size="sm" showName />
-            </div>
-          </div>
-          <div className="hidden sm:block shrink-0">
-            <TierBadge totalPoints={seasonPoints} size="md" showName />
-          </div>
-        </div>
-
-        {/* Points (always public) and, when their stats are shared, the streak. */}
-        <dl
-          className={`grid ${streak || streakLoading ? 'grid-cols-2' : 'grid-cols-1'} gap-px overflow-hidden rounded-xl border border-overlay-subtle bg-overlay-subtle`}
+    <div className="space-y-5">
+      {/* Who: avatar, name, role, ID, and the season tier. */}
+      <div className="flex items-start gap-3.5">
+        <div
+          className="w-14 h-14 rounded-2xl bg-primary-500/20 border border-primary-500/30 flex items-center justify-center text-3xl shrink-0"
+          aria-hidden="true"
         >
-          <div className="min-w-0 bg-bg-800 px-3.5 py-3">
-            <dt className="stat-label truncate">{periodLabel}</dt>
-            <dd className="figure mt-1 text-xl leading-tight text-brand-text truncate">{ptsShort(competitor.points)}</dd>
-            {periodLabel !== 'This season' && (
-              <dd className="mt-0.5 text-micro text-content-muted truncate">Season {ptsShort(seasonPoints)}</dd>
+          {competitor.avatar}
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <h3 className="text-xl font-semibold leading-tight text-content-primary truncate max-w-full">{competitor.name}</h3>
+            {competitor.isUser && (
+              <span className="text-2xs bg-primary-500/20 text-brand-text border border-primary-500/30 px-2 py-0.5 rounded-full font-medium shrink-0">
+                You
+              </span>
+            )}
+            {isPartner && !competitor.isUser && (
+              <span className="badge-sky text-2xs font-medium px-2 py-0.5 rounded-lg shrink-0">Partner</span>
+            )}
+            {competitor.isRealUser && !competitor.isUser && !isPartner && (
+              <span className="badge-emerald text-2xs font-medium px-2 py-0.5 rounded-lg shrink-0">Member</span>
             )}
           </div>
-          {streak ? (
-            <div className="min-w-0 bg-bg-800 px-3.5 py-3">
-              <dt className="stat-label truncate">Current streak</dt>
-              <dd className="figure mt-1 text-xl leading-tight text-content-primary truncate">
-                {plural(streak.currentStreakDays, 'day')}
-              </dd>
-              {streak.currentStreakCategory && (
-                <dd className="mt-0.5 text-micro text-content-muted truncate">{streak.currentStreakCategory}</dd>
-              )}
-            </div>
-          ) : streakLoading ? (
-            <div className="min-w-0 bg-bg-800 px-3.5 py-3 space-y-2" aria-hidden="true">
-              <Skeleton className="h-3 w-20" />
-              <Skeleton className="h-6 w-16" />
-            </div>
-          ) : null}
-        </dl>
-
-        {/* Reciprocal Privacy Guard Notice */}
-        {!canViewDetailed ? (
-          <div className="rounded-xl border border-overlay-subtle p-6 text-center space-y-2.5">
-            <div className="flex items-center justify-center text-content-muted">
-              {!viewerIsPublic ? <EyeOff size={18} className="text-warning-text" /> : <Lock size={18} />}
-            </div>
-
-            {!viewerIsPublic ? (
-              <>
-                <h4 className="text-base font-semibold leading-tight text-content-secondary">Your profile is private</h4>
-                <p className="text-xs text-content-muted max-w-sm mx-auto leading-relaxed">
-                  While your profile is private, you can't see other members' stats.
-                </p>
-                <p className="text-micro text-content-tertiary">Make your profile public in Settings to see them.</p>
-              </>
+          {/* Their 6-digit ID; never a made-up one from the account id (C11), like Settings. */}
+          <div className="text-micro font-mono tabular-nums text-content-muted mt-1 truncate">
+            {competitor.uid ? (
+              <>ID: #{competitor.uid}</>
             ) : (
               <>
-                <h4 className="text-base font-semibold leading-tight text-content-secondary">Private profile</h4>
-                <p className="text-xs text-content-muted max-w-sm mx-auto leading-relaxed">
-                  This member keeps their stats private. Their username, rank, and league points
-                  are still visible.
-                </p>
+                ID: <span aria-hidden="true">—</span>
+                <span className="sr-only">not available</span>
               </>
             )}
           </div>
-        ) : (
-          <>
-            {details?.status === 'loading' ? (
-              <ActivityStatsSkeleton />
-            ) : details?.status === 'failed' ? (
-              <div className="rounded-xl border border-overlay-subtle p-6 text-center space-y-1.5">
-                <div className="flex items-center justify-center text-content-muted">
-                  <WifiOff size={18} aria-hidden="true" />
-                </div>
-                <h4 className="text-base font-semibold leading-tight text-content-secondary">Stats didn't load</h4>
-                <p className="text-xs text-content-muted max-w-sm mx-auto leading-relaxed">
-                  Check your connection and open the profile again. Their username, rank, and league points are still visible.
-                </p>
-              </div>
-            ) : card ? (
-              <MemberCardStats card={card} />
-            ) : isSelf ? null : (
-              // Allowed by this device's view, but the server sent no stats (a partnership or privacy
-              // switch changed elsewhere): neutral note, never zeros that look real (C4).
-              <div className="rounded-xl border border-overlay-subtle p-6 text-center space-y-1.5">
-                <div className="flex items-center justify-center text-content-muted">
-                  <EyeOff size={18} aria-hidden="true" />
-                </div>
-                <h4 className="text-base font-semibold leading-tight text-content-secondary">Stats hidden</h4>
-                <p className="text-xs text-content-muted max-w-sm mx-auto leading-relaxed">
-                  Their stats aren't shared with you right now. Their username, rank, and league points are still visible.
-                </p>
-              </div>
-            )}
-
-            {/* Past Seasons & Trophies */}
-            {seasonHistory && seasonHistory.length > 0 && (
-              <section>
-                <h4 className="text-sm font-semibold text-content-primary mb-2.5">Past seasons ({seasonHistory.length})</h4>
-                <ul className="rounded-xl border border-overlay-subtle divide-y divide-overlay-subtle">
-                  {seasonHistory.map((historyRecord, idx) => {
-                    const tier = getCurrentTier(historyRecord.points);
-                    return (
-                      <li key={idx} className="px-3 py-2.5 flex items-center justify-between gap-3">
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <TierBadge totalPoints={historyRecord.points} size="sm" />
-                          <div className="min-w-0">
-                            <p className="item-name text-sm text-content-secondary truncate">{historyRecord.seasonName}</p>
-                            <p
-                              className="text-2xs font-medium truncate"
-                              style={{ color: `var(--rank-${tier.name.toLowerCase()}-text)` }}
-                            >
-                              {tier.name} tier
-                            </p>
-                          </div>
-                        </div>
-                        <div className="text-right shrink-0">
-                          <p className="figure text-sm text-brand-text">{ptsShort(historyRecord.points)}</p>
-                          {historyRecord.date && (
-                            <p className="text-2xs text-content-muted">{formatDateShort(historyRecord.date, historyRecord.date)}</p>
-                          )}
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </section>
-            )}
-          </>
-        )}
+          {/* Phones: the tier goes under the ID, so a long name keeps the row. */}
+          <div className="mt-2 sm:hidden">
+            <TierBadge totalPoints={seasonPoints} size="sm" showName />
+          </div>
+        </div>
+        <div className="hidden sm:block shrink-0">
+          <TierBadge totalPoints={seasonPoints} size="md" showName />
+        </div>
       </div>
-    </Dialog>
+
+      {/* Points (always public) and, when their stats are shared, the streak. */}
+      <dl
+        className={`grid ${streak || streakLoading ? 'grid-cols-2' : 'grid-cols-1'} gap-px overflow-hidden rounded-xl border border-overlay-subtle bg-overlay-subtle`}
+      >
+        <div className="min-w-0 bg-bg-800 px-3.5 py-3">
+          <dt className="stat-label truncate">{periodLabel}</dt>
+          <dd className="figure mt-1 text-xl leading-tight text-brand-text truncate">{ptsShort(competitor.points)}</dd>
+          {periodLabel !== 'This season' && (
+            <dd className="mt-0.5 text-micro text-content-muted truncate">Season {ptsShort(seasonPoints)}</dd>
+          )}
+        </div>
+        {streak ? (
+          <div className="min-w-0 bg-bg-800 px-3.5 py-3">
+            <dt className="stat-label truncate">Current streak</dt>
+            <dd className="figure mt-1 text-xl leading-tight text-content-primary truncate">
+              {plural(streak.currentStreakDays, 'day')}
+            </dd>
+            {streak.currentStreakCategory && (
+              <dd className="mt-0.5 text-micro text-content-muted truncate">{streak.currentStreakCategory}</dd>
+            )}
+          </div>
+        ) : streakLoading ? (
+          <div className="min-w-0 bg-bg-800 px-3.5 py-3 space-y-2" aria-hidden="true">
+            <Skeleton className="h-3 w-20" />
+            <Skeleton className="h-6 w-16" />
+          </div>
+        ) : null}
+      </dl>
+
+      {/* Reciprocal Privacy Guard Notice */}
+      {!canViewDetailed ? (
+        <div className="rounded-xl border border-overlay-subtle p-6 text-center space-y-2.5">
+          <div className="flex items-center justify-center text-content-muted">
+            {!viewerIsPublic ? <EyeOff size={18} className="text-warning-text" /> : <Lock size={18} />}
+          </div>
+
+          {!viewerIsPublic ? (
+            <>
+              <h4 className="text-base font-semibold leading-tight text-content-secondary">Your profile is private</h4>
+              <p className="text-xs text-content-muted max-w-sm mx-auto leading-relaxed">
+                While your profile is private, you can't see other members' stats.
+              </p>
+              <p className="text-micro text-content-tertiary">Make your profile public in Settings to see them.</p>
+            </>
+          ) : (
+            <>
+              <h4 className="text-base font-semibold leading-tight text-content-secondary">Private profile</h4>
+              <p className="text-xs text-content-muted max-w-sm mx-auto leading-relaxed">
+                This member keeps their stats private. Their username, rank, and league points
+                are still visible.
+              </p>
+            </>
+          )}
+        </div>
+      ) : (
+        <>
+          {details?.status === 'loading' ? (
+            <ActivityStatsSkeleton />
+          ) : details?.status === 'failed' ? (
+            <div className="rounded-xl border border-overlay-subtle p-6 text-center space-y-1.5">
+              <div className="flex items-center justify-center text-content-muted">
+                <WifiOff size={18} aria-hidden="true" />
+              </div>
+              <h4 className="text-base font-semibold leading-tight text-content-secondary">Stats didn't load</h4>
+              <p className="text-xs text-content-muted max-w-sm mx-auto leading-relaxed">
+                Check your connection and open the profile again. Their username, rank, and league points are still visible.
+              </p>
+            </div>
+          ) : card ? (
+            <MemberCardStats card={card} />
+          ) : isSelf ? null : (
+            // Allowed by this device's view, but the server sent no stats (a partnership or privacy
+            // switch changed elsewhere): neutral note, never zeros that look real (C4).
+            <div className="rounded-xl border border-overlay-subtle p-6 text-center space-y-1.5">
+              <div className="flex items-center justify-center text-content-muted">
+                <EyeOff size={18} aria-hidden="true" />
+              </div>
+              <h4 className="text-base font-semibold leading-tight text-content-secondary">Stats hidden</h4>
+              <p className="text-xs text-content-muted max-w-sm mx-auto leading-relaxed">
+                Their stats aren't shared with you right now. Their username, rank, and league points are still visible.
+              </p>
+            </div>
+          )}
+
+          {/* Past Seasons & Trophies */}
+          {seasonHistory && seasonHistory.length > 0 && (
+            <section>
+              <h4 className="text-sm font-semibold text-content-primary mb-2.5">Past seasons ({seasonHistory.length})</h4>
+              <ul className="rounded-xl border border-overlay-subtle divide-y divide-overlay-subtle">
+                {seasonHistory.map((historyRecord, idx) => {
+                  const tier = getCurrentTier(historyRecord.points);
+                  return (
+                    <li key={idx} className="px-3 py-2.5 flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <TierBadge totalPoints={historyRecord.points} size="sm" />
+                        <div className="min-w-0">
+                          <p className="item-name text-sm text-content-secondary truncate">{historyRecord.seasonName}</p>
+                          <p
+                            className="text-2xs font-medium truncate"
+                            style={{ color: `var(--rank-${tier.name.toLowerCase()}-text)` }}
+                          >
+                            {tier.name} tier
+                          </p>
+                        </div>
+                      </div>
+                      <div className="text-right shrink-0">
+                        <p className="figure text-sm text-brand-text">{ptsShort(historyRecord.points)}</p>
+                        {historyRecord.date && (
+                          <p className="text-2xs text-content-muted">{formatDateShort(historyRecord.date, historyRecord.date)}</p>
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          )}
+        </>
+      )}
+    </div>
   );
 }
 
@@ -358,7 +378,7 @@ function MemberCardStats({ card }: { card: MemberCard }) {
   }
   if (card.journal) {
     tiles.push({
-      icon: BookOpen,
+      icon: NotebookPen,
       color: 'var(--badge-teal-text)',
       label: 'Journal',
       value: card.journal.days > 0 ? plural(card.journal.days, 'day') : undefined,

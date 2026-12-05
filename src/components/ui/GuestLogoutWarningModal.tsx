@@ -20,8 +20,8 @@ export function GuestLogoutWarningModal({
 }: GuestLogoutWarningModalProps) {
   // "Save progress" sent a link that is not opened yet: logging out deletes this guest account, so
   // the link would save nothing afterwards.
+  // No early return when closed: the Dialog stays mounted for its exit and keeps the last text.
   const pendingEmail = usePendingGuestEmail(open);
-  if (!open) return null;
 
   return (
     <Dialog open={open} onClose={onClose} title="Before you log out" maxWidth="max-w-md" preventClose={isLoggingOut}>
