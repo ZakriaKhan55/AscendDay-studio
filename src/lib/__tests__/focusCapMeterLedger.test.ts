@@ -55,8 +55,9 @@ assert(getCapStatus(full, 'pfc', now).isCapped, 'capped at the daily cap');
 const empty = { ...base, focusLogs: [] } as unknown as AppState;
 eq(getCapStatus(empty, 'pfc', now).earned, 0, 'no pointsHistory: 0');
 
-// Other caps are unchanged (still from their logs).
+// Every other cap reads the ledger too since audit 2026-12-05 F4 (capMeterLedger.test.ts): a log
+// stamp with no ledger row counts nothing.
 const reading = { ...base, focusLogs: [], readingLogs: [{ id: 'r', date: today, pointsAwarded: 7 }], pointsHistory: [] } as unknown as AppState;
-eq(getCapStatus(reading, 'reading', now).earned, 7, 'reading cap still from its logs');
+eq(getCapStatus(reading, 'reading', now).earned, 0, 'reading cap from the ledger, not its log stamp');
 
 console.log('focusCapMeterLedger: all checks passed');

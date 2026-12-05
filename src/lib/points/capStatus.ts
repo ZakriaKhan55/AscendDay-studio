@@ -1,7 +1,12 @@
-import { AppState } from '@/types';
+import type { AppState, PointsEntry } from '@/types';
 import { todayKey } from '@/lib/time/dates';
-import { isDailyHabit } from '@/lib/points/habitAwards';
+import { isHabitAwardEntry } from '@/lib/points/habitAwards';
 import { focusPointsOnDay } from '@/lib/points/focusAwards';
+import { isWorkoutDayEntry } from '@/lib/points/workoutAwards';
+import { isReadingDayEntry } from '@/lib/points/readingAwards';
+import { isSkillDayEntry } from '@/lib/points/skillAwards';
+import { isBadHabitDayEntry } from '@/lib/points/badHabitAwards';
+import { isJournalDayEntry } from '@/lib/points/journalAwards';
 import {
   WORKOUT_POINTS,
   READING_POINTS,
@@ -34,16 +39,22 @@ export interface CapStatus {
   slotsTotal?: number;
 }
 
+/** Points the day's ledger rows that match `isDayRow` hold (the server's rows, or this device's previews). */
+function ledgerSum(history: PointsEntry[] | undefined, isDayRow: (entry: PointsEntry) => boolean): number {
+  return (history || []).filter((e) => e && isDayRow(e)).reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+}
+
+/**
+ * Today's points toward one daily cap, read from the points ledger: the same rows the awarder
+ * (server, or the app's preview of it) writes. Per-log pointsAwarded stamps are not read: each
+ * device writes them from its own preview, so two devices could sum past the cap, and an award
+ * carried only by a unit switch has no log stamp.
+ */
 export function getCapStatus(
+  // Only pointsHistory is read; the log keys stay in the type for CapMeterConnected's prop type.
   state: Pick<
     AppState,
-    | 'workouts'
-    | 'readingLogs'
-    | 'skillLogs'
-    | 'focusLogs'
-    | 'badHabitLogs'
-    | 'habits'
-    | 'journalEntries'
+    'workouts' | 'readingLogs' | 'skillLogs' | 'focusLogs' | 'badHabitLogs' | 'habits' | 'journalEntries'
   > &
     Partial<Pick<AppState, 'pointsHistory'>>,
   capId: CapId,
@@ -51,88 +62,46 @@ export function getCapStatus(
 ): CapStatus {
   const periodKey = todayKey(now);
   const period: CapPeriod = 'daily';
+  const history = state.pointsHistory;
+  const status = (cap: number, earned: number, slots?: { slotsUsed: number; slotsTotal: number }): CapStatus => ({
+    capId,
+    period,
+    periodKey,
+    earned,
+    cap,
+    remaining: Math.max(0, cap - earned),
+    isCapped: earned >= cap,
+    ...slots,
+  });
 
-  if (capId === 'exercise') {
-    const cap = WORKOUT_POINTS.dailyCap;
-    const earned = (state.workouts || [])
-      .filter((w) => w.date === periodKey)
-      .reduce((sum, w) => sum + (w.pointsAwarded || 0), 0);
-    const remaining = Math.max(0, cap - earned);
-    const isCapped = earned >= cap;
-    return { capId, period, periodKey, earned, cap, remaining, isCapped };
-  }
-
-  if (capId === 'reading') {
-    const cap = READING_POINTS.dailyCap;
-    const earned = (state.readingLogs || [])
-      .filter((l) => l.date === periodKey)
-      .reduce((sum, l) => sum + (l.pointsAwarded || 0), 0);
-    const remaining = Math.max(0, cap - earned);
-    const isCapped = earned >= cap;
-    return { capId, period, periodKey, earned, cap, remaining, isCapped };
-  }
-
-  if (capId === 'skills') {
-    const cap = SKILLS_POINTS.dailyCap;
-    const earned = (state.skillLogs || [])
-      .filter((l) => l.date === periodKey)
-      .reduce((sum, l) => sum + (l.pointsAwarded || 0), 0);
-    const remaining = Math.max(0, cap - earned);
-    const isCapped = earned >= cap;
-    return { capId, period, periodKey, earned, cap, remaining, isCapped };
-  }
-
-  if (capId === 'pfc') {
-    const cap = PFC_POINTS.focus.dailyCap;
-    // From the ledger, like the Focus hero ring: a log's pointsAwarded can sit on another day (a
-    // session crossing midnight splits its points over both days; a late session's gain).
-    const earned = focusPointsOnDay(state.pointsHistory, periodKey);
-    const remaining = Math.max(0, cap - earned);
-    const isCapped = earned >= cap;
-    return { capId, period, periodKey, earned, cap, remaining, isCapped };
-  }
-
-  if (capId === 'badHabitsResisted') {
-    const cap = BAD_HABIT_POINTS.dailyCap;
-    const resistLogs = (state.badHabitLogs || [])
-      .filter((l) => l.date === periodKey && l.status === 'resisted');
-    const earned = resistLogs.reduce((sum, l) => {
-      const val = l.pointsAwardedOrDeducted || 0;
-      return val > 0 ? sum + val : sum;
-    }, 0);
-    const remaining = Math.max(0, cap - earned);
-    const isCapped = earned >= cap;
-    return { capId, period, periodKey, earned, cap, remaining, isCapped };
-  }
-
-  if (capId === 'presetHabits') {
-    const cap = PRESET_HABIT_POINTS.dailyCap;
-    let earned = 0;
-    for (const h of state.habits || []) {
-      if (!h || !isDailyHabit(h)) continue;
-      const comp = h.completions?.[periodKey];
-      if (comp?.done) {
-        earned += typeof comp.pointsAwarded === 'number' ? comp.pointsAwarded : (h.points || 0);
-      }
+  switch (capId) {
+    case 'exercise':
+      return status(WORKOUT_POINTS.dailyCap, ledgerSum(history, (e) => isWorkoutDayEntry(e, periodKey)));
+    case 'reading':
+      return status(READING_POINTS.dailyCap, ledgerSum(history, (e) => isReadingDayEntry(e, periodKey)));
+    case 'skills':
+      return status(SKILLS_POINTS.dailyCap, ledgerSum(history, (e) => isSkillDayEntry(e, periodKey)));
+    case 'pfc':
+      // A session crossing midnight splits its points over both days; a late session's gain lands on its own day.
+      return status(PFC_POINTS.focus.dailyCap, focusPointsOnDay(history, periodKey));
+    case 'badHabitsResisted':
+      // Resist rows only; a slip's minus row does not give back cap room.
+      return status(
+        BAD_HABIT_POINTS.dailyCap,
+        ledgerSum(history, (e) => isBadHabitDayEntry(e, periodKey) && Number(e.amount) > 0)
+      );
+    case 'presetHabits':
+      return status(
+        PRESET_HABIT_POINTS.dailyCap,
+        ledgerSum(history, (e) => isHabitAwardEntry(e) && e.metadata?.periodKey === periodKey)
+      );
+    case 'journal': {
+      const earned = ledgerSum(history, (e) => isJournalDayEntry(e, periodKey));
+      return status(JOURNAL_POINTS.entryCompleted, earned, { slotsUsed: earned > 0 ? 1 : 0, slotsTotal: 1 });
     }
-    const remaining = Math.max(0, cap - earned);
-    const isCapped = earned >= cap;
-    return { capId, period, periodKey, earned, cap, remaining, isCapped };
+    default: {
+      const _exhaustive: never = capId;
+      throw new Error(`Unknown capId: ${String(_exhaustive)}`);
+    }
   }
-
-  if (capId === 'journal') {
-    const cap = JOURNAL_POINTS.entryCompleted;
-    const entries = (state.journalEntries || []).filter(
-      (e) => e.date === periodKey && e.pointsAwarded === true
-    );
-    const earned = entries.length * JOURNAL_POINTS.entryCompleted;
-    const slotsUsed = entries.length;
-    const slotsTotal = 1;
-    const remaining = Math.max(0, cap - earned);
-    const isCapped = earned >= cap;
-    return { capId, period, periodKey, earned, cap, remaining, isCapped, slotsUsed, slotsTotal };
-  }
-
-  const _exhaustive: never = capId;
-  throw new Error(`Unknown capId: ${_exhaustive}`);
 }
