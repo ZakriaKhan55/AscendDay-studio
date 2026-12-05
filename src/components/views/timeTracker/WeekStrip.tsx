@@ -56,7 +56,7 @@ export function WeekStrip({ timeTracker, today, selectedDateKey, onSelect }: Wee
           const isSelected = dateKey === selectedDateKey;
           const isToday = dateKey === today;
           const weekday = date?.toLocaleDateString('en-US', { weekday: 'short' }) ?? '';
-          const label = `${date?.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }) ?? dateKey}${isToday ? ', today' : ''}${reachedTop ? ', top score' : blocks.length > 0 ? `, ${blocks.length} blocks` : ''}`;
+          const label = `${date?.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }) ?? dateKey}${isToday ? ', today' : ''}${reachedTop ? ', top score' : blocks.length > 0 ? `, ${blocks.length} block${blocks.length === 1 ? '' : 's'}` : ''}`;
           return (
             <li key={dateKey} className="min-w-0">
               <button

@@ -135,7 +135,7 @@ export function ApplyTemplateModal({
                 >
                   <span className="item-name block truncate text-sm !text-current">{tpl.title}</span>
                   <span className="figure block text-xs text-content-muted">
-                    {tpl.blocks?.length || 0} blocks · {formatDurationHuman(minutes)}
+                    {tpl.blocks?.length || 0} block{tpl.blocks?.length === 1 ? '' : 's'} · {formatDurationHuman(minutes)}
                     {days.length > 0 ? ` · ${days.map((d) => d.slice(0, 3)).join(', ')}` : ''}
                   </span>
                 </button>
