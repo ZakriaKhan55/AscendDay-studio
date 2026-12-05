@@ -522,9 +522,28 @@ export async function upgradeAnonymousUser(
 
   // 3. Update profiles table FIRST so DB row is authoritative before auth events fire
   // profiles.email is copied from the auth user by the database, never written here.
-  const updates: Record<string, any> = {};
+  const updates: Record<string, string> = {};
   if (trimmedUsername) updates.username = trimmedUsername;
   if (newAvatar) updates.avatar = newAvatar;
+
+  // What the profile holds now, put back if the email step below is refused: the guest then keeps
+  // the name and avatar they had, not ones from a save that did not finish.
+  let previous: Record<string, string> | null = null;
+  if (Object.keys(updates).length > 0) {
+    const { data: current, error: readError } = await supabase
+      .from('profiles')
+      .select('username, avatar')
+      .eq('id', user.id)
+      .maybeSingle();
+    if (readError) throw new Error("Couldn't save your profile. Try again.");
+    if (current) {
+      previous = {};
+      for (const key of Object.keys(updates)) {
+        const value = (current as Record<string, unknown>)[key];
+        if (typeof value === 'string') previous[key] = value;
+      }
+    }
+  }
 
   // Stop here if the profile refuses the name (the database keeps usernames unique in any case),
   // so the account is never created under a username the profile does not have.
@@ -535,18 +554,35 @@ export async function upgradeAnonymousUser(
       throw new Error("Couldn't save your profile. Try again.");
     }
   }
+  const restoreProfile = async () => {
+    if (!previous || Object.keys(previous).length === 0) return;
+    try {
+      const { error: restoreError } = await supabase.from('profiles').update(previous).eq('id', user.id);
+      if (restoreError) console.warn('[UPGRADE] Could not put the guest profile back:', restoreError.message);
+    } catch (e) {
+      console.warn('[UPGRADE] Could not put the guest profile back:', e);
+    }
+  };
 
   // 4. FINALLY, update auth user. USER_UPDATED re-loads the account in store.ts.
-  const userMetadata: Record<string, any> = {};
+  const userMetadata: Record<string, string> = {};
   if (trimmedUsername) userMetadata.username = trimmedUsername;
   if (newAvatar) userMetadata.avatar = newAvatar;
 
-  const { data, error } = await supabase.auth.updateUser(
-    { email: trimmedEmail, password, data: userMetadata },
-    { emailRedirectTo: confirmRedirectUrl() }
-  );
+  let result: Awaited<ReturnType<typeof supabase.auth.updateUser>>;
+  try {
+    result = await supabase.auth.updateUser(
+      { email: trimmedEmail, password, data: userMetadata },
+      { emailRedirectTo: confirmRedirectUrl() }
+    );
+  } catch (e) {
+    await restoreProfile();
+    throw e;
+  }
+  const { data, error } = result;
 
   if (error) {
+    await restoreProfile();
     throw new Error(signUpErrorMessage(error.message));
   }
 
