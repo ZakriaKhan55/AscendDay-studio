@@ -2,7 +2,7 @@
 // notes, sharing, copy, delete) and their two save helpers, moved out of store.ts unchanged. useAppState calls
 // this hook once, at the same place, spreads the same members as before, and takes the two save helpers out
 // for its minute tick.
-import { useCallback } from 'react';
+import { useCallback, useRef } from 'react';
 import type { AppState, PlanStep, ImprovementPlan, UserPlanFollow, PlanReflectionNote, PlanType } from '@/types';
 import { dispatchToastError } from '../store/storeShared';
 import { uid, generateUUID, todayKey, isPlanJourneyDoneThisPeriod, calculateActivePlanStreak } from '../time/dates';
@@ -17,6 +17,15 @@ export function usePlanActions(setState: StoreSetState, afterCommit: (fn: () => 
   // Every change to a plan or a copy goes through these two: the row is marked pending, saved, and
   // marked synced or failed. Pending and failed rows are retried (retryUnconfirmedPlans) and win over
   // the table on the next load, so an edit made offline or during a failed save is never lost.
+  // Saves of one row run one after another (serializeRowSync); only the newest save started for a row
+  // may settle its status, so an earlier save that lands while a later edit is still on its way
+  // leaves the row pending instead of marking that unsaved edit synced.
+  const latestSave = useRef(new Map<string, number>());
+  const startSave = (key: string): (() => boolean) => {
+    const seq = (latestSave.current.get(key) ?? 0) + 1;
+    latestSave.current.set(key, seq);
+    return () => latestSave.current.get(key) === seq;
+  };
   const notifyPlanSaveFailed = (id: string, isCopy: boolean) => {
     if (typeof window === 'undefined') return;
     window.dispatchEvent(
@@ -39,13 +48,16 @@ export function usePlanActions(setState: StoreSetState, afterCommit: (fn: () => 
           improvementPlans: prev.improvementPlans.map((p) => (p.id === planToSync.id ? { ...p, syncStatus } : p)),
         };
       });
+    const isNewest = startSave(`plan:${planToSync.id}`);
     setStatus('pending');
     syncPlanToSupabase(planToSync)
       .then((res) => {
+        if (!isNewest()) return;
         setStatus(res ? 'synced' : 'failed');
         if (!res) notifyPlanSaveFailed(planToSync.id, false);
       })
       .catch(() => {
+        if (!isNewest()) return;
         setStatus('failed');
         notifyPlanSaveFailed(planToSync.id, false);
       });
@@ -62,14 +74,17 @@ export function usePlanActions(setState: StoreSetState, afterCommit: (fn: () => 
           followedPlans: prev.followedPlans.map((f) => (f.id === followToSync.id ? { ...f, syncStatus } : f)),
         };
       });
+    const isNewest = startSave(`follow:${followToSync.id}`);
     setStatus('pending');
     syncBroadcaster.broadcast('FOLLOW_UPDATED', followToSync);
     syncFollowedPlanToSupabase(followToSync)
       .then((ok) => {
+        if (!isNewest()) return;
         setStatus(ok ? 'synced' : 'failed');
         if (!ok) notifyPlanSaveFailed(followToSync.id, true);
       })
       .catch(() => {
+        if (!isNewest()) return;
         setStatus('failed');
         notifyPlanSaveFailed(followToSync.id, true);
       });

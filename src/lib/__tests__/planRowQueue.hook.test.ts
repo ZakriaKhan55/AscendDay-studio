@@ -4,7 +4,7 @@
 //        running: the change is queued behind that save, so the row ends private. Before, the
 //        update went straight to the table and the late save made the plan public again while the
 //        switch showed "Only me". A save started while the change is on its way is followed by a
-//        corrective save.
+//        corrective save. While the second save is in flight the plan stays pending (audit F2).
 //   T33  CR-04-15: removing a copied plan while a save of the copy is still running: the delete
 //        is queued behind that save, so the row stays gone. Before, the late save recreated it.
 import { bootHook, story, until, quiet, eq, assert, pass, server, fake } from './harness/bootHook';
@@ -40,11 +40,15 @@ await story('planRowQueue.hook (plan writes wait for running saves)', async () =
   h.s().completePlanStep(planId, stepA);
   h.s().completePlanStep(planId, stepB);
   await until(() => late.hits === 1, 'T32: the second save is in flight');
-  await until(() => plan('QueuePlan')!.syncStatus === 'synced', 'T32: the first save marked the plan synced');
+  // Audit 2026-12-05 F2: the first save landing must not mark the plan synced while the second is
+  // still on its way (a tab closed then would let the table's older row win on the next load).
+  await quiet(400);
+  eq(plan('QueuePlan')!.syncStatus, 'pending', 'T32: the plan stays pending while the newer save is in flight');
   const toggled = h.s().togglePlanVisibility(planId, false);
   await quiet(400);
   late.release();
   await toggled;
+  await until(() => plan('QueuePlan')!.syncStatus === 'synced', 'T32: the newest save marked the plan synced');
   await until(() => plan('QueuePlan')!.isPublic === false, 'T32: plan private in state');
   await quiet(1500);
   eq(planRow(planId)?.is_public, false, 'T32: the row ends private (the older save did not undo it)');
