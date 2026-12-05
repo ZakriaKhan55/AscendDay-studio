@@ -9,7 +9,7 @@ import {
   timeStringToMinutes,
 } from '@/lib/timeTracker/timeTracker';
 import { cx, TAP_TARGET } from '@/components/ui/primitives/shared';
-import { blockEndMinutes as endOf, blockName, launchModules, MODULE_LABELS } from './dayMeta';
+import { blockEndMinutes as endOf, blockName, launchModules, MODULE_LABELS, plannableGap } from './dayMeta';
 
 /** Free time this long or longer shows as a row you can tap to plan it. */
 const MIN_GAP_MINUTES = 15;
@@ -41,7 +41,8 @@ interface DayTimelineProps {
 
 type Row =
   | { kind: 'block'; item: TimelineBlock; start: number; end: number }
-  | { kind: 'gap'; start: number; end: number };
+  /** `openStart`: where planning can start (today: not before now). */
+  | { kind: 'gap'; start: number; end: number; openStart: number };
 
 const asTime = (minutes: number) => `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
 
@@ -66,41 +67,46 @@ export function DayTimeline({
 }: DayTimelineProps) {
   const [openId, setOpenId] = useState<string | null>(null);
 
+  // Free gaps: today only the part from now on, and only while enough of it is left to plan
+  // (a gap that is over or nearly over is not shown).
   const rows: Row[] = [];
+  const pushGap = (start: number, end: number) => {
+    if (mode === 'past') return;
+    const open = plannableGap(start, end, mode === 'today' ? nowMinutes : undefined, MIN_GAP_MINUTES);
+    if (open) rows.push({ kind: 'gap', start, end, openStart: open.start });
+  };
   let cursor = 0;
   const sorted = [...items].sort((a, b) => timeStringToMinutes(a.block.startTime) - timeStringToMinutes(b.block.startTime));
   for (const item of sorted) {
     const start = timeStringToMinutes(item.block.startTime);
     const end = endOf(item.block);
-    if (mode !== 'past' && start - cursor >= MIN_GAP_MINUTES) rows.push({ kind: 'gap', start: cursor, end: start });
+    pushGap(cursor, start);
     rows.push({ kind: 'block', item, start, end });
     cursor = Math.max(cursor, end);
   }
-  if (mode !== 'past' && sorted.length > 0 && 1440 - cursor >= MIN_GAP_MINUTES) rows.push({ kind: 'gap', start: cursor, end: 1440 });
+  if (sorted.length > 0) pushGap(cursor, 1440);
 
-  // A gap that is already over today can't be planned any more.
-  const visible = rows.filter((r) => !(r.kind === 'gap' && mode === 'today' && nowMinutes !== undefined && r.end <= nowMinutes));
-  const inBlockNow = mode === 'today' && nowMinutes !== undefined && visible.some((r) => r.kind === 'block' && r.start <= nowMinutes && nowMinutes < r.end);
+  const inBlockNow = mode === 'today' && nowMinutes !== undefined && rows.some((r) => r.kind === 'block' && r.start <= nowMinutes && nowMinutes < r.end);
   const nowLineBefore =
     mode === 'today' && nowMinutes !== undefined && !inBlockNow
-      ? visible.findIndex((r) => r.start > nowMinutes || (r.kind === 'gap' && r.start <= nowMinutes && nowMinutes < r.end))
+      ? rows.findIndex((r) => r.start > nowMinutes || (r.kind === 'gap' && r.start <= nowMinutes && nowMinutes < r.end))
       : -2;
 
   return (
     <ol className="relative">
-      {visible.map((row, index) => (
+      {rows.map((row, index) => (
         <Fragment key={row.kind === 'block' ? row.item.block.id : `gap-${row.start}`}>
           {index === nowLineBefore && <NowLine minutes={nowMinutes!} />}
           {row.kind === 'gap' ? (
             <li>
               <button
                 type="button"
-                onClick={() => onAddInGap(asTime(Math.max(row.start, mode === 'today' && nowMinutes !== undefined ? Math.ceil(nowMinutes / 5) * 5 : row.start)), asTime(row.end))}
+                onClick={() => onAddInGap(asTime(row.openStart), asTime(row.end))}
                 className="group flex min-h-11 w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left text-xs text-content-muted transition-colors hover:bg-overlay-subtle hover:text-content-secondary"
               >
-                <span className="figure w-14 shrink-0 text-right text-2xs">{formatTime12h(asTime(row.start))}</span>
+                <span className="figure w-14 shrink-0 text-right text-2xs">{formatTime12h(asTime(row.openStart))}</span>
                 <span className="flex flex-1 items-center gap-2 border-l border-dashed border-overlay-default pl-3">
-                  Free · {formatDurationHuman(row.end - row.start)}
+                  Free · {formatDurationHuman(row.end - row.openStart)}
                   <span className="ml-auto flex items-center gap-1 text-brand-text opacity-80 group-hover:opacity-100">
                     <Plus size={14} aria-hidden="true" /> Add block
                   </span>

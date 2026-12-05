@@ -89,5 +89,20 @@ export const blockEndMinutes = (b: TimeTrackerBlock) => {
   return end === 0 && start > 0 ? 1440 : end;
 };
 
+/**
+ * The part of a free gap (minutes since midnight) that can still be planned. Today it starts at
+ * now rounded up to 5 minutes; `null` once less than `minMinutes` of it is left, so a tap never
+ * pre-fills an empty or backwards block.
+ */
+export function plannableGap(
+  start: number,
+  end: number,
+  nowMinutes: number | undefined,
+  minMinutes: number
+): { start: number; end: number } | null {
+  const from = nowMinutes === undefined ? start : Math.max(start, Math.ceil(nowMinutes / 5) * 5);
+  return end - from >= minMinutes ? { start: from, end } : null;
+}
+
 /** Today's block that has ended without being done or skipped ("Not done"). */
 export const isMissedBlock = (b: TimeTrackerBlock, nowMinutes: number) => !b.completed && !b.skipped && nowMinutes >= blockEndMinutes(b);
