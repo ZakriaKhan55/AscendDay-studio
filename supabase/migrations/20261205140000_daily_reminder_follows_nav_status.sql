@@ -110,8 +110,10 @@ BEGIN
          AND CASE jsonb_typeof(r.data->'pagesRead')
                WHEN 'number' THEN (r.data->>'pagesRead')::numeric > 0
                WHEN 'boolean' THEN r.data->'pagesRead' = 'true'::jsonb
-               WHEN 'string' THEN btrim(r.data->>'pagesRead') ~ '^[+-]?([0-9]+\.?[0-9]*|\.[0-9]+)([eE][+-]?[0-9]+)?$'
-                                  AND btrim(r.data->>'pagesRead')::numeric > 0
+               -- A number written as text, as JavaScript reads it; never a cast that can fail.
+               WHEN 'string' THEN CASE WHEN btrim(r.data->>'pagesRead') ~ '^[+-]?([0-9]+\.?[0-9]*|\.[0-9]+)([eE][+-]?[0-9]+)?$'
+                                            AND pg_input_is_valid(btrim(r.data->>'pagesRead'), 'numeric')
+                                       THEN btrim(r.data->>'pagesRead')::numeric > 0 ELSE false END
                ELSE false
              END)
      AND EXISTS (SELECT 1 FROM public.reading_books bk WHERE bk.user_id = p_user AND bk.deleted_at IS NULL AND bk.data->>'status' = 'reading') THEN
