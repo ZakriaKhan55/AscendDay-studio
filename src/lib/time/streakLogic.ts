@@ -97,97 +97,40 @@ export function calculateUnifiedStreak(
     }
   };
 
-  // 1. Regular Habits & Points History Lineages (Priority 100)
-  interface Lineage {
-    name: string;
-    category: string;
-    dateNet: Map<string, number>;
-  }
-  const lineageMap = new Map<string, Lineage>();
+  // 1. Regular Habits & Points History Lineages (Priority 100). One lineage per habit id: two habits
+  // with the same name keep their own days. Ledger rows count by their source and habit id, never by
+  // the reason text (every habit row in point_entries is 'habit_completed' with metadata.habitId).
+  const habitsById = new Map((state.habits || []).filter((h) => h?.id).map((h) => [h.id, h]));
+  const habitDays = new Map<string, Set<string>>();
+  const addHabitDay = (habitId: string, dKey: string) => {
+    trackLatestDate(dKey);
+    const days = habitDays.get(habitId) ?? new Set<string>();
+    days.add(dKey);
+    habitDays.set(habitId, days);
+  };
 
   (state.pointsHistory || []).forEach((e) => {
-    if (!e || !e.timestamp) return;
-    const isCompleted =
-      e.source === 'habit_completed' ||
-      e.source === 'habit' ||
-      (e.reason && (e.reason.startsWith('Habit completed:') || e.reason.startsWith('Completed habit:')));
-
-    const isUnchecked =
-      e.source === 'habit_unchecked' ||
-      (e.reason && (e.reason.startsWith('Habit unchecked:') || e.reason.startsWith('Unchecked habit:')));
-
-    if (!isCompleted && !isUnchecked) return;
-
-    let habitName = e.metadata?.habitName;
-    if (!habitName && e.reason) {
-      habitName = e.reason
-        .replace(/^(Habit completed:|Completed habit:|Habit unchecked:|Unchecked habit:)\s*/i, '')
-        .trim();
-    }
-    if (!habitName || habitName === 'Habit') habitName = 'Habit Journey';
-
+    if (!e || e.source !== 'habit_completed') return;
+    const habitId = e.metadata?.habitId;
+    if (typeof habitId !== 'string' || !habitId) return;
     // The day the row is for (its stored date), not the moment it was stamped.
     const dKey = entryDay(e);
-    if (!dKey) return;
-    trackLatestDate(dKey);
-
-    if (!lineageMap.has(habitName)) {
-      lineageMap.set(habitName, {
-        name: habitName,
-        category: e.metadata?.category || 'Habit Journey',
-        dateNet: new Map<string, number>(),
-      });
-    }
-
-    const lin = lineageMap.get(habitName)!;
-    if (e.metadata?.category) lin.category = e.metadata.category;
-    const current = lin.dateNet.get(dKey) || 0;
-    lin.dateNet.set(dKey, current + (isCompleted ? 1 : -1));
+    if (dKey) addHabitDay(habitId, dKey);
   });
 
-  (state.habits || []).forEach((h) => {
-    if (!h) return;
-    const name = h.name || 'Habit Journey';
-    if (!lineageMap.has(name)) {
-      lineageMap.set(name, {
-        name,
-        category: h.category || 'Habit Journey',
-        dateNet: new Map<string, number>(),
-      });
-    }
-    const lin = lineageMap.get(name)!;
-    if (h.category) lin.category = h.category;
-
-    const completionsEntries = Object.entries(h.completions || {});
-
-    completionsEntries.forEach(([dateKey, c]) => {
-      if (c && c.done) {
-        const dKey = toNormalizedDateKey(dateKey);
-        if (dKey) {
-          trackLatestDate(dKey);
-          if (!lin.dateNet.has(dKey)) {
-            lin.dateNet.set(dKey, 1);
-          }
-        }
-      }
+  habitsById.forEach((h) => {
+    Object.entries(h.completions || {}).forEach(([dateKey, c]) => {
+      if (!c || !c.done) return;
+      const dKey = toNormalizedDateKey(dateKey);
+      if (dKey) addHabitDay(h.id, dKey);
     });
   });
 
-  lineageMap.forEach((lin) => {
-    const validDates = Array.from(lin.dateNet.entries())
-      .filter(([_, net]) => net > 0)
-      .map(([date]) => date)
-      .sort();
-
-    if (validDates.length === 0) return;
-
-    const activeHabit = (state.habits || []).find(
-      (h) => h?.name?.toLowerCase() === lin.name.toLowerCase()
-    );
-    const isActive = !!activeHabit;
-    if (!isActive) return; // Discard immediately if habit is deleted/inactive
-
-    const category = (activeHabit?.category || lin.category || 'Habit Journey').trim();
+  habitDays.forEach((days, habitId) => {
+    const activeHabit = habitsById.get(habitId);
+    if (!activeHabit) return; // Discard immediately if habit is deleted/inactive
+    const validDates = Array.from(days).sort();
+    const category = (activeHabit.category || 'Habit Journey').trim();
     const current = calculateCurrentStreakFromSortedDates(validDates, referenceNowKey);
 
     if (current > 0) {
@@ -317,10 +260,21 @@ export function calculateUnifiedStreak(
   };
 }
 
+/** The streak fields a profile stats payload or database row may carry (older rows: streakDays/streakSource). */
+interface ProfileStreakFields {
+  currentStreakDays?: number;
+  streakDays?: number;
+  currentStreakCategory?: string;
+  streakSource?: string;
+  currentStreakIsActive?: unknown;
+  lastActiveDate?: string | null;
+  last_active_date?: string | null;
+}
+
 /**
  * Extracts and formats streak metadata consistently from a profile stats payload or database row.
  */
-export function getProfileStreakStats(stats: Record<string, any> | undefined | null): UnifiedStreakResult {
+export function getProfileStreakStats(stats: ProfileStreakFields | undefined | null): UnifiedStreakResult {
   if (!stats) {
     return {
       currentStreakDays: 0,
