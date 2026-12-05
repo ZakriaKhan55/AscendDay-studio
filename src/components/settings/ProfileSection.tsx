@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Check, Clock, Copy } from 'lucide-react';
 import { AppStore } from '@/lib/store/store';
 import { EMOJI_AVATARS } from '@/types';
-import { isUsernameAvailable, updateUsernameWithCooldown, updateUserAvatar } from '@/lib/auth/auth';
+import { updateUsernameWithCooldown, updateUserAvatar } from '@/lib/auth/auth';
 import { cx, FieldErrorBubble, FOCUS_RING, Form, Input, useFormController } from '@/components/ui/primitives';
 import { AscendLoadingIndicator } from '@/components/ui/AscendLoadingIndicator';
 import { useAsyncAction } from '@/lib/actions/useAsyncAction';
@@ -11,11 +11,9 @@ import { toUserMessage } from '@/lib/app/userMessage';
 import { trustedNowMs } from '@/lib/time/clock';
 import { useToast } from '@/components/ui/Toast';
 import { SettingsCard } from './SettingRow';
-import { USERNAME_TAKEN, usernameFormatProblem } from '@/lib/auth/usernameRules';
+import { usernameCheckHint, useUsernameCheck } from '@/components/auth/useUsernameCheck';
 
 const COOLDOWN_MS = 24 * 60 * 60 * 1000;
-
-type NameCheck = { state: 'idle' } | { state: 'available' } | { state: 'problem'; message: string };
 
 function cooldownText(msLeft: number): string {
   const totalMin = Math.max(1, Math.ceil(msLeft / 60000));
@@ -55,7 +53,6 @@ export function ProfileSection({ store }: { store: AppStore }) {
     setSyncedName(savedName);
     setNameInput(savedName);
   }
-  const [nameCheck, setNameCheck] = useState<NameCheck>({ state: 'idle' });
   const [nameSaved, setNameSaved] = useState(false);
   const usernameForm = useFormController();
   const { isLoading: isNameSaving, executeFn: executeNameSave } = useAsyncAction();
@@ -63,32 +60,8 @@ export function ProfileSection({ store }: { store: AppStore }) {
 
   const trimmed = nameInput.trim();
   const nameChanged = Boolean(trimmed) && trimmed !== savedName;
-
-  useEffect(() => {
-    if (!nameChanged) return;
-    const problem = usernameFormatProblem(trimmed);
-    if (problem) return;
-    let cancelled = false;
-    const timer = setTimeout(async () => {
-      const result = await isUsernameAvailable(trimmed, userId).catch(() => ({ available: true, unknown: true }));
-      if (cancelled) return;
-      // Unknown (offline, server error): no answer here; the server decides on save (S3).
-      if ('unknown' in result && result.unknown) setNameCheck({ state: 'idle' });
-      else setNameCheck(result.available ? { state: 'available' } : { state: 'problem', message: USERNAME_TAKEN });
-    }, 300);
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-  }, [trimmed, nameChanged, userId]);
-
-  // The line under the field: the format rule at once, then the server's answer (S2).
-  const formatProblem = nameChanged ? usernameFormatProblem(trimmed) : null;
-  const shownCheck: NameCheck = !nameChanged
-    ? { state: 'idle' }
-    : formatProblem
-      ? { state: 'problem', message: formatProblem }
-      : nameCheck;
+  // The line under the field: the format rule at once, then the server's answer (S2, S3).
+  const nameCheck = useUsernameCheck(trimmed, { userId, skip: !nameChanged });
 
   const lastChangedMs = currentUser?.lastUsernameChangeAt ? new Date(currentUser.lastUsernameChangeAt).getTime() : 0;
   const [nowMs, setNowMs] = useState(() => trustedNowMs());
@@ -112,7 +85,7 @@ export function ProfileSection({ store }: { store: AppStore }) {
       usernameForm.showError(`You can change it again in ${cooldownText(cooldownLeft)}.`, 'settings-username');
       return;
     }
-    const problem = usernameFormatProblem(trimmed) ?? (shownCheck.state === 'problem' ? shownCheck.message : null);
+    const problem = nameCheck.state === 'problem' ? nameCheck.message : null;
     if (problem) {
       usernameForm.showError(problem, 'settings-username');
       return;
@@ -122,21 +95,13 @@ export function ProfileSection({ store }: { store: AppStore }) {
         const nowIso = await updateUsernameWithCooldown(userId, trimmed);
         store.updateProfileUsername(trimmed, nowIso);
         setNameSaved(true);
-        setNameCheck({ state: 'idle' });
       } catch (err: unknown) {
         usernameForm.showError(toUserMessage(err, "Couldn't change your username. Try again."), 'settings-username');
       }
     });
   };
 
-  const nameHint =
-    shownCheck.state === 'problem'
-      ? shownCheck.message
-      : shownCheck.state === 'available'
-        ? 'Available.'
-        : nameSaved
-          ? 'Username updated.'
-          : 'You can change it once every 24 hours.';
+  const nameHint = usernameCheckHint(nameCheck, nameSaved ? 'Username updated.' : 'You can change it once every 24 hours.');
 
   // ── Avatar ──
   const [selectedAvatar, setSelectedAvatar] = useState(savedAvatar);
@@ -237,7 +202,6 @@ export function ProfileSection({ store }: { store: AppStore }) {
           onChange={(e) => {
             setNameInput(e.target.value);
             setNameSaved(false);
-            setNameCheck({ state: 'idle' });
           }}
           autoComplete="off"
           autoCapitalize="none"

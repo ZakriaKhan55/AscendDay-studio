@@ -1,19 +1,19 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { AppStore } from '@/lib/store/store';
 import { EMOJI_AVATARS } from '@/types';
-import { clearProfileSetupDue, isUsernameAvailable, updateUsernameWithCooldown, updateUserAvatar } from '@/lib/auth/auth';
+import { clearProfileSetupDue, updateUsernameWithCooldown, updateUserAvatar } from '@/lib/auth/auth';
 import { cx, Dialog, Form, FOCUS_RING, Input, useFormController } from '@/components/ui/primitives';
 import { AscendLoadingIndicator } from '@/components/ui/AscendLoadingIndicator';
 import { useAsyncAction } from '@/lib/actions/useAsyncAction';
 import { toUserMessage } from '@/lib/app/userMessage';
-import { USERNAME_TAKEN, usernameFormatProblem } from '@/lib/auth/usernameRules';
-
-type NameCheck = { state: 'idle' } | { state: 'available' } | { state: 'problem'; message: string };
+import { useUnsavedChanges } from '@/lib/ui/unsavedChanges';
+import { usernameCheckHint, useUsernameCheck } from './useUsernameCheck';
 
 /**
  * Shown once to a new "Continue with Google" account (its name came from the email, its avatar is
  * the default): choose a username and an avatar, or skip. Either way it does not come back; both
  * stay changeable in Settings. A rename here starts the usual 24-hour username cooldown.
+ * Esc, the backdrop and X count as Skip, but after a change they first ask "Discard changes?".
  */
 export function ProfileSetupDialog({ store, onClose }: { store: AppStore; onClose: () => void }) {
   const currentUser = store.state.currentUser;
@@ -23,37 +23,17 @@ export function ProfileSetupDialog({ store, onClose }: { store: AppStore; onClos
 
   const [nameInput, setNameInput] = useState(savedName);
   const [avatar, setAvatar] = useState(savedAvatar);
-  const [nameCheck, setNameCheck] = useState<NameCheck>({ state: 'idle' });
   const form = useFormController();
   const { isLoading: saving, executeFn } = useAsyncAction();
+  const { dirty } = useUnsavedChanges(true, { nameInput, avatar });
 
   const trimmed = nameInput.trim();
   const nameChanged = Boolean(trimmed) && trimmed !== savedName;
-
-  useEffect(() => {
-    if (!nameChanged || usernameFormatProblem(trimmed)) return;
-    let cancelled = false;
-    const timer = setTimeout(async () => {
-      const result = await isUsernameAvailable(trimmed, userId).catch(() => ({ available: true, unknown: true }));
-      if (cancelled) return;
-      // Unknown (offline, server error): no answer here; the server decides on save.
-      if ('unknown' in result && result.unknown) setNameCheck({ state: 'idle' });
-      else setNameCheck(result.available ? { state: 'available' } : { state: 'problem', message: USERNAME_TAKEN });
-    }, 300);
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-  }, [trimmed, nameChanged, userId]);
-
-  const formatProblem = nameChanged ? usernameFormatProblem(trimmed) : null;
-  const shownCheck: NameCheck = !nameChanged ? { state: 'idle' } : formatProblem ? { state: 'problem', message: formatProblem } : nameCheck;
-  const nameHint =
-    shownCheck.state === 'problem'
-      ? shownCheck.message
-      : shownCheck.state === 'available'
-        ? 'Available.'
-        : 'This is how others see you in leagues. After this, you can change it once every 24 hours.';
+  const nameCheck = useUsernameCheck(trimmed, { userId, skip: !nameChanged });
+  const nameHint = usernameCheckHint(
+    nameCheck,
+    'This is how others see you in leagues. After this, you can change it once every 24 hours.'
+  );
 
   const finish = () => {
     clearProfileSetupDue(userId);
@@ -67,7 +47,7 @@ export function ProfileSetupDialog({ store, onClose }: { store: AppStore; onClos
       form.showError('Choose a username.', 'profile-setup-username');
       return;
     }
-    const problem = formatProblem ?? (shownCheck.state === 'problem' ? shownCheck.message : null);
+    const problem = nameCheck.state === 'problem' ? nameCheck.message : null;
     if (problem) {
       form.showError(problem, 'profile-setup-username');
       return;
@@ -93,6 +73,7 @@ export function ProfileSetupDialog({ store, onClose }: { store: AppStore; onClos
     <Dialog
       open
       onClose={finish}
+      dirty={dirty}
       preventClose={saving}
       title="Make it yours"
       description="Pick the username and avatar others see in leagues."
@@ -115,10 +96,7 @@ export function ProfileSetupDialog({ store, onClose }: { store: AppStore; onClos
           required
           disabled={saving}
           value={nameInput}
-          onChange={(e) => {
-            setNameInput(e.target.value);
-            setNameCheck({ state: 'idle' });
-          }}
+          onChange={(e) => setNameInput(e.target.value)}
           autoComplete="off"
           autoCapitalize="none"
           spellCheck={false}

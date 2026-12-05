@@ -1,0 +1,89 @@
+// useUsernameCheck (auth/useUsernameCheck.ts), the one live username check behind sign-up, Save your
+// progress, profile setup and Settings (full audit 2026-12-05, #16): the format rule shows at once
+// with no request; a new name shows nothing until its own answer lands (never the last name's
+// "Available."); a taken name shows the server's reason; `skip` and a server error answer idle.
+// Rendered with react-dom in the harness DOM; the server's answers come from a held fetch stub.
+import { doc } from '../../../lib/__tests__/harness/dom';
+
+function assert(condition: boolean, msg: string) {
+  if (!condition) throw new Error(`Assertion failed: ${msg}`);
+}
+const wait = (ms = 20) => new Promise((resolve) => setTimeout(resolve, ms));
+async function until(check: () => boolean, what: string) {
+  for (let i = 0; i < 200 && !check(); i++) await wait();
+  assert(check(), what);
+}
+
+type Held = { name: string; answer: (status: number, body: unknown) => void };
+const held: Held[] = [];
+(globalThis as unknown as Record<string, unknown>).fetch = async (input: string | URL | Request, init?: RequestInit) => {
+  const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+  if (!url.includes('/rpc/ascend_username_available')) return new Response('{}', { status: 404 });
+  const body = JSON.parse(String(init?.body ?? '{}')) as { p_username?: string };
+  return new Promise<Response>((resolve) => {
+    held.push({
+      name: body.p_username ?? '',
+      answer: (status, value) => resolve(new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json' } })),
+    });
+  });
+};
+
+const React = await import('react');
+const { createRoot } = await import('react-dom/client');
+const { flushSync } = await import('react-dom');
+const { useUsernameCheck, usernameCheckHint } = await import('../useUsernameCheck');
+const { USERNAME_TAKEN, USERNAME_FORMAT_RULE } = await import('@/lib/auth/usernameRules');
+
+let shown = '';
+function Probe({ name, skip }: { name: string; skip?: boolean }) {
+  shown = usernameCheckHint(useUsernameCheck(name, { userId: 'u1', skip }), 'usual');
+  return null;
+}
+const root = createRoot((doc.createElement as () => Element)());
+const render = (name: string, skip?: boolean) => flushSync(() => root.render(React.createElement(Probe, { name, skip })));
+
+// The format rule at once, and no request for it.
+render('ab');
+assert(shown === USERNAME_FORMAT_RULE, `format rule at once (${shown})`);
+await wait(400);
+assert(held.length === 0, 'no request for a name that breaks the format rule');
+
+// A good name: nothing until its answer, then Available.
+render('alice');
+assert(shown === 'usual', `checking shows the usual line (${shown})`);
+await until(() => held.length === 1, 'a check for alice is on its way');
+assert(held[0].name === 'alice', `asked for the trimmed name (${held[0].name})`);
+held.shift()!.answer(200, true);
+await until(() => shown === 'Available.', `alice shows Available. (${shown})`);
+
+// A new name never shows the old name's answer while its own check runs.
+render('bob_x ');
+assert(shown === 'usual', `a new name drops the last answer at once (${shown})`);
+await until(() => held.length === 1, 'a check for bob_x is on its way');
+assert(held[0].name === 'bob_x', `bob_x is asked trimmed (${held[0].name})`);
+held.shift()!.answer(200, false);
+await until(() => shown === USERNAME_TAKEN, `a taken name shows why (${shown})`);
+
+// A late answer for a name that was replaced is never shown.
+render('carol');
+await until(() => held.length === 1, 'a check for carol is on its way');
+const carol = held.shift()!;
+render('carol2');
+carol.answer(200, true);
+await wait(100);
+assert(shown === 'usual', `carol's late answer does not land on carol2 (${shown})`);
+await until(() => held.length === 1, 'a check for carol2 is on its way');
+
+// The server can't answer: idle, the server decides on save.
+held.shift()!.answer(500, { code: 'XX000', message: 'boom' });
+await wait(100);
+assert(shown === 'usual', `a server error shows the usual line (${shown})`);
+
+// skip (the saved name): idle and no request.
+render('dave', true);
+assert(shown === 'usual', `skip shows the usual line (${shown})`);
+await wait(400);
+assert(held.length === 0, 'no request while skipped');
+
+root.unmount();
+console.log('usernameCheck: all checks passed');
