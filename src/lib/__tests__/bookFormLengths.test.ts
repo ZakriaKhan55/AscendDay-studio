@@ -12,7 +12,7 @@ assert(lengthsByUnit('pages', 250).chapters === 13, '250 pages -> 13 chapters (r
 assert(lengthsByUnit('pages', 5).chapters === 1, 'at least 1 chapter');
 const c = lengthsByUnit('chapters', 12);
 assert(c.chapters === 12 && c.pages === 240, `12 chapters -> 240 pages (${JSON.stringify(c)})`);
-assert(unitSwitchNote(10, 'pages') === "You were at 10 pages. Points you already earned don't change.", 'switch note');
+assert(unitSwitchNote(10, 'pages') === "You were at 10 pages. Points you already earned don’t change.", 'switch note');
 assert(unitSwitchNote(1, 'chapters').startsWith('You were at 1 chapter.'), 'switch note, singular');
 
 console.log('All book form length tests passed.');
