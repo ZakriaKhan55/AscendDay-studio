@@ -10,7 +10,7 @@ import { DEFAULT_STATE } from '@/types';
 import { isDeviceOffline } from './deviceOffline';
 import { APP_REFRESH_EVENT } from './appRefresh';
 import { dispatchToastError } from './storeShared';
-import { generateNumericUID, todayKey, getNextDateKey, formatWeekdayDate } from '../time/dates';
+import { todayKey, getNextDateKey, formatWeekdayDate } from '../time/dates';
 import { singleFlight } from './singleFlight';
 import { reconcileSharedChallengeLifecycle, mergeSharedChallenge, pactTickRefused, type LinkedPactTick } from '../partners/pactLifecycle';
 import { PartnerEventLog, applyPartnerEvent, replayPartnerEvents, sharedChallengeFromRow, type PartnerEvent } from '../partners/partnerEvents';
@@ -43,7 +43,7 @@ import { useReadingActions } from '../actions/useReadingActions';
 import { usePlanActions } from '../actions/usePlanActions';
 import { usePartnerActions } from '../actions/usePartnerActions';
 import { useNotificationActions } from '../actions/useNotificationActions';
-import { hydrateUserSession } from '../auth/authSession';
+import { buildUserProfile, hydrateUserSession, withCachedProfile } from '../auth/authSession';
 import { sanitizeLoadedState } from './loadedState';
 import { reconcileWeeklyGoalsPointsForAllWeeks, reconcileLinkedWeeklyGoals } from '../points/weeklyGoalPoints';
 import { withHydratedPoints } from '../points/stateAwards';
@@ -1578,15 +1578,7 @@ export function useAppState() {
                   }
                 }
 
-                const fallbackUser: UserProfile = {
-                  id: userId,
-                  uid: cachedState?.currentUser?.uid || generateNumericUID(),
-                  email,
-                  username: session.user.user_metadata?.username || email.split('@')[0],
-                  avatar: session.user.user_metadata?.avatar || '🧑',
-                  createdAt: session.user.created_at || trustedNow().toISOString(),
-                  isProfilePublic: true,
-                };
+                const fallbackUser = withCachedProfile(buildUserProfile(userId, email, null, session.user), cachedState?.currentUser);
 
                 // CRITICAL: isHydrated MUST remain false so no empty/fallback state is auto-saved over Supabase
                 isHydrated.current = false;

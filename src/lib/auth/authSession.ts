@@ -250,6 +250,21 @@ export function buildUserProfile(
 }
 
 /**
+ * The profile for a load that could not read the account's profile: this device's copy of it (its
+ * name, notification switches, last name change) when the copy is this account's, else the one
+ * built from the session. The session still gives the sign-in facts: email and guest or not.
+ */
+export function withCachedProfile(sessionUser: UserProfile, cachedUser: UserProfile | null | undefined): UserProfile {
+  if (!cachedUser || cachedUser.id !== sessionUser.id) return sessionUser;
+  return {
+    ...sessionUser,
+    ...cachedUser,
+    email: sessionUser.email || cachedUser.email,
+    isAnonymous: sessionUser.isAnonymous,
+  };
+}
+
+/**
  * Load or create the user's profile + app state from Supabase.
  * Gracefully handles missing profiles/user_data rows.
  *
@@ -303,6 +318,7 @@ export async function hydrateUserSession(
   }
 
   let user = buildUserProfile(userId, email, profileData, authUser, signupDefaults);
+  if (profileRes.error) user = withCachedProfile(user, (deviceCache.cache as Partial<AppState> | null)?.currentUser);
 
   // If DB profile row does not exist yet, insert it ONCE with permanent uid
   const newProfile = !profileData && !profileRes.error;
