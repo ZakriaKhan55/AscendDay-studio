@@ -20,7 +20,7 @@ const React = await import('react');
 const h = React.createElement;
 const { createRoot } = await import('react-dom/client');
 const { flushSync } = await import('react-dom');
-const { ProgressBar, Form, FieldMessage, useFormController } = await import('../ui/primitives');
+const { ProgressBar, Form, FieldMessage, Input, useFormController } = await import('../ui/primitives');
 const { PasswordInput } = await import('../ui/PasswordInput');
 const { ToastProvider } = await import('../ui/Toast');
 const { RenameDialog } = await import('../ui/RenameDialog');
@@ -180,6 +180,17 @@ function mount(node: React.ReactElement) {
   assert(modes.every((el) => propsOf(el).disabled === true), 'Add / Set total are locked while saving');
   flushSync(() => finish());
   await wait();
+  flushSync(() => root.unmount());
+}
+
+// --- Full audit 2026-12-05 #7: Input with a hint and an error ------------------------------
+// While the error bubble replaces the hint, the field names only the bubble (no idref to a
+// missing hint); without the error it names the hint again.
+{
+  const root = mount(h(Input, { id: 'named', label: 'Name', hint: 'A hint', error: 'Fill in this field.', value: '', onChange: () => undefined }));
+  eq(byId('named').getAttribute('aria-describedby'), 'named-error', 'error showing: only the bubble');
+  flushSync(() => root.render(h(Input, { id: 'named', label: 'Name', hint: 'A hint', value: '', onChange: () => undefined })));
+  eq(byId('named').getAttribute('aria-describedby'), 'named-hint', 'no error: the hint again');
   flushSync(() => root.unmount());
 }
 

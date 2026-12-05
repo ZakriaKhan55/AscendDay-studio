@@ -128,7 +128,8 @@ export function useFieldLinking(
 
   const shownError = useFieldIssue(id, error);
   const errorId = shownError ? `${id}-error` : undefined;
-  const hintId = hint ? `${id}-hint` : undefined;
+  // FieldShell drops the hint while an error shows, so the control names it only then.
+  const hintId = hint && !shownError ? `${id}-hint` : undefined;
 
   return { id, errorId, hintId, error: shownError };
 }
@@ -167,9 +168,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
           aria-invalid={error ? true : undefined}
           className={cx(
             controlBase,
-            error
-              ? 'border-error focus:border-error focus:ring-error/20'
-              : 'border-overlay-default hover:border-overlay-medium focus:border-primary-500 focus:ring-primary-500/20',
+            fieldBorder(Boolean(error)),
             className
           )}
           {...props}
@@ -223,9 +222,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
           className={cx(
             controlBase,
             'min-h-[80px] resize-y',
-            error
-              ? 'border-error focus:border-error focus:ring-error/20'
-              : 'border-overlay-default hover:border-overlay-medium focus:border-primary-500 focus:ring-primary-500/20',
+            fieldBorder(Boolean(error)),
             className
           )}
           {...props}
