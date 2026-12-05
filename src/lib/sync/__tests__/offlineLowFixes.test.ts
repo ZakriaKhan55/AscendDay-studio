@@ -208,7 +208,7 @@ function synced(state: AppState) {
       in: () => query,
       gt: () => query,
       order: () => query,
-      range: () => query,
+      limit: () => query,
       then: (resolve: (r: unknown) => void) => resolve({ data: table === 'tasks' ? [serverRow] : [], error: null }),
     };
     return query;

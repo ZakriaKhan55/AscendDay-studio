@@ -244,7 +244,7 @@ const row = (table: string, item: unknown, at: string, deleted = false) => ({
       in: () => query,
       gt: (_c: string, v: string) => ((since = v), query),
       order: () => query,
-      range: () => query,
+      limit: () => query,
       then: (resolve: (r: unknown) => void) =>
         resolve({ data: table === 'tasks' ? serverRows.filter((r) => !since || r.server_updated_at > since) : [], error: null }),
     };

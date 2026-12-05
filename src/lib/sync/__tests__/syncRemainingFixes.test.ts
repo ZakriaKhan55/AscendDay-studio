@@ -96,7 +96,7 @@ function fakeClient(server: Map<string, Record<string, unknown>>, refuse: Set<st
       in: (_c: string, v: string[]) => ((ids = v), query),
       gt: (_c: string, v: string) => ((since = v), query),
       order: () => query,
-      range: () => query,
+      limit: () => query,
       upsert: (rows: Array<Record<string, unknown>> | Record<string, unknown>) => ((upserted = Array.isArray(rows) ? rows : [rows]), query),
       update: () => query,
       then: (resolve: (r: unknown) => void) => {

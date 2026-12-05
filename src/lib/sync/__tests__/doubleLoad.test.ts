@@ -117,7 +117,7 @@ function fakeClient() {
       in: () => query,
       gt: () => query,
       order: () => query,
-      range: () => query,
+      limit: () => query,
       then: (resolve: (r: unknown) => void) => {
         const rows = [...server.entries()].filter(([k]) => k.startsWith(`${table}:`)).map(([, r]) => r);
         resolve({ data: rows, error: null });
