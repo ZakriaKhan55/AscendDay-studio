@@ -165,7 +165,7 @@ function BrandDemo() {
           <BrandItem label="browser tab">
             <span className="flex items-center gap-2 rounded-t-lg border border-b-0 border-overlay-default bg-bg-700 px-3 py-1.5 text-xs text-content-secondary">
               <img src="/favicon-32x32.png" alt="" width={16} height={16} />
-              Today · AscendDay
+              Dashboard · AscendDay
             </span>
           </BrandItem>
         </div>
