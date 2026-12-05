@@ -5,6 +5,8 @@
 //   T41  a block trimmed for an early start (trimmedDueToPullId) gets its end time back on undo.
 //   T42  undoing a done early start on today: today's routine points preview follows (2 of 2 done
 //        = 5 pts -> 1 of 2 = 3 pts), like every other block change (deferred P2 finding).
+//   T43  past days are read-only (audit 2026-12-05 F13): undo early start, starting a break and ending
+//        one early on yesterday's block change nothing.
 import { bootHook, story, until, quiet, eq, pass, server, UID } from './harness/bootHook';
 
 const blobAt = 'Sun 2026-11-01 5:00 AM PKT (UTC+05:00)';
@@ -35,12 +37,18 @@ await story('timeTrackerUndoEarly.hook (undo early start)', async () => {
     id: 'tt-b', activityId: 'deep_work', startTime: '06:50', endTime: '08:00', originalStartTime: '07:00', originalEndTime: '08:00',
     completed: true, completedAt: at, createdAt: at, updatedAt: at,
   };
+  const yesterday = addDays(today, -1);
+  const pastEarly = {
+    id: 'tt-past', activityId: 'deep_work', startTime: '06:50', endTime: '08:00', originalStartTime: '07:00', originalEndTime: '08:00',
+    completed: true, completedAt: at, breakStartedAt: at, breakDurationMinutes: 10, createdAt: at, updatedAt: at,
+  };
   server.blob.set(UID, { state: { username: 'hooktester', lastSeenRelease: 100 }, updated_at: blobAt });
   server.upsert(
     'time_tracker_days',
     [
       { id: day, user_id: UID, data: { date: day, blocks: [done, pulled, trimmed, pulled2], updatedAt: at }, updated_at: at },
       { id: today, user_id: UID, data: { date: today, blocks: [doneA, doneEarly], updatedAt: at }, updated_at: at },
+      { id: yesterday, user_id: UID, data: { date: yesterday, blocks: [pastEarly], updatedAt: at }, updated_at: at },
     ],
     'seed'
   );
@@ -75,4 +83,15 @@ await story('timeTrackerUndoEarly.hook (undo early start)', async () => {
   eq(award()?.amount, 3, "T42: today's routine points preview follows the undo (1 of 2 done = 3 pts)");
   eq((award()?.metadata as { percentage?: number } | undefined)?.percentage, 50, 'T42: preview percentage 50');
   pass('T42 undo early start updates the routine points preview');
+
+  // T43
+  const pastBlock = () => (h.s().state.timeTracker?.dailyLogs?.[yesterday] || []).find((b) => b.id === 'tt-past');
+  await until(() => pastBlock(), "T43: yesterday's block on screen");
+  const before = JSON.stringify(pastBlock());
+  h.s().undoEarlyStartTimeBlock(yesterday, 'tt-past');
+  h.s().endDailyBlockBreakEarly(yesterday, 'tt-past');
+  h.s().startDailyBlockBreak(yesterday, 'tt-past', 5);
+  await quiet(500);
+  eq(JSON.stringify(pastBlock()), before, "T43: yesterday's block is unchanged");
+  pass('T43 block actions refuse a past day');
 });

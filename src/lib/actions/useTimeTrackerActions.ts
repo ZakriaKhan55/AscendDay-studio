@@ -855,6 +855,8 @@ export function useTimeTrackerActions(setState: StoreSetState, get: () => AppSta
   const undoEarlyStartTimeBlock = useCallback(
     (dateKey: string, blockId: string) => {
       setState((prev) => {
+        // Past days are read-only, as in every other block action.
+        if (dateKey < todayKey()) return prev;
         const prevTT = prev.timeTracker || DEFAULT_TIME_TRACKER_STATE;
         const prevDailyBlocks = prevTT.dailyLogs?.[dateKey] || [];
         const target = prevDailyBlocks.find((b) => b.id === blockId);
@@ -912,6 +914,7 @@ export function useTimeTrackerActions(setState: StoreSetState, get: () => AppSta
   const startDailyBlockBreak = useCallback(
     (dateKey: string, blockId: string, durationMinutes: number) => {
       setState((prev) => {
+        if (dateKey < todayKey()) return prev;
         const prevTT = prev.timeTracker || DEFAULT_TIME_TRACKER_STATE;
         const prevDailyBlocks = prevTT.dailyLogs?.[dateKey] || [];
         const target = prevDailyBlocks.find((b) => b.id === blockId);
@@ -942,13 +945,15 @@ export function useTimeTrackerActions(setState: StoreSetState, get: () => AppSta
   const endDailyBlockBreakEarly = useCallback(
     (dateKey: string, blockId: string) => {
       setState((prev) => {
+        if (dateKey < todayKey()) return prev;
         const prevTT = prev.timeTracker || DEFAULT_TIME_TRACKER_STATE;
         const prevDailyBlocks = prevTT.dailyLogs?.[dateKey] || [];
         const target = prevDailyBlocks.find((b) => b.id === blockId);
-        if (!target) return prev;
+        // Only a running break can end early.
+        if (!target || !target.breakStartedAt || target.breakEndedAt) return prev;
 
         const now = trustedNow();
-        const startMs = target.breakStartedAt ? new Date(target.breakStartedAt).getTime() : now.getTime();
+        const startMs = new Date(target.breakStartedAt).getTime();
         const elapsedSeconds = Math.max(0, Math.floor((now.getTime() - startMs) / 1000));
         const plannedMinutes = target.breakDurationMinutes || 1;
         const actualMinutes = Math.max(1, Math.min(plannedMinutes, Math.ceil(elapsedSeconds / 60)));
@@ -976,6 +981,8 @@ export function useTimeTrackerActions(setState: StoreSetState, get: () => AppSta
 
   const finalizeDailyBlockBreakNatural = useCallback(
     (dateKey: string, blockId: string) => {
+      // Any day: it only closes a break still open at its planned end (no choice by the user), so a
+      // break left open over midnight can still be closed.
       setState((prev) => {
         const prevTT = prev.timeTracker || DEFAULT_TIME_TRACKER_STATE;
         const prevDailyBlocks = prevTT.dailyLogs?.[dateKey] || [];
