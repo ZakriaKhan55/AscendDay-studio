@@ -491,6 +491,8 @@ export function AuthPanel({ mode, onAuthSuccess, onDone, guestState, pageLinks, 
   const checkedUsername = useUsernameCheck(trimmedUsername, {
     userId: guestId,
     skip: (mode !== 'signup' && mode !== 'upgrade') || ownGuestName,
+    // Shown as an error here, so the format rule waits for the typing pause too.
+    formatAfterPause: true,
   });
   const usernameCheck: UsernameCheck = ownGuestName ? { state: 'available' } : checkedUsername;
   const usernameChecked = usernameCheck.state === 'available';

@@ -1,7 +1,8 @@
 // useUsernameCheck (auth/useUsernameCheck.ts), the one live username check behind sign-up, Save your
 // progress, profile setup and Settings (full audit 2026-12-05, #16): the format rule shows at once
 // with no request; a new name shows nothing until its own answer lands (never the last name's
-// "Available."); a taken name shows the server's reason; `skip` and a server error answer idle.
+// "Available."); a taken name shows the server's reason; `skip` and a server error answer idle;
+// `formatAfterPause` (sign-up) holds the format rule back until the typing pause.
 // Rendered with react-dom in the harness DOM; the server's answers come from a held fetch stub.
 import { doc } from '../../../lib/__tests__/harness/dom';
 
@@ -35,12 +36,13 @@ const { useUsernameCheck, usernameCheckHint } = await import('../useUsernameChec
 const { USERNAME_TAKEN, USERNAME_FORMAT_RULE } = await import('@/lib/auth/usernameRules');
 
 let shown = '';
-function Probe({ name, skip }: { name: string; skip?: boolean }) {
-  shown = usernameCheckHint(useUsernameCheck(name, { userId: 'u1', skip }), 'usual');
+function Probe({ name, skip, formatAfterPause }: { name: string; skip?: boolean; formatAfterPause?: boolean }) {
+  shown = usernameCheckHint(useUsernameCheck(name, { userId: 'u1', skip, formatAfterPause }), 'usual');
   return null;
 }
 const root = createRoot((doc.createElement as () => Element)());
-const render = (name: string, skip?: boolean) => flushSync(() => root.render(React.createElement(Probe, { name, skip })));
+const render = (name: string, skip?: boolean, formatAfterPause?: boolean) =>
+  flushSync(() => root.render(React.createElement(Probe, { name, skip, formatAfterPause })));
 
 // The format rule at once, and no request for it.
 render('ab');
@@ -98,6 +100,22 @@ await until(() => held.length >= 1 && held[held.length - 1].name === 'alice', 'a
 const fresh = held.splice(0);
 fresh[fresh.length - 1].answer(200, false);
 await until(() => shown === USERNAME_TAKEN, `alice's fresh answer lands (${shown})`);
+
+// formatAfterPause: the format rule waits for the typing pause, with no request, and newer typing restarts the wait.
+render('e', false, true);
+assert(shown === 'usual', `held-back format rule shows nothing on the first key (${shown})`);
+await wait(150);
+render('ed', false, true);
+await wait(200);
+assert(shown === 'usual', `typing again restarts the pause (${shown})`);
+await until(() => shown === USERNAME_FORMAT_RULE, `the format rule shows after the pause (${shown})`);
+assert(held.length === 0, 'no request for a held-back format rule');
+// From a held-back rule to a good name: the old rule goes at once, the name waits for its own answer.
+render('eddie', false, true);
+assert(shown === 'usual', `a good name drops the held-back rule at once (${shown})`);
+await until(() => held.length === 1, 'a check for eddie is on its way');
+held.shift()!.answer(200, true);
+await until(() => shown === 'Available.', `eddie shows Available. (${shown})`);
 
 root.unmount();
 console.log('usernameCheck: all checks passed');
