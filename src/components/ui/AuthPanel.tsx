@@ -9,6 +9,7 @@ import { PasswordStaircase } from './PasswordStaircase';
 import { newPasswordProblem } from '@/lib/auth/passwordRules';
 import { toUserMessage } from '@/lib/app/userMessage';
 import { looksLikeUsername } from '@/lib/auth/usernameRules';
+import { type UsernameCheck, useUsernameCheck } from '@/components/auth/useUsernameCheck';
 import { preloadCaptcha, withCaptcha } from '@/lib/auth/captcha';
 import { CaptchaSlot } from '@/components/ui/CaptchaSlot';
 import { LEGAL_CONTACT_EMAIL, MIN_AGE } from '@/lib/content/legal';
@@ -53,14 +54,13 @@ const SLOW_STATUS_LINE = 'Slow connection, still trying…';
  */
 const USERNAME_SIGN_IN_TIMEOUT_MS = 20000;
 
-/** Wraps a promise with an 8-second hard timeout. */
+/** Rejects when `promise` takes longer than `ms` (8 seconds unless the caller names more). */
 function withTimeout<T>(promise: Promise<T>, ms = 8000): Promise<T> {
-  return Promise.race([
-    promise,
-    new Promise<never>((_, reject) =>
-      setTimeout(() => reject(new Error('This is taking too long. Check your connection and try again.')), ms)
-    ),
-  ]);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error('This is taking too long. Check your connection and try again.')), ms);
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
 }
 
 export type AuthPanelMode = 'login' | 'signup' | 'upgrade';
@@ -295,7 +295,6 @@ export function AuthPanel({ mode, onAuthSuccess, onDone, guestState, pageLinks, 
   const [termsAccepted, setTermsAccepted] = useState(false);
 
   // `checkedFor` is the trimmed username the result belongs to, so a result for an older value never counts as valid.
-  const [usernameStatus, setUsernameStatus] = useState<{ available: boolean; reason?: string; checkedFor?: string } | null>(null);
   const [errorMsg, setErrorMsg] = useState('');
   // "Continue with Google": its own error (also when Google sent the page back with one) and busy state.
   const [googleError, setGoogleError] = useState(() => takeGoogleSignInError() ?? '');
@@ -407,13 +406,16 @@ export function AuthPanel({ mode, onAuthSuccess, onDone, guestState, pageLinks, 
   }
   const slideClass = slide === 'right' ? 'animate-slide-in-right' : slide === 'left' ? 'animate-slide-in-left' : '';
 
-  // A guest's upgrade starts from their own username.
+  // A guest's upgrade starts from their own username. Keyed on the id and name, not the user
+  // object: a sync that replaces the object must not wipe what the guest typed or picked.
+  const guestId = guestState.currentUser?.id;
+  const guestUsername = guestState.currentUser?.username;
   useEffect(() => {
     if (isAnonymousUser) {
-      setUsername(guestState.currentUser?.username || '');
+      setUsername(guestUsername || '');
       setAvatar('');
     }
-  }, [isAnonymousUser, guestState.currentUser]);
+  }, [isAnonymousUser, guestId, guestUsername]);
 
   useEffect(() => {
     requestRef.current++;
@@ -479,45 +481,19 @@ export function AuthPanel({ mode, onAuthSuccess, onDone, guestState, pageLinks, 
     },
   };
 
-  // Live username availability check
-  useEffect(() => {
-    if ((mode !== 'signup' && mode !== 'upgrade') || !username.trim()) {
-      setUsernameStatus(null);
-      return;
-    }
-    // If upgrading and username hasn't changed from current guest name, don't show taken error
-    if (mode === 'upgrade' && username.trim() === guestState.currentUser?.username) {
-      setUsernameStatus({ available: true, checkedFor: username.trim() });
-      return;
-    }
-
-    // A newer value cancels an older check, so a late answer never lands on a newer name.
-    let cancelled = false;
-    setUsernameStatus(null);
-    const timer = setTimeout(async () => {
-      try {
-        const result = await isUsernameAvailable(username, guestState.currentUser?.id);
-        if (cancelled) return;
-        // Couldn't check (offline, server error): no badge; the server still refuses a taken name on save.
-        setUsernameStatus(result.unknown ? null : { ...result, checkedFor: username.trim() });
-      } catch {
-        if (!cancelled) setUsernameStatus(null);
-      }
-    }, 300);
-
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-  }, [username, mode, guestState.currentUser]);
 
 
   // Field validity, using the form's own rules (required fields, type="email", matching confirm).
   const isNewAccount = mode === 'signup' || mode === 'upgrade';
   const trimmedUsername = username.trim();
-  const usernameChecked = Boolean(
-    trimmedUsername && usernameStatus?.available && usernameStatus.checkedFor === trimmedUsername
-  );
+  // Live availability check. Saving guest progress under the guest's own name is always fine.
+  const ownGuestName = mode === 'upgrade' && Boolean(trimmedUsername) && trimmedUsername === guestUsername;
+  const checkedUsername = useUsernameCheck(trimmedUsername, {
+    userId: guestId,
+    skip: (mode !== 'signup' && mode !== 'upgrade') || ownGuestName,
+  });
+  const usernameCheck: UsernameCheck = ownGuestName ? { state: 'available' } : checkedUsername;
+  const usernameChecked = usernameCheck.state === 'available';
   // The username is optional when saving guest progress (only signup marks it required).
   const usernameValid = usernameChecked || (mode === 'upgrade' && !trimmedUsername);
   const avatarValid = Boolean(avatar);
@@ -913,9 +889,9 @@ export function AuthPanel({ mode, onAuthSuccess, onDone, guestState, pageLinks, 
         title
       )}
       <div className="mt-2 space-y-4">
-        {/* Error / Success Notifications */}
+        {/* Success notice ("Check your email…"). Screen readers hear it from the live line at the end. */}
         {successMsg && (
-          <div className="p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-xl flex items-center gap-2 text-success-text text-xs">
+          <div aria-hidden="true" className="p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-xl flex items-center gap-2 text-success-text text-xs">
             <Check size={16} className="shrink-0" />
             <span>{successMsg}</span>
           </div>
@@ -1205,22 +1181,22 @@ export function AuthPanel({ mode, onAuthSuccess, onDone, guestState, pageLinks, 
                         className={`${INPUT_CLASS} input-has-icon pr-24`}
                       />
                       <FocusLine />
-                      {trimmedUsername && usernameStatus?.checkedFor === trimmedUsername && (
+                      {usernameCheck.state !== 'idle' && (
                         <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
-                          {usernameStatus?.available ? (
+                          {usernameCheck.state === 'available' ? (
                             <span className="badge-emerald text-micro font-medium flex items-center gap-1 px-2 py-0.5 rounded-lg">
                               <Check size={12} /> Available
                             </span>
-                          ) : usernameStatus?.reason ? (
+                          ) : (
                             <span className="badge-rose text-micro font-medium flex items-center gap-1 px-2 py-0.5 rounded-lg truncate max-w-[110px]">
                               Not available
                             </span>
-                          ) : null}
+                          )}
                         </div>
                       )}
                     </div>
-                    {usernameStatus && usernameStatus.checkedFor === trimmedUsername && !usernameStatus.available && usernameStatus.reason ? (
-                      <FieldErrorBubble message={usernameStatus.reason} />
+                    {usernameCheck.state === 'problem' ? (
+                      <FieldErrorBubble message={usernameCheck.message} />
                     ) : (
                       <FieldMessage htmlFor="auth-username" />
                     )}
@@ -1432,6 +1408,10 @@ export function AuthPanel({ mode, onAuthSuccess, onDone, guestState, pageLinks, 
             )}
           </div>
         )}
+        {/* Always mounted, so a new notice is announced; last, so it never shifts the spacing above. */}
+        <p role="status" className="sr-only">
+          {successMsg}
+        </p>
       </div>
     </div>
   );
