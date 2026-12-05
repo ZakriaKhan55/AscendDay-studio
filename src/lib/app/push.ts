@@ -24,6 +24,10 @@ const OLD_ENDPOINT_KEY = '/__ascend/push-old-endpoint';
 // the browser's question answered, or push turned off in Settings. Cleared on every logout
 // (disablePush), push on or not, so the next account signed in here is offered it again.
 const PUSH_PROMPT_DONE_KEY = 'ascend_push_prompt_done';
+// Set when push was turned off but the browser kept its subscription (unsubscribe failed): that
+// subscription counts as off, is never saved or claimed again, and its unsubscribe is retried on
+// the next start. Cleared once the browser holds no subscription, or when push is turned on.
+const PUSH_TURNED_OFF_KEY = 'ascend_push_turned_off';
 // A service worker that never becomes ready (failed install, blocked storage) must not hang the
 // Settings switch.
 const SW_READY_TIMEOUT_MS = 8000;
@@ -62,6 +66,23 @@ function writeOwner(userId: string | null): void {
     else localStorage.removeItem(PUSH_OWNER_KEY);
   } catch {
     /* storage blocked: push still works, it just isn't re-saved on the next start */
+  }
+}
+
+function pushTurnedOff(): boolean {
+  try {
+    return Boolean(localStorage.getItem(PUSH_TURNED_OFF_KEY));
+  } catch {
+    return false;
+  }
+}
+
+function writeTurnedOff(turnedOff: boolean): void {
+  try {
+    if (turnedOff) localStorage.setItem(PUSH_TURNED_OFF_KEY, '1');
+    else localStorage.removeItem(PUSH_TURNED_OFF_KEY);
+  } catch {
+    /* storage blocked: a kept subscription may be saved again on the next start */
   }
 }
 
@@ -112,6 +133,7 @@ export async function getPushStatus(userId?: string): Promise<PushStatus> {
   if (Notification.permission !== 'granted') return 'off';
   const owner = readOwner();
   if (owner && userId && owner !== userId) return 'off';
+  if (pushTurnedOff()) return 'off';
   return (await currentSubscription()) ? 'on' : 'off';
 }
 
@@ -132,7 +154,7 @@ function pushPromptAnswered(): boolean {
 export async function shouldOfferPush(): Promise<boolean> {
   if (!isPushSupported() || Notification.permission === 'denied' || readOwner()) return false;
   if (pushPromptAnswered()) return false;
-  return !(await currentSubscription());
+  return pushTurnedOff() || !(await currentSubscription());
 }
 
 /** The card is answered on this device and not offered again. */
@@ -172,6 +194,11 @@ export async function syncPushSubscription(userId: string): Promise<void> {
     if (owner && owner !== userId) return; // another account turned push on here
     const registration = await readyRegistration();
     let subscription = await registration.pushManager.getSubscription();
+    if (pushTurnedOff()) {
+      // Turned off while the browser kept the subscription: finish the unsubscribe, never re-save.
+      if (!subscription || (await subscription.unsubscribe().catch(() => false))) writeTurnedOff(false);
+      return;
+    }
     if (!owner && !subscription) return; // never turned on here
     if (!subscription) subscription = await subscribe(registration);
     await saveSubscription(subscription);
@@ -199,6 +226,7 @@ export async function enablePush(userId?: string): Promise<PushStatus> {
     throw error;
   }
   writeOwner(userId ?? null);
+  writeTurnedOff(false);
   return 'on';
 }
 
@@ -214,16 +242,21 @@ export async function disablePush(): Promise<void> {
     /* storage blocked: the card is not offered anyway */
   }
   if (!isPushSupported()) return;
-  // The owner is cleared only once this browser holds no subscription: a step that fails or runs out
-  // of time (logout's budget) leaves it with its account, so the next account here never takes over
-  // a subscription it did not turn on (syncPushSubscription claims only an unowned one).
+  // The owner is cleared only once this browser holds no subscription, or once the server row is
+  // gone and the kept subscription is marked turned off (the next start neither re-saves nor claims
+  // it). A step that fails or runs out of time (logout's budget) leaves it with its account, so the
+  // next account here never takes over a subscription it did not turn on (syncPushSubscription
+  // claims only an unowned one).
   const subscription = await currentSubscription();
   if (!subscription) {
     writeOwner(null);
+    writeTurnedOff(false);
     return;
   }
   const { error } = await supabase.rpc('remove_push_subscription', { p_endpoint: subscription.endpoint });
   const unsubscribed = await subscription.unsubscribe().catch(() => false);
-  if (unsubscribed) writeOwner(null);
+  if (unsubscribed) writeTurnedOff(false);
+  else if (!error) writeTurnedOff(true);
+  if (unsubscribed || !error) writeOwner(null);
   if (error) throw error;
 }
