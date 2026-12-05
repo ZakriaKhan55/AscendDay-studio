@@ -56,7 +56,10 @@ export const MobileZoneBar = memo(function MobileZoneBar({ onDashboard, activeZo
               aria-expanded={opensSheet ? sheetOpen : undefined}
               className={cx(
                 'zone-slot relative flex h-12 min-w-12 items-center justify-center gap-1.5 rounded-full',
-                active ? 'zone-slot-active flex-[1.6] bg-primary-500/15 px-3 text-brand-text' : 'flex-1 text-content-muted active:text-content-secondary',
+                // "Dashboard" is the longest name: its pill grows more, so the name fits at 375 px.
+                active
+                  ? cx('zone-slot-active bg-primary-500/15 px-3 text-brand-text', id === 'dashboard' ? 'flex-[2.6]' : 'flex-[1.6]')
+                  : 'flex-1 text-content-muted active:text-content-secondary',
                 FOCUS_RING
               )}
             >
