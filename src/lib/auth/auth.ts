@@ -661,6 +661,10 @@ export async function logoutUser({
     );
     const { error } = await supabase.auth.signOut({ scope });
     if (error) {
+      // auth-js still ends the local session on most server errors (SIGNED_OUT fires, the flag is
+      // read). Only when the session survived did no sign-out happen: clear the flag then, or the
+      // next unrelated sign-out (an expired session) would read as one the user asked for.
+      if ((await supabase.auth.getSession()).data.session) signOutByUser = false;
       console.error('Error signing out from Supabase:', error);
       throw new Error(error.message || "Couldn't log out. Try again.");
     }
