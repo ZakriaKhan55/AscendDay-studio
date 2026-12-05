@@ -142,8 +142,11 @@ export function DayTimeline({
 
 function NowLine({ minutes }: { minutes: number }) {
   return (
-    <li className="flex items-center gap-3 px-2 py-1" aria-label={`Now, ${formatTime12h(asTime(Math.floor(minutes)))}`}>
-      <span className="figure w-14 shrink-0 text-right text-2xs font-medium text-brand-text">{formatTime12h(asTime(Math.floor(minutes)))}</span>
+    <li className="flex items-center gap-3 px-2 py-1">
+      <span className="figure w-14 shrink-0 text-right text-2xs font-medium text-brand-text">
+        <span className="sr-only">Now, </span>
+        {formatTime12h(asTime(Math.floor(minutes)))}
+      </span>
       <span className="h-px flex-1 bg-primary-500/60" aria-hidden="true" />
     </li>
   );
