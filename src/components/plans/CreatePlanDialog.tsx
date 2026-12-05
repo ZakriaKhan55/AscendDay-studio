@@ -97,7 +97,7 @@ export function CreatePlanDialog({ store, open, onClose }: { store: AppStore; op
         reviewCadence: type === 'vision' ? v.reviewCadence || 'weekly' : v.reviewCadence,
       }
     );
-    showSuccessToast('Plan created', `"${v.title.trim()}" is in your plans.`);
+    showSuccessToast('Plan created', `“${v.title.trim()}” is in your plans.`);
     onClose();
   };
 

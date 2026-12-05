@@ -58,7 +58,7 @@ export function ProjectCard({
       muted={lock.isLocked}
       onEdit={onEdit}
       onDelete={onDelete}
-      lockedText={lock.isLocked && lock.blockingProject ? `Unlocks when "${lock.blockingProject.title}" is done.` : undefined}
+      lockedText={lock.isLocked && lock.blockingProject ? `Unlocks when “${lock.blockingProject.title}” is done.` : undefined}
       chips={
         <>
           <Chip tone={lock.isLocked ? 'neutral' : STATUS_TONE[project.status]}>

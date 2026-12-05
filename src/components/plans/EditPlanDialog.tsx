@@ -70,7 +70,7 @@ export function EditPlanDialog({
     } else {
       store.updateImprovementPlan(plan.id, values.title, values.description, values.category, values.isPublic, steps, structure);
     }
-    showSuccessToast('Plan saved', `"${values.title.trim()}" is updated.`);
+    showSuccessToast('Plan saved', `“${values.title.trim()}” is updated.`);
     onClose();
   };
 

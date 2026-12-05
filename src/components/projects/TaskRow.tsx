@@ -118,7 +118,7 @@ export function TaskRow({
           aria-label={
             locked ? `"${task.title}" is locked` : task.completed ? `Mark "${task.title}" not done` : `Mark "${task.title}" done`
           }
-          title={locked ? `Unlocks when "${lockedBy}" is done` : hasSubtasks ? 'Ticks itself when every subtask is done' : undefined}
+          title={locked ? `Unlocks when “${lockedBy}” is done` : hasSubtasks ? 'Ticks itself when every subtask is done' : undefined}
           className={cx('-m-1.5 shrink-0 p-1.5 disabled:cursor-not-allowed', TAP_TARGET)}
         >
           <span
@@ -201,7 +201,7 @@ export function TaskRow({
 
           {task.description && <p className="whitespace-pre-wrap text-xs leading-relaxed text-content-muted">{task.description}</p>}
 
-          {locked && lockedBy && <p className="text-xs text-content-muted">Unlocks when "{lockedBy}" is done.</p>}
+          {locked && lockedBy && <p className="text-xs text-content-muted">Unlocks when “{lockedBy}” is done.</p>}
 
           <div>
             <button
