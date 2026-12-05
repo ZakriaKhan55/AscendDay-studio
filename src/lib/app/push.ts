@@ -77,12 +77,15 @@ function pushTurnedOff(): boolean {
   }
 }
 
-function writeTurnedOff(turnedOff: boolean): void {
+/** Returns false when storage refused the write (blocked or full). */
+function writeTurnedOff(turnedOff: boolean): boolean {
   try {
     if (turnedOff) localStorage.setItem(PUSH_TURNED_OFF_KEY, '1');
     else localStorage.removeItem(PUSH_TURNED_OFF_KEY);
+    return true;
   } catch {
     /* storage blocked: a kept subscription may be saved again on the next start */
+    return false;
   }
 }
 
@@ -256,7 +259,10 @@ export async function disablePush(): Promise<void> {
   const { error } = await supabase.rpc('remove_push_subscription', { p_endpoint: subscription.endpoint });
   const unsubscribed = await subscription.unsubscribe().catch(() => false);
   if (unsubscribed) writeTurnedOff(false);
-  else if (!error) writeTurnedOff(true);
-  if (unsubscribed || !error) writeOwner(null);
+  // A kept subscription without a stored turned-off mark stays with its account, so the next
+  // account here never claims a subscription it did not turn on.
+  const marked = !unsubscribed && !error && writeTurnedOff(true);
+  if (unsubscribed || marked) writeOwner(null);
   if (error) throw error;
+  if (!unsubscribed && !marked) throw new Error('Could not turn off notifications on this browser.');
 }
