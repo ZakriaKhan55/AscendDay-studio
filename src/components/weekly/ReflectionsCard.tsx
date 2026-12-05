@@ -15,6 +15,7 @@ import { useAsyncActionKey } from '@/lib/actions/useAsyncAction';
 import { useUnsavedChanges } from '@/lib/ui/unsavedChanges';
 import { useMinuteTick } from '@/lib/time/useMinuteTick';
 import { toUserMessage } from '@/lib/app/userMessage';
+import { ptsText } from '@/lib/leagues/leagues';
 
 /** Where the week's Reflection Window stands, with the time left while it is open. */
 function windowStatus(targetWeekKey: string, now: Date): { open: boolean; text: string } {
@@ -122,7 +123,7 @@ export function ReflectionsCard({
         <div className="min-w-0">
           <h2 className="section-title">Reflection</h2>
           <p className="mt-0.5 text-xs text-content-muted">
-            Written from Friday 6 AM to the end of Monday. The first one earns +{WEEKLY_REFLECTION_POINTS.awarded} pts.
+            Written from Friday 6 AM to the end of Monday. The first one earns {ptsText(WEEKLY_REFLECTION_POINTS.awarded, true)}.
           </p>
           <p className={`mt-1 text-xs ${status.open ? 'text-success-text' : 'text-content-tertiary'}`}>{status.text}</p>
         </div>
@@ -228,7 +229,7 @@ export function ReflectionsCard({
                   <div className="flex items-center gap-2 text-xs text-content-muted">
                     <span className="figure">{formatWhen(ref.createdAt)}</span>
                     {isWeeklyReflectionAwarded(weekKey, ref.id, store.state) && (
-                      <span className="figure font-medium text-success-text">+{WEEKLY_REFLECTION_POINTS.awarded} pts</span>
+                      <span className="figure font-medium text-success-text">{ptsText(WEEKLY_REFLECTION_POINTS.awarded, true)}</span>
                     )}
                   </div>
                   {status.open && (
@@ -277,9 +278,9 @@ export function ReflectionsCard({
         itemName={deleting ? (deleting.content.length > 30 ? `${deleting.content.slice(0, 30)}…` : deleting.content) : ''}
         description={
           deleteTakesPoints
-            ? `It earned +${WEEKLY_REFLECTION_POINTS.awarded} pts today, so they come off. Your goals stay as they are.`
+            ? `It earned ${ptsText(WEEKLY_REFLECTION_POINTS.awarded, true)} today, so they come off. Your goals stay as they are.`
             : isLastReflection
-              ? `The +${WEEKLY_REFLECTION_POINTS.awarded} pts it earned on an earlier day stay. Your goals stay as they are.`
+              ? `The ${ptsText(WEEKLY_REFLECTION_POINTS.awarded, true)} it earned on an earlier day stay. Your goals stay as they are.`
               : 'Your goals stay as they are.'
         }
         confirmText="Delete reflection"
