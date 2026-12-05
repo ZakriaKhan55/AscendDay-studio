@@ -187,13 +187,6 @@ async function persistState(state: AppState, options?: { allowDestructiveWipe?: 
 }
 
 /**
- * Every point entry is the server's (20261015250000). The hydrated state already holds exactly the
- * server's rows (the boot table read drops app previews the server never wrote), so after the boot
- * merge with this device's cache only those rows stay; otherwise a rejected preview (a past-day
- * tick, a waiting timezone change) would come back from the cache on every reload. An empty
- * hydrated ledger is not trusted (a failed or missing read), and the merge is kept as it is.
- */
-/**
  * The user's own items still on this device whose rows the server deleted (on another device):
  * applying these changes removes them here. This device's own deletes are already gone from it.
  */
@@ -367,7 +360,7 @@ export function useAppState() {
   }, []);
   const get = useCallback(() => stateRef.current, []);
   const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const archiveTimer = useRef<number | null>(null);
+  const periodCheckTimer = useRef<number | null>(null);
   const pendingImmediateResolvers = useRef<
     Array<{
       resolve: () => void;
@@ -605,7 +598,6 @@ export function useAppState() {
   // Cross-tab synchronization tracking
   const tabId = useRef<string>(Math.random().toString(36).substring(2) + trustedNowMs().toString(36)).current;
   const isRemoteBroadcastUpdate = useRef(false);
-  const inFlightHabitToggles = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     currentUserRef.current = state.currentUser;
@@ -2267,8 +2259,8 @@ export function useAppState() {
         .forEach((follow) => handleFollowSyncExecution(follow));
     };
 
-    const checkUpdates = (simulatedLeagueNow?: Date) => {
-      const leagueTarget = simulatedLeagueNow || leagueNow();
+    const checkUpdates = () => {
+      const leagueTarget = leagueNow();
       // Weekly goals and pacts run on the user's own days, never on league time.
       const personalNow = trustedNow();
 
@@ -2301,8 +2293,8 @@ export function useAppState() {
       // RETRY PENDING OR FAILED IMPROVEMENT PLANS (Outside setState)
       retryUnconfirmedPlans();
     };
-    checkUpdates(leagueNow());
-    archiveTimer.current = window.setInterval(() => checkUpdates(leagueNow()), 60000);
+    checkUpdates();
+    periodCheckTimer.current = window.setInterval(checkUpdates, 60000);
 
     const handleOnline = () => {
       retryUnconfirmedPlans();
@@ -2310,7 +2302,7 @@ export function useAppState() {
     window.addEventListener('online', handleOnline);
 
     return () => {
-      if (archiveTimer.current) window.clearInterval(archiveTimer.current);
+      if (periodCheckTimer.current) window.clearInterval(periodCheckTimer.current);
       window.removeEventListener('online', handleOnline);
     };
     // False positive: setState/enqueuePersist/get are stable (useCallback with empty deps array)
@@ -2519,7 +2511,7 @@ export function useAppState() {
   }, [logout, deleteAccount]);
 
   // Habit actions (useHabitActions.ts), spread into the return object below.
-  const habitActions = useHabitActions(setState, get, afterCommit, sendLinkedPactTicks, inFlightHabitToggles);
+  const habitActions = useHabitActions(setState, get, afterCommit, sendLinkedPactTicks);
 
   // Journal and lesson actions (useJournalActions.ts), spread into the return object below.
   const journalActions = useJournalActions(setState, state);

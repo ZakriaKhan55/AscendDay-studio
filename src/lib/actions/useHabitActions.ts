@@ -14,9 +14,7 @@ import { applyHabitAwardsInternal } from '../points/stateAwards';
 import { trustedNow } from '../time/clock';
 import type { StoreSetState } from '../store/storeSetState';
 
-export function useHabitActions(setState: StoreSetState, get: () => AppState, afterCommit: (fn: () => void) => void, sendLinkedPactTicks: (ticks: readonly LinkedPactTick[], saved: string) => void,
-  // Unused: the toggle guard was removed (it never blocked a tap). Kept until store.ts stops passing it.
-  _inFlightHabitToggles?: { current: Set<string> }) {
+export function useHabitActions(setState: StoreSetState, get: () => AppState, afterCommit: (fn: () => void) => void, sendLinkedPactTicks: (ticks: readonly LinkedPactTick[], saved: string) => void) {
   const addPresetHabit = useCallback((preset: PresetHabit) => {
     const normalizedName = preset.name.trim().toLowerCase();
     const nowIso = trustedNow().toISOString();
