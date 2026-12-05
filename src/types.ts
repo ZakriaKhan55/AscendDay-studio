@@ -313,8 +313,11 @@ export interface CuratedBook {
   category: BookCategory;
   coverImageUrl?: string;
   isCurated: true;
-  pointsOnCompletion: number;
-  pointsReward?: number;
+  /**
+   * Unused and no longer in the catalogue: every finished book earns READING_POINTS.completionBonus.
+   * Kept optional only while store/loadedState.ts still reads it; remove with that read.
+   */
+  pointsOnCompletion?: number;
   totalPages?: number;
   totalAmount?: number;
   trendingRank?: number;
@@ -344,7 +347,9 @@ export interface UserBook {
   coverImageUrl?: string;
   isCurated?: boolean;
   isCustom?: boolean;
+  /** Unused (no reader); older rows may still hold it. The finish bonus is READING_POINTS.completionBonus. */
   pointsReward?: number;
+  /** Not a bonus record: the finish bonus lives only in the ledger (reading_bonus_<id>). Older rows may hold a stamp. */
   pointsAwarded: number;
   status: UserBookStatus;
   
