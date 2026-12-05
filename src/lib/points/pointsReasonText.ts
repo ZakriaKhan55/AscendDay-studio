@@ -74,10 +74,6 @@ export function pointsReasonText(entry: Pick<PointsEntry, 'reason' | 'source' | 
       const n = count(meta?.workouts);
       return n ? `Exercise: ${plural(n, 'workout')}` : 'Exercise';
     }
-    case 'exercise_missed': {
-      const m = /\((\d+)\/(\d+) sessions/.exec(reason);
-      return `${m ? `Weekly workout goal missed: ${m[1]} of ${m[2]}` : 'Weekly workout goal missed'}${multiplierText(meta, reason)}`;
-    }
     case 'reading':
       return 'Reading';
     case 'skill': {

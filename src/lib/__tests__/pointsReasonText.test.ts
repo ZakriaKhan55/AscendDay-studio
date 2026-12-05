@@ -24,7 +24,6 @@ eq(t('bad_habit_occurred', 'Bad habit occurred (1x penalty): Junk food', { statu
 eq(t('bad_habit_resisted', 'Bad habit resisted: Doomscrolling', { status: 'resisted' }), 'Resisted: Doomscrolling', 'resisted');
 eq(t('exercise', 'Workouts logged (2)', { workouts: 2 }), 'Exercise: 2 workouts', 'exercise');
 eq(t('exercise', 'Workouts logged (1)', { workouts: 1 }), 'Exercise: 1 workout', 'exercise one');
-eq(t('exercise_missed', 'Missed weekly workout goal (1/3 sessions, 1x penalty)'), 'Weekly workout goal missed: 1 of 3', 'exercise missed');
 eq(t('focus', 'Focus sessions (3)', { sessions: 3 }), 'Focus: 3 sessions', 'focus');
 eq(t('skill', 'Skill practice (1)', { sessions: 1 }), 'Skill practice: 1 session', 'skill');
 eq(t('reading', 'Pages logged (2)', { logs: 2 }), 'Reading', 'reading');
