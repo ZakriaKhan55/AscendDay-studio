@@ -547,7 +547,7 @@ export async function upgradeAnonymousUser(
 
   // What the profile holds now, put back if the email step below is refused: the guest then keeps
   // the name and avatar they had, not ones from a save that did not finish.
-  let previous: Record<string, string> | null = null;
+  let previous: Record<string, string | null> | null = null;
   if (Object.keys(updates).length > 0) {
     const { data: current, error: readError } = await supabase
       .from('profiles')
@@ -559,7 +559,7 @@ export async function upgradeAnonymousUser(
       previous = {};
       for (const key of Object.keys(updates)) {
         const value = (current as Record<string, unknown>)[key];
-        if (typeof value === 'string') previous[key] = value;
+        if (typeof value === 'string' || value === null) previous[key] = value;
       }
     }
   }
@@ -576,7 +576,8 @@ export async function upgradeAnonymousUser(
   const restoreProfile = async () => {
     if (!previous || Object.keys(previous).length === 0) return;
     try {
-      const { error: restoreError } = await supabase.from('profiles').update(previous).eq('id', user.id);
+      // Only while the row still holds what this save wrote, so a newer change is never undone.
+      const { error: restoreError } = await supabase.from('profiles').update(previous).eq('id', user.id).match(updates);
       if (restoreError) console.warn('[UPGRADE] Could not put the guest profile back:', restoreError.message);
     } catch (e) {
       console.warn('[UPGRADE] Could not put the guest profile back:', e);

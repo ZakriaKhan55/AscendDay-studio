@@ -40,6 +40,8 @@ export function useCelebrationOverlay(rootRef: RefObject<HTMLElement>, onClose: 
         const buttons = Array.from(rootRef.current?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)') ?? []);
         if (!buttons.length) return rootRef.current?.focus();
         const at = buttons.indexOf(document.activeElement as HTMLButtonElement);
+        // From the overlay itself (no button focused yet) Tab goes to the first button, Shift+Tab to the last.
+        if (at === -1) return buttons[event.shiftKey ? buttons.length - 1 : 0].focus();
         const step = event.shiftKey ? -1 : 1;
         buttons[(at + step + buttons.length) % buttons.length].focus();
       }

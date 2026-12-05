@@ -22,6 +22,14 @@ export function useUsernameCheck(name: string, { userId, skip = false }: { userI
   const ask = !skip && Boolean(trimmed) && !formatProblem;
   const key = `${userId ?? ''}\n${trimmed}`;
   const [answer, setAnswer] = useState<{ key: string; check: UsernameCheck } | null>(null);
+  // A change of name, user or skip drops the last answer, so returning to an earlier name waits
+  // for its fresh answer instead of showing the old one.
+  const askKey = ask ? key : null;
+  const [answeredFor, setAnsweredFor] = useState(askKey);
+  if (answeredFor !== askKey) {
+    setAnsweredFor(askKey);
+    setAnswer(null);
+  }
 
   useEffect(() => {
     if (!ask) return;
@@ -44,7 +52,7 @@ export function useUsernameCheck(name: string, { userId, skip = false }: { userI
 
   if (skip || !trimmed) return IDLE;
   if (formatProblem) return { state: 'problem', message: formatProblem };
-  return answer?.key === key ? answer.check : IDLE;
+  return answeredFor === askKey && answer?.key === key ? answer.check : IDLE;
 }
 
 /** The hint under the field: the problem, "Available.", or the field's usual line. */

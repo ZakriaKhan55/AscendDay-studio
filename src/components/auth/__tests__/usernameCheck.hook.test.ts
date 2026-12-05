@@ -85,6 +85,20 @@ assert(shown === 'usual', `skip shows the usual line (${shown})`);
 await wait(400);
 assert(held.length === 0, 'no request while skipped');
 
+// Back to an earlier name (alice → alice2 → alice): its old answer is not reused; it waits for a fresh one.
+render('alice');
+await until(() => held.length === 1, 'a check for alice is on its way');
+held.shift()!.answer(200, true);
+await until(() => shown === 'Available.', `alice shows Available. (${shown})`);
+render('alice2');
+assert(shown === 'usual', `alice2 drops alice's answer (${shown})`);
+render('alice');
+assert(shown === 'usual', `back on alice, the old answer is not reused (${shown})`);
+await until(() => held.length >= 1 && held[held.length - 1].name === 'alice', 'a fresh check for alice is on its way');
+const fresh = held.splice(0);
+fresh[fresh.length - 1].answer(200, false);
+await until(() => shown === USERNAME_TAKEN, `alice's fresh answer lands (${shown})`);
+
 root.unmount();
 console.log('usernameCheck: all checks passed');
 // A handle stays open after the checks (the process never exits on its own); end it like the other DOM tests.
