@@ -139,6 +139,17 @@ async function route(req: Request, url: URL, r: Req): Promise<Response> {
     if (fn === 'server_now') return json(200, new Date(Date.now()).toISOString());
     if (fn === 'ascend_my_profile') return json(200, { email: EMAIL, device_timezone: ACCOUNT_TZ, timezone: ACCOUNT_TZ });
     if (fn === 'ascend_league_boards') return json(200, fake.leagueBoards);
+    if (fn === 'save_shared_challenge_atomic') {
+      // The pact save RPC (the app's only pact write path): stores the row and answers success
+      // without the stored row or the server day, so the app keeps what it sent.
+      const row: Record<string, unknown> = {};
+      for (const [k, v] of Object.entries(r.body || {})) if (k !== 'p_status') row[k === 'p_id' ? 'id' : k.slice(2)] = v;
+      const g = server.g('shared_challenges');
+      const existing = g.find((old: any) => old.id === row.id);
+      if (existing) Object.assign(existing, row);
+      else g.push({ status: 'active', ...row });
+      return json(200, { success: true, challenge_id: row.id });
+    }
     return json(200, null);
   }
   const body = r.body;

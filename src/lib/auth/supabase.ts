@@ -314,7 +314,7 @@ async function writeProfileFromState(userId: string, st: AppState): Promise<null
   const profilePayload: Record<string, any> = {
     id: userId,
     username: st.currentUser.username,
-    email: st.currentUser.email,
+    // No email: profiles_email_from_auth (20261017020000) sets it from auth.users on every write.
     avatar: st.currentUser.avatar || '🧑',
     season_id: st.seasonId || 1,
     stats: userStats,
@@ -565,7 +565,6 @@ export async function fetchMyPrivateProfile(): Promise<Record<string, unknown> |
 
 /** Profile columns members cannot read back; an upsert (ON CONFLICT DO UPDATE) cannot write them. */
 const PRIVATE_PROFILE_COLUMNS = [
-  'email',
   'stats',
   'last_username_change_at',
   'device_timezone',
@@ -1331,7 +1330,7 @@ function mapSharedChallengeRow(row: any): SharedChallenge {
   };
 }
 
-/** What the server stored on a pact save: null when it could not say (older server, direct-upsert fallback). */
+/** What the server stored on a pact save: null when it could not say (local mode, a reply without the row). */
 export interface SharedChallengeSaveResult {
   stored: SharedChallenge | null;
   /** The caller's day on the server (their profile time zone), the only day it takes a tick for. */
@@ -1368,55 +1367,22 @@ export async function saveSharedChallengeSupabase(challenge: SharedChallenge): P
       p_status: null,
     };
 
-    // 1. Try atomic SECURITY DEFINER RPC first to bypass client RLS discrepancies
+    // The SECURITY DEFINER RPC is the only write path: it catches its own errors and answers
+    // { success: false, error }, so an rpcError is the transport (offline, server down), where a
+    // direct upsert would fail too. The shared_challenges_guard trigger checks every tick either way.
     const { data: rpcData, error: rpcError } = await supabase.rpc('save_shared_challenge_atomic', rpcParams);
-    if (!rpcError && rpcData?.success) {
-      return {
-        stored: rpcData.challenge ? mapSharedChallengeRow(rpcData.challenge) : null,
-        serverToday: typeof rpcData.today === 'string' ? rpcData.today : null,
-      };
-    }
-
     if (rpcError) {
-      console.warn('RPC save_shared_challenge_atomic reported error, falling back to direct upsert:', rpcError);
-    } else if (rpcData && !rpcData.success) {
-      console.error('RPC save_shared_challenge_atomic business error:', rpcData.error);
-      throw new Error(rpcData.error || "Couldn't save the pact. Try again.");
+      console.error('Error saving shared challenge to Supabase:', rpcError);
+      throw new Error(rpcError.message || "Couldn't save the pact. Try again.");
     }
-
-    // 2. Direct upsert fallback
-    const payload: Record<string, any> = {
-      id: challengeId,
-      partnership_id: challenge.partnershipId,
-      title: challenge.title,
-      target_habit_name: challenge.targetHabitName,
-      duration_days: challenge.durationDays,
-      joint_streak: challenge.jointStreak,
-      total_joint_days_completed: challenge.totalJointDaysCompleted ?? 0,
-      user1_category: challenge.user1Category || 'habit',
-      user1_target: challenge.user1Target || challenge.targetHabitName,
-      user2_category: challenge.user2Category || 'habit',
-      user2_target: challenge.user2Target || challenge.targetHabitName,
-      user1_done_date: u1Scalar,
-      user2_done_date: u2Scalar,
-      user1_done_dates: challenge.user1DoneDates || [],
-      user2_done_dates: challenge.user2DoneDates || [],
+    if (!rpcData?.success) {
+      console.error('RPC save_shared_challenge_atomic business error:', rpcData?.error);
+      throw new Error(rpcData?.error || "Couldn't save the pact. Try again.");
+    }
+    return {
+      stored: rpcData.challenge ? mapSharedChallengeRow(rpcData.challenge) : null,
+      serverToday: typeof rpcData.today === 'string' ? rpcData.today : null,
     };
-
-    let { error } = await supabase.from('shared_challenges').upsert(payload);
-    if (error && (error.code === 'PGRST204' || error.message?.includes('user1_done_dates'))) {
-      // Fallback: If PostgREST schema cache does not have user1_done_dates/user2_done_dates columns yet, save without them
-      delete payload.user1_done_dates;
-      delete payload.user2_done_dates;
-      const fallbackRes = await supabase.from('shared_challenges').upsert(payload);
-      error = fallbackRes.error;
-    }
-
-    if (error) {
-      console.error('Error saving shared challenge to Supabase:', error);
-      throw new Error(error.message || "Couldn't save the pact. Try again.");
-    }
-    return { stored: null, serverToday: null };
   } catch (e: any) {
     console.error('saveSharedChallengeSupabase failed:', e);
     throw e;
