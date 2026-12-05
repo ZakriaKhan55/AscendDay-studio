@@ -91,11 +91,13 @@ export function targetLine(book: UserBook): { text: string; tone: TargetTone } |
   };
 }
 
-/** The finish bonus this book holds: the server's row, else one the app gave before server bonuses. */
+/**
+ * The finish bonus this book holds: its ledger row (reading_bonus_<id>), else 0. book.pointsAwarded
+ * is not read, as in readingBonusAlreadyGiven: a stamp there could outlive a bonus the server refused.
+ */
 export function bookBonus(book: UserBook, pointsHistory: PointsEntry[]): number {
-  const row = pointsHistory.find((e) => e.id === readingBonusId(book.id));
-  if (row) return Math.max(0, Number(row.amount) || 0);
-  return Math.max(0, book.pointsAwarded || 0);
+  const row = pointsHistory.find((e) => e && e.id === readingBonusId(book.id));
+  return row ? Math.max(0, Number(row.amount) || 0) : 0;
 }
 
 export function matchesBookFilter(
