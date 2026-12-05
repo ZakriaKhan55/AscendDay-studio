@@ -10,7 +10,7 @@
  *   supabase functions deploy send-push --project-ref qokeodigrywwsyglcfjj --no-verify-jwt
  * Secrets:
  * - PUSH_WEBHOOK_SECRET: same value as the Vault secret ascend_push_secret
- * - VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY: the key pair; the public key also lives in src/lib/push.ts
+ * - VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY: the key pair; the public key also lives in src/lib/app/push.ts
  * - VAPID_SUBJECT: mailto: contact, e.g. mailto:mzakriakhan55@gmail.com
  * SUPABASE_URL and SUPABASE_SECRET_KEYS (its `default` secret key) are provided by Supabase.
  */
@@ -28,8 +28,8 @@ const READ_RETRY_DELAYS_MS = [400, 1500];
 // (logged and stamped like any delivery error) instead of holding every device's send until the
 // function's own time limit.
 const PUSH_OPTIONS = { TTL: 4 * 60 * 60, urgency: 'high' as const, timeout: 10_000 };
-// The page a tap opens, by notification type. Mirrors `link` in src/lib/notificationMeta.ts with
-// the paths of src/lib/routes.ts (change them together); any other type opens the dashboard.
+// The page a tap opens, by notification type. Mirrors `link` in src/lib/app/notificationMeta.ts with
+// the paths of src/lib/app/routes.ts (change them together); any other type opens the dashboard.
 const PAGE_BY_TYPE: Record<string, string> = {
   partner_invite: '/partner',
   partner_invite_accepted: '/partner',

@@ -30,7 +30,7 @@
  */
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
-// Same rule as src/lib/usernameRules.ts and ascend_change_username.
+// Same rule as src/lib/auth/usernameRules.ts and ascend_change_username.
 const USERNAME_PATTERN = /^[A-Za-z0-9_-]{3,20}$/;
 const MAX_PASSWORD_LENGTH = 256;
 const MAX_CAPTCHA_TOKEN_LENGTH = 4096;
