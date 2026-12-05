@@ -368,13 +368,7 @@ export function WeeklyGoalsView({
               onCarry={(item, resumeProgress) =>
                 store.carryOverGoal(item.weekKey, currentWeekKey, item.goal.id, resumeProgress === undefined ? undefined : { resumeProgress })
               }
-              onDismiss={(item) => {
-                try {
-                  store.updateWeeklyGoalItem(item.weekKey, item.goal.id, { carryOverDismissed: true });
-                } catch (err) {
-                  showErrorToast("Couldn't dismiss goal", toUserMessage(err, 'Try again.'));
-                }
-              }}
+              onDismiss={(item) => store.updateWeeklyGoalItem(item.weekKey, item.goal.id, { carryOverDismissed: true })}
             />
 
             <section className="card space-y-4 p-5" aria-label="Goals">
