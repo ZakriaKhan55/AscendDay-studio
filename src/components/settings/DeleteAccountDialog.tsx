@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Dialog, FieldErrorBubble, Input } from '@/components/ui/primitives';
+import { Dialog, FieldErrorBubble, Form, Input } from '@/components/ui/primitives';
 import { AscendLoadingIndicator } from '@/components/ui/AscendLoadingIndicator';
 import { PasswordInput } from '@/components/ui/PasswordInput';
 import { CaptchaSlot } from '@/components/ui/CaptchaSlot';
@@ -71,7 +71,7 @@ export function DeleteAccountDialog({
       title="Delete account?"
       maxWidth="max-w-md"
       preventClose={isDeleting}
-      description="This deletes your account and everything in it: habits, logs, points, league history, plans and partners. This can't be undone."
+      description="This deletes your account and everything in it: habits, logs, points, league history, plans and partners. This can’t be undone."
       footer={
         <>
           <button type="button" disabled={isDeleting} onClick={onClose} className="btn-secondary">
@@ -84,11 +84,11 @@ export function DeleteAccountDialog({
         </>
       }
     >
-      <form
+      {/* The server's answer comes in as `error` (from the parent's request), shown below by hand. */}
+      <Form
         id="delete-account-form"
         className="space-y-3"
-        onSubmit={(e) => {
-          e.preventDefault();
+        onSubmit={() => {
           if (ready && !isDeleting) onConfirm(usesGoogle ? '' : password);
         }}
       >
@@ -131,7 +131,7 @@ export function DeleteAccountDialog({
         )}
         {error && !passwordError ? <FieldErrorBubble message={error} attached={false} /> : null}
         <CaptchaSlot />
-      </form>
+      </Form>
     </Dialog>
   );
 }
