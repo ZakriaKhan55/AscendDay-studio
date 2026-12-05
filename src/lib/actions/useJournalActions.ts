@@ -14,14 +14,13 @@ import type { StoreSetState } from '../store/storeSetState';
 
 export function useJournalActions(setState: StoreSetState, state: AppState) {
   const saveJournalEntry = useCallback(
-    (mood: JournalEntry['mood'], content: string, existingId?: string) => {
+    (mood: JournalEntry['mood'], content: string) => {
       const date = todayKey();
       const trimmed = content.trim();
 
       setState((prev) => {
-        const existingIdx = prev.journalEntries.findIndex(
-          (e) => (existingId && e.id === existingId) || e.date === date
-        );
+        // Today's entry, if any (editJournalEntry edits an older one by id).
+        const existingIdx = prev.journalEntries.findIndex((e) => e.date === date);
 
         const existing = existingIdx >= 0 ? prev.journalEntries[existingIdx] : null;
         // An edit keeps createdAt (the first write), as the server does, so its echo is a no-op.
