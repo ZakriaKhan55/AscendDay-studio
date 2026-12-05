@@ -102,7 +102,7 @@ export function useBadHabitActions(setState: StoreSetState, get: () => AppState,
         ...awards.points,
         sharedChallenges: linked.challenges,
       };
-    });
+    }, { immediate: true });
     afterCommit(() => sendLinkedPactTicks(pactTicks, 'Your log is saved.'));
     // False positive: setState/enqueuePersist/get are stable (useCallback with empty deps array)
     // eslint-disable-next-line react-hooks/exhaustive-deps
