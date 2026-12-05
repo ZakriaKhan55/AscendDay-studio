@@ -11,9 +11,9 @@ import { useToast } from '@/components/ui/Toast';
 import { toUserMessage } from '@/lib/app/userMessage';
 import { formatClock } from '../focusSession';
 import { getBlockContextualMessage, getSkipToastMessage } from '../scheduleMessages';
-import { ActivityTile, SCHEDULE_ACTION as ACTION, StopScheduleButton, blockRange, blockTitle, hhmm, type Theme } from './shared';
+import { ActivityTile, SCHEDULE_ACTION as ACTION, StopScheduleButton, hhmm, type Theme } from './shared';
 import { TakeBreakDialog } from './TakeBreakDialog';
-import { moduleLabel } from '@/components/views/timeTracker/dayMeta';
+import { blockName, blockRange, moduleLabel } from '@/components/views/timeTracker/dayMeta';
 import { actionFeedback } from '@/lib/ui/actionFeedback';
 
 /** The block happening now: countdown to its end, break, skip, complete. */
@@ -61,7 +61,7 @@ export function ScheduleActiveBlock({
   const canOfferBreak = !onBreak && !block.breakDurationMinutes && Boolean(activity?.ascendModule);
   const breakBlockedReason = progress < 50 ? 'Finish at least half of this block first.' : maxBreakMinutes < 5 ? 'Not enough time left in this block.' : null;
 
-  const title = blockTitle(block, activity, 'Scheduled block');
+  const title = blockName(block, activity, 'Scheduled block');
   const openModule = (module?: string, name?: string) => {
     if (!onNavigate || !module) return;
     const view = getAscendViewForModule(module, name);

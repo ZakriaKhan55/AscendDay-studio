@@ -8,7 +8,8 @@ import { toUserMessage } from '@/lib/app/userMessage';
 import { formatClock } from '../focusSession';
 import type { CurrentScheduleBlock } from '../scheduleBlocks';
 import { getEarlyCompletionContextualMessage, getSkipContextualMessage } from '../scheduleMessages';
-import { ActivityTile, ResolvedBlockBanner, StopScheduleButton, blockRange, blockTitle, hhmm, type Theme } from './shared';
+import { ActivityTile, ResolvedBlockBanner, StopScheduleButton, hhmm, type Theme } from './shared';
+import { blockName, blockRange } from '@/components/views/timeTracker/dayMeta';
 
 /** No block running: free time, a block finished or skipped early, or the day's blocks are done. */
 export function ScheduleGap({
@@ -94,7 +95,7 @@ export function ScheduleGap({
             <div className="flex items-center gap-3 w-full min-w-0">
               <ActivityTile activity={nextActivity} theme={theme} size="lg" fallbackColor="#10b981" />
               <div className="min-w-0 flex-1">
-                <div className="item-name text-xs truncate">{blockTitle(nextBlock, nextActivity, 'Next block')}</div>
+                <div className="item-name text-xs truncate">{blockName(nextBlock, nextActivity, 'Next block')}</div>
                 <div className="text-micro text-content-muted tabular-nums">{blockRange(nextBlock)}</div>
               </div>
             </div>

@@ -6,8 +6,9 @@ import { useToast } from '@/components/ui/Toast';
 import { toUserMessage } from '@/lib/app/userMessage';
 import { getSkipToastMessage } from '../scheduleMessages';
 import { cx } from '@/components/ui/primitives/shared';
-import { ActivityTile, SCHEDULE_ACTION, StopScheduleButton, blockRange, blockTitle, type Theme } from './shared';
+import { ActivityTile, SCHEDULE_ACTION, StopScheduleButton, type Theme } from './shared';
 import { actionFeedback } from '@/lib/ui/actionFeedback';
+import { blockName, blockRange } from '@/components/views/timeTracker/dayMeta';
 
 /** A block whose end has passed without being marked done or skipped: the schedule waits for an answer. */
 export function ScheduleOverdue({
@@ -26,7 +27,7 @@ export function ScheduleOverdue({
   onStop: () => void;
 }) {
   const { showSuccessToast, showErrorToast } = useToast();
-  const title = blockTitle(block, activity, 'this block');
+  const title = blockName(block, activity, 'this block');
 
   const complete = () => {
     try {
@@ -67,7 +68,7 @@ export function ScheduleOverdue({
       <div className="space-y-2">
         <div className="inline-flex max-w-full flex-wrap items-center justify-center gap-2 text-xs">
           <ActivityTile activity={activity} theme={theme} fallbackColor="#f43f5e" />
-          <span className="item-name !text-content-secondary truncate min-w-0 max-w-full">{blockTitle(block, activity)}</span>
+          <span className="item-name !text-content-secondary truncate min-w-0 max-w-full">{blockName(block, activity, 'Scheduled block')}</span>
           <span className="text-2xs text-rose-theme tabular-nums shrink-0">Ended {formatTime12h(block.endTime)}</span>
         </div>
         <h3 className="text-2xl sm:text-4xl font-semibold leading-tight text-content-primary">This block is overdue</h3>

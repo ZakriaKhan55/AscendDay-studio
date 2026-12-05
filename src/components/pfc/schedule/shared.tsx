@@ -1,20 +1,15 @@
 import { PowerOff, RotateCcw } from 'lucide-react';
 import type { TimeTrackerActivity, TimeTrackerBlock } from '@/types';
-import { formatTime12h, getActivityDisplayColor } from '@/lib/timeTracker/timeTracker';
+import { getActivityDisplayColor } from '@/lib/timeTracker/timeTracker';
 import { cx, TAP_TARGET_Y } from '@/components/ui/primitives/shared';
 import { ActivityIcon } from '@/components/views/timeTracker/ActivityIcon';
+import { blockName, blockRange } from '@/components/views/timeTracker/dayMeta';
 
 export type Theme = 'dark' | 'light';
 
 /** "HH:mm" of a moment, the format time blocks use. */
 export const hhmm = (d: Date): string =>
   `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-
-export const blockTitle = (block: TimeTrackerBlock, activity?: TimeTrackerActivity | null, fallback = 'Scheduled block'): string =>
-  block.customTitle || activity?.name || fallback;
-
-export const blockRange = (block: TimeTrackerBlock): string =>
-  `${formatTime12h(block.startTime)} – ${formatTime12h(block.endTime)}`;
 
 export function ActivityTile({
   activity,
@@ -73,7 +68,7 @@ export function ResolvedBlockBanner({
       <div className="flex items-center gap-3 w-full min-w-0">
         <ActivityTile activity={activity} theme={theme} size="md" fallbackColor="#10b981" />
         <div className="min-w-0 flex-1">
-          <div className="item-name text-xs !text-content-secondary truncate">{blockTitle(block, activity)}</div>
+          <div className="item-name text-xs !text-content-secondary truncate">{blockName(block, activity, 'Scheduled block')}</div>
           <div className="text-micro text-content-muted tabular-nums">
             {block.skipped ? 'Skipped' : 'Completed'} ({blockRange(block)})
           </div>

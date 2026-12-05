@@ -3,10 +3,22 @@ import type { AppState, TimeTrackerActivity, TimeTrackerBlock } from '@/types';
 import { trustedNow } from '@/lib/time/clock';
 import { calculateTimeTrackerDailyPoints, TIME_TRACKER_POINTS } from '@/lib/points/pointsConfig';
 import { timeTrackerAwardId } from '@/lib/points/timeTrackerAwards';
-import { formatTime12h, timeStringToMinutes } from '@/lib/timeTracker/timeTracker';
+import { blockName as savedBlockName, formatTime12h, timeStringToMinutes } from '@/lib/timeTracker/timeTracker';
+import { ptsText } from '@/lib/leagues/leagues';
 
-export { blockName } from '@/lib/timeTracker/timeTracker';
+/**
+ * A block's name: its own title, else its category's. With no category left it reads
+ * "Deleted category", or `fallback` where the screen says something fitting ("Next block").
+ */
+export function blockName(
+  block: Pick<TimeTrackerBlock, 'customTitle'>,
+  activity: Pick<TimeTrackerActivity, 'name'> | null | undefined,
+  fallback?: string
+): string {
+  return fallback && !block.customTitle && !activity?.name ? fallback : savedBlockName(block, activity ?? undefined);
+}
 
+/** "9:00 AM–10:00 AM", the one way a block's times are written (Time Tracker and Follow schedule). */
 export function blockRange(block: Pick<TimeTrackerBlock, 'startTime' | 'endTime'>): string {
   return `${formatTime12h(block.startTime)}–${formatTime12h(block.endTime)}`;
 }
@@ -31,7 +43,7 @@ export function nextTierHint(blocks: TimeTrackerBlock[]): string {
         : ratio >= TIME_TRACKER_POINTS.tiers.medium.minPercent
           ? TIME_TRACKER_POINTS.tiers.medium.points
           : 0;
-    if (tier > now.pointsAwarded) return `${k} more block${k === 1 ? '' : 's'} for ${tier} pts.`;
+    if (tier > now.pointsAwarded) return `${k} more block${k === 1 ? '' : 's'} for ${ptsText(tier)}.`;
   }
   return 'No open blocks left today.';
 }
