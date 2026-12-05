@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDownUp, CheckSquare, Filter, FolderKanban, Plus, Search, Target, X } from 'lucide-react';
-import { cx, EmptyState as EmptyStateBase, SlidingPill, TabPanel, Tabs, ToolbarInput, ToolbarSelect } from '@/components/ui/primitives';
+import { cx, EmptyState as EmptyStateBase, Form, SlidingPill, TabPanel, Tabs, ToolbarInput, ToolbarSelect, useFormController } from '@/components/ui/primitives';
 import { TAP_TARGET } from '@/components/ui/primitives/shared';
 import { PageHero } from '@/components/ui/PageHero';
 import { Reveal } from '@/components/ui/Motion';
@@ -158,7 +158,7 @@ export function ProjectsGoalsView({
   store: AppStore;
   onStartFocusSession?: (taskTitle: string) => void;
 }) {
-  const { showSuccessToast, showErrorToast } = useToast();
+  const { showSuccessToast } = useToast();
   const { isKeyLoading, executeWithKey } = useAsyncActionKey();
 
   const goals = useMemo(() => store.state.goals || [], [store.state.goals]);
@@ -345,10 +345,9 @@ export function ProjectsGoalsView({
   const finishedProjects = splitProjects ? filteredProjects.filter((p) => p.status === 'completed') : [];
 
   const activeProjectFilter = filterProjectId || (taskProjectFilter !== 'all' ? taskProjectFilter : null);
-  const tasksInScope = useMemo(() => {
-    if (!filterProjectId) return tasks;
-    return tasks.filter((t) => t.projectId === filterProjectId);
-  }, [tasks, filterProjectId]);
+  // Any task in the opened project (or at all): an empty list is then down to the filters
+  // (search, view, project filter), which the empty state offers to clear.
+  const hasTasksInScope = filterProjectId ? tasks.some((t) => t.projectId === filterProjectId) : tasks.length > 0;
 
   const filteredTasks = useMemo(() => {
     const q = taskSearch.trim().toLowerCase();
@@ -461,15 +460,15 @@ export function ProjectsGoalsView({
     }
   };
 
-  const handleQuickAddTask = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const quickTaskForm = useFormController();
+  const handleQuickAddTask = async () => {
     const title = quickTaskTitle.trim();
     if (!title) return;
     await executeWithKey('quick_add_task', async () => {
       store.createTask({ title, priority: quickTaskPriority, projectId: quickProjectId || undefined, completed: false, subtasks: [] });
       setQuickTaskTitle('');
       showSuccessToast('Task added', `"${title}" is on your list.`);
-    }).catch((err) => showErrorToast("Couldn't add the task", toUserMessage(err, 'Try again.')));
+    }).catch((err) => quickTaskForm.showError(toUserMessage(err, "Couldn't add the task. Try again.")));
   };
 
   const changeGoalStatus = (goal: Goal, next: GoalStatus) => {
@@ -715,15 +714,17 @@ export function ProjectsGoalsView({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+      <div className="page-header">
         <div>
           <h1 className="page-title">Projects & Goals</h1>
           <p className="page-subtitle">Your goals, the projects linked to them, and their tasks.</p>
           <HowItWorksButton onClick={guide.show} />
         </div>
-        <button type="button" onClick={primaryAction.onClick} className="btn-primary self-start md:self-auto">
-          <Plus size={16} aria-hidden="true" /> {primaryAction.label}
-        </button>
+        <div className="page-header-actions">
+          <button type="button" onClick={primaryAction.onClick} className="btn-primary">
+            <Plus size={16} aria-hidden="true" /> {primaryAction.label}
+          </button>
+        </div>
       </div>
 
       <Reveal index={0}>
@@ -932,48 +933,51 @@ export function ProjectsGoalsView({
               </div>
             )}
 
-            <form onSubmit={handleQuickAddTask} className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
-              <ToolbarInput
-                ref={quickTaskInputRef}
-                id="input-quick-add-task"
-                type="text"
-                icon={CheckSquare}
-                aria-label="New task"
-                placeholder="e.g. Read 10 pages, do 50 pushups, drink 3L water"
-                value={quickTaskTitle}
-                onChange={(e) => setQuickTaskTitle(e.target.value)}
-                maxLength={120}
-                wrapperClassName="flex-1"
-              />
-              <div className="grid grid-cols-[1fr_1fr_auto] items-center gap-2 sm:flex">
-                <ToolbarSelect aria-label="New task priority" value={quickTaskPriority} onChange={(e) => setQuickTaskPriority(e.target.value as TaskPriority)}>
-                  <option value="high">High</option>
-                  <option value="medium">Medium</option>
-                  <option value="low">Low</option>
-                </ToolbarSelect>
-                {filterProjectId ? (
-                  <span aria-hidden="true" />
-                ) : (
-                  <ToolbarSelect aria-label="New task project" value={quickProjectId} onChange={(e) => setQuickTaskProjectId(e.target.value)} className="truncate">
-                    <option value="">No project</option>
-                    {projects.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.title}
-                      </option>
-                    ))}
+            {/* Form: a failed add shows the form-wide bubble under the row, never a toast. */}
+            <Form onSubmit={handleQuickAddTask} controller={quickTaskForm} className="space-y-2">
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+                <ToolbarInput
+                  ref={quickTaskInputRef}
+                  id="input-quick-add-task"
+                  type="text"
+                  icon={CheckSquare}
+                  aria-label="New task"
+                  placeholder="e.g. Read 10 pages, do 50 pushups, drink 3L water"
+                  value={quickTaskTitle}
+                  onChange={(e) => setQuickTaskTitle(e.target.value)}
+                  maxLength={120}
+                  wrapperClassName="flex-1"
+                />
+                <div className="grid grid-cols-[1fr_1fr_auto] items-center gap-2 sm:flex">
+                  <ToolbarSelect aria-label="New task priority" value={quickTaskPriority} onChange={(e) => setQuickTaskPriority(e.target.value as TaskPriority)}>
+                    <option value="high">High</option>
+                    <option value="medium">Medium</option>
+                    <option value="low">Low</option>
                   </ToolbarSelect>
-                )}
-                <button
-                  id="btn-quick-add-task"
-                  type="submit"
-                  disabled={!quickTaskTitle.trim() || isKeyLoading('quick_add_task')}
-                  className="btn-primary shrink-0 px-3.5 py-2 text-xs disabled:opacity-50"
-                >
-                  {isKeyLoading('quick_add_task') ? <AscendLoadingIndicator size="sm" /> : <Plus size={14} aria-hidden="true" />}
-                  <span>Add</span>
-                </button>
+                  {filterProjectId ? (
+                    <span aria-hidden="true" />
+                  ) : (
+                    <ToolbarSelect aria-label="New task project" value={quickProjectId} onChange={(e) => setQuickTaskProjectId(e.target.value)} className="truncate">
+                      <option value="">No project</option>
+                      {projects.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.title}
+                        </option>
+                      ))}
+                    </ToolbarSelect>
+                  )}
+                  <button
+                    id="btn-quick-add-task"
+                    type="submit"
+                    disabled={!quickTaskTitle.trim() || isKeyLoading('quick_add_task')}
+                    className="btn-primary shrink-0 px-3.5 py-2 text-xs disabled:opacity-50"
+                  >
+                    {isKeyLoading('quick_add_task') ? <AscendLoadingIndicator size="sm" /> : <Plus size={14} aria-hidden="true" />}
+                    <span>Add</span>
+                  </button>
+                </div>
               </div>
-            </form>
+            </Form>
 
             <div className="flex flex-col gap-3">
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
@@ -1042,7 +1046,7 @@ export function ProjectsGoalsView({
             </div>
 
             {filteredTasks.length === 0 ? (
-              tasksInScope.length > 0 ? (
+              hasTasksInScope ? (
                 <EmptyState tier="tasks" isFiltered onClearFilters={clearTaskFilters} onCreate={() => setFocusQuickAdd(true)} />
               ) : goals.length === 0 && tasks.length === 0 ? (
                 <EmptyStateBase
