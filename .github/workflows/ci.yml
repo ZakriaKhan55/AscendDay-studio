@@ -45,10 +45,13 @@ jobs:
           fi
 
       - name: Lint
-        run: npx eslint src --quiet
+        run: npx eslint src api scripts --quiet
 
       - name: Type-check API functions
         run: npm run typecheck:api
+
+      - name: Type-check build scripts and Vite config
+        run: npm run typecheck:node
 
       # Users' time zone (no daylight saving) and one with daylight saving, so day/week
       # logic is checked across both kinds of midnight.

@@ -42,6 +42,21 @@ export default tseslint.config(
     },
   },
   {
+    // Server and build code: Vercel functions (api/) and the build/test scripts run in Node.
+    extends: [js.configs.recommended, ...tseslint.configs.recommended],
+    files: ['api/**/*.ts', 'scripts/**/*.{ts,mjs}'],
+    languageOptions: {
+      ecmaVersion: 2022,
+      globals: globals.node,
+    },
+    rules: {
+      '@typescript-eslint/no-explicit-any': 'off',
+      '@typescript-eslint/no-unused-vars': 'off',
+      'prefer-const': 'off',
+      'no-empty': 'off',
+    },
+  },
+  {
     // Fixtures pin their own dates.
     files: ['src/**/__tests__/**'],
     rules: { 'no-restricted-syntax': 'off' },
