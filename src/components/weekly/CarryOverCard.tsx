@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import type { WeeklyGoalItem } from '@/types';
 import { Dialog, FieldErrorBubble } from '@/components/ui/primitives';
@@ -37,13 +37,41 @@ export function CarryOverCard({
     setDismissing(item);
   };
 
-  if (items.length === 0 && !resumePrompt && !dismissing) return null;
+  // A carried or dismissed goal's row leaves with the button that had focus (or that opened the
+  // dialog), so focus would fall to the page: it goes to the next row's Carry over, and after the
+  // last one to the first control after this card. Only when focus was really lost.
+  const idPrefix = useId();
+  const rowId = (item: UnfinishedGoal) => `${idPrefix}-${item.weekKey}-${item.goal.id}`;
+  const sectionRef = useRef<HTMLElement>(null);
+  const leaving = useRef<{ row: string; index: number; after: Element | null } | null>(null);
+  const noteLeaving = (item: UnfinishedGoal) => {
+    const index = items.findIndex((i) => rowId(i) === rowId(item));
+    if (index !== -1) leaving.current = { row: rowId(item), index, after: sectionRef.current?.nextElementSibling ?? null };
+  };
+  useEffect(() => {
+    const was = leaving.current;
+    // Waits until the dialog is closed and the row is really gone.
+    if (!was || resumePrompt || dismissing || items.some((i) => rowId(i) === was.row)) return;
+    leaving.current = null;
+    const active = document.activeElement;
+    if (active && active !== document.body && active.isConnected) return;
+    const next = items[Math.min(was.index, items.length - 1)];
+    const target = next
+      ? document.getElementById(`${rowId(next)}-carry`)
+      : was.after?.isConnected
+        ? was.after.querySelector<HTMLElement>('button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled])')
+        : null;
+    target?.focus();
+  });
 
   const carry = (item: UnfinishedGoal) => {
     const g = item.goal;
     const hasManualProgress = !isLinkedGoal(g) && (g.targetValue || 1) > 1 && (g.manualProgress || 0) > 0;
     if (hasManualProgress) setResumePrompt(item);
-    else onCarry(item);
+    else {
+      noteLeaving(item);
+      onCarry(item);
+    }
   };
 
   const prompt = resumePrompt?.goal;
@@ -51,8 +79,9 @@ export function CarryOverCard({
 
   return (
     <>
+      {/* The dialogs stay mounted when the list empties, so they play their exit. */}
       {items.length > 0 && (
-        <section className="card space-y-3 p-5" aria-label="Unfinished goals">
+        <section ref={sectionRef} className="card space-y-3 p-5" aria-label="Unfinished goals">
           <div>
             <h2 className="section-title">Unfinished goals</h2>
             <p className="mt-0.5 text-xs text-content-muted">
@@ -72,10 +101,10 @@ export function CarryOverCard({
                   )}
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
-                  <button type="button" onClick={() => askDismiss(item)} className="btn-secondary px-3 py-1.5 text-xs">
+                  <button id={`${rowId(item)}-dismiss`} type="button" onClick={() => askDismiss(item)} className="btn-secondary px-3 py-1.5 text-xs">
                     Dismiss
                   </button>
-                  <button type="button" onClick={() => carry(item)} className="btn-primary gap-1 px-3 py-1.5 text-xs">
+                  <button id={`${rowId(item)}-carry`} type="button" onClick={() => carry(item)} className="btn-primary gap-1 px-3 py-1.5 text-xs">
                     Carry over <ArrowRight size={14} aria-hidden="true" />
                   </button>
                 </div>
@@ -89,13 +118,16 @@ export function CarryOverCard({
         open={Boolean(resumePrompt)}
         onClose={() => setResumePrompt(null)}
         title="Carry over goal"
-        description={prompt ? `"${prompt.title}" reached ${prompt.manualProgress || 0} of ${formatAmount(prompt.targetValue || 1, promptUnit)}.` : undefined}
+        description={prompt ? `“${prompt.title}” reached ${prompt.manualProgress || 0} of ${formatAmount(prompt.targetValue || 1, promptUnit)}.` : undefined}
         footer={
           <>
             <button
               type="button"
               onClick={() => {
-                if (resumePrompt) onCarry(resumePrompt, false);
+                if (resumePrompt) {
+                  noteLeaving(resumePrompt);
+                  onCarry(resumePrompt, false);
+                }
                 setResumePrompt(null);
               }}
               className="btn-secondary"
@@ -105,7 +137,10 @@ export function CarryOverCard({
             <button
               type="button"
               onClick={() => {
-                if (resumePrompt) onCarry(resumePrompt, true);
+                if (resumePrompt) {
+                  noteLeaving(resumePrompt);
+                  onCarry(resumePrompt, true);
+                }
                 setResumePrompt(null);
               }}
               className="btn-primary"
@@ -135,6 +170,7 @@ export function CarryOverCard({
                 if (!dismissing) return;
                 try {
                   onDismiss(dismissing);
+                  noteLeaving(dismissing);
                   askDismiss(null);
                 } catch (err) {
                   setDismissError(toUserMessage(err, 'Couldn’t dismiss the goal. Try again.'));
