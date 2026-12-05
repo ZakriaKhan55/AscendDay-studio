@@ -116,11 +116,12 @@ export function useSkillActions(setState: StoreSetState, get: () => AppState) {
           const remainingSkillLogs = prev.skillLogs.filter((l) => l.skillId !== skillId);
 
           const linkedRemoval = removeLinkedWeeklyGoals(prev.weeklyGoals, 'skill', [skillId], currentWeekKey);
+          // The skill's own id goes last, so a long cascade can never push it out of the 500 kept.
           const updatedDeletedEntityIds = [
             ...(prev.deletedEntityIds || []),
-            skillId,
             ...skillLogsToRemove.map((l) => l.id),
             ...linkedRemoval.removedGoalIds,
+            skillId,
           ].slice(-500);
 
           // Only today's award follows the sessions; earlier days' points stay (as on the server).

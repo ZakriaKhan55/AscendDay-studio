@@ -338,11 +338,12 @@ export function useReadingActions(setState: StoreSetState, afterCommit: (fn: () 
 
         const idsArray = Array.from(allMatchingIds);
         const linkedRemoval = removeLinkedWeeklyGoals(prev.weeklyGoals, 'reading', idsArray, currentWeekKey);
+        // The book's own ids go last, so a long cascade can never push them out of the 500 kept.
         const updatedDeletedEntityIds = [
           ...(prev.deletedEntityIds || []),
-          ...idsArray,
           ...bookLogs.map((l) => l.id),
           ...linkedRemoval.removedGoalIds,
+          ...idsArray,
         ].slice(-500);
 
         return {

@@ -121,7 +121,8 @@ export function useBadHabitActions(setState: StoreSetState, get: () => AppState,
           // (the day is recomputed without it); earlier points and penalties stay.
           const awards = applyBadHabitAwardsInternal(prev, badHabits, logs, today);
 
-          const toTombstone = [...(prev.deletedEntityIds || []), badHabitId, ...habitLogs.map((l) => l.id).filter(Boolean)];
+          // The habit's own id goes last, so a long cascade can never push it out of the 500 kept.
+          const toTombstone = [...(prev.deletedEntityIds || []), ...habitLogs.map((l) => l.id).filter(Boolean), badHabitId];
           return {
             ...prev,
             badHabits,

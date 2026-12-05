@@ -177,10 +177,11 @@ export function useRecoveryActions(setState: StoreSetState, get: () => AppState)
 
           // Points already earned stay, and so do the check-ins (one per day, whatever the tracker).
           const trackerId = tracker.id;
+          // The tracker's own id goes last, so a long cascade can never push it out of the 500 kept.
           const updatedDeletedEntityIds = [
             ...(prev.deletedEntityIds || []),
-            ...(trackerId ? [trackerId] : []),
             ...prev.cravingLogs.map((l) => l.id),
+            ...(trackerId ? [trackerId] : []),
           ].slice(-500);
 
           return {
