@@ -537,7 +537,7 @@ export function reconcileReflectionPoints(
   }
 
   if (latest && !isWeekAwarded) {
-    // Clean up any old reversal entry so that re-awarding gives a clean net +20
+    // Clean up any old reversal entry so that re-awarding gives a clean net award (WEEKLY_REFLECTION_POINTS.awarded)
     const revId = `weekly_review_rev_${weekKey}`;
     const cleanedHistory = (currentState.pointsHistory || []).filter((e) => e && e.id !== revId);
     if (cleanedHistory.length !== (currentState.pointsHistory || []).length) {
@@ -559,8 +559,8 @@ export function reconcileReflectionPoints(
     currentState = { ...currentState, ...pointsAward };
   } else if (!latest && isWeekAwarded && weeklyReflectionAwardedToday(prevState, weekKey)) {
     // Only a reflection award earned today is taken back; one earned on an earlier day stays
-    // (ascend_recompute_weekly_reflection_award). Reverse what the week actually holds: an award
-    // kept at an older value (20) is undone in full.
+    // (ascend_recompute_weekly_reflection_award). Reverse what the week actually holds (netPoints),
+    // not the configured amount, so the week ends at exactly 0.
     const pointsDeduct = addPointsInternal(
       currentState,
       -netPoints,
