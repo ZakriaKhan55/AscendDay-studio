@@ -1459,7 +1459,7 @@ export function useAppState() {
             const hydration = background?.hydration ?? hydrateUserSession(userId, email, session.user, signupDefaults);
 
             try {
-              const { user, state: hydratedState, tablesRead, tablePull } = await Promise.race([hydration, timeoutPromise]);
+              const { user, state: hydratedState, tablesRead, tablePull, commit } = await Promise.race([hydration, timeoutPromise]);
               // Penalties, streaks and season rollovers below decide days by the clock: wait for
               // the server time and the season master values (at most a few seconds each) so a
               // moved device clock cannot steer them.
@@ -1470,6 +1470,7 @@ export function useAppState() {
                 // This load is the one applied: only now its pull reaches the shared baseline, the
                 // cursors and this tab's row versions (a load thrown away above leaves them as they were).
                 commitLoadedRows(userId, tablePull, hydratedState);
+                commit();
                 appliedUserId = userId;
                 isHydrated.current = true;
                 canPersistLocally.current = true;

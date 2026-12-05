@@ -269,14 +269,14 @@ export function withCachedProfile(sessionUser: UserProfile, cachedUser: UserProf
  * Gracefully handles missing profiles/user_data rows.
  *
  * Called exclusively from onAuthStateChange in store.ts — never from auth.ts. The caller applies the
- * state it returns with commitLoadedRows(userId, tablePull, appliedState), or drops both.
+ * state it returns with commitLoadedRows(userId, tablePull, appliedState) and `commit()`, or drops all.
  */
 export async function hydrateUserSession(
   userId: string,
   email: string,
   authUser?: User | null,
   signupDefaults?: SignUpDefaults
-): Promise<{ user: UserProfile; state: AppState; tablesRead: boolean; tablePull: PullResult }> {
+): Promise<{ user: UserProfile; state: AppState; tablesRead: boolean; tablePull: PullResult; commit: () => void }> {
   // The device cache and its row versions, read once, before the table pull uses the versions: the
   // cached state below and this tab's versions then come from the same cache write (a later read
   // could see another tab's newer cache). A tab already running keeps its own versions.
@@ -353,7 +353,6 @@ export async function hydrateUserSession(
     state = applyRemoteChanges(state, tablePull.changes, undefined, readEditTimes(userId));
     const now = trustedNow();
     state = applyPresetHabitRemovalMigration(state, weekKey(now), todayKey(now));
-    setUserDataWatermark(userId, state);
   } else {
     // A new account starts empty. A guest keeps their data by upgrading their anonymous
     // account (same id), so nothing local is carried over here. Rows already in the synced tables
@@ -524,18 +523,6 @@ export async function hydrateUserSession(
     console.warn('Skipped loading partner social data or plans during hydration:', e);
   }
 
-  // Mark session hydration fully complete (including relational-table enrichment) for floor exemption eligibility
-  setUserHydrationComplete(userId, true);
-
-  // Clear stale guest localStorage data upon authenticated user hydration
-  if (typeof window !== 'undefined') {
-    try {
-      localStorage.removeItem('ascend_guest_state_v2');
-    } catch {
-      // Storage blocked (private mode): nothing to clear.
-    }
-  }
-
   // Only push an immediate save during hydration if this is explicitly a fresh signup with initial defaults
   if (signupDefaults) {
     try {
@@ -558,5 +545,22 @@ export async function hydrateUserSession(
   // `tablesRead` also means the settings doc came from the server, not the device cache
   // (the rank-up memory lives there; a cached copy could be older and replay a celebration).
   const settingsFromServer = !userDataRes.error && !profileRes.error;
-  return { user, state, tablesRead: tablePull.everyTableRead && settingsFromServer, tablePull };
+  const hadSettings = Boolean(savedState);
+  // Run by the caller only when it applies this load (next to commitLoadedRows): a load thrown away
+  // (signed out, switched, a newer load) must not move the watermark, mark the account loaded (the
+  // guard's floor exemption trusts it) or delete this device's guest state.
+  const commit = () => {
+    if (hadSettings) setUserDataWatermark(userId, state);
+    // Hydration fully complete (including relational-table enrichment): floor exemption eligibility.
+    setUserHydrationComplete(userId, true);
+    // An account is on screen now: the guest copy of this device is stale.
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.removeItem('ascend_guest_state_v2');
+      } catch {
+        // Storage blocked (private mode): nothing to clear.
+      }
+    }
+  };
+  return { user, state, tablesRead: tablePull.everyTableRead && settingsFromServer, tablePull, commit };
 }

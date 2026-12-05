@@ -11,7 +11,9 @@
 //      reading_books, time_tracker_days or tasks within 4 s; the server rows keep their updated_at.
 //   D2 hydrateUserSession twice with only the second applied (commitLoadedRows, as store.ts after the
 //      generation check): the first leaves the baseline, cursors and this tab's versions as they
-//      were; the second shows the server rows and its save diff queues nothing for them.
+//      were, and also the watermark, the "account loaded" flag and the device's guest state (audit
+//      2026-12-05 lib-core L2); the second shows the server rows and its save diff queues nothing for
+//      them; its commit() then sets the flag and removes the guest state.
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { bootHook, story, until, quiet, rows, assert, pass, server, fake, UID } from './harness/bootHook';
 import { EMAIL } from './harness/fakeSupabase';
@@ -152,12 +154,21 @@ await story('doubleLoad.hook (a second auth event joins the running account load
         .sort()
         .map((k) => [k, ls.getItem(k)])
     );
+  const { clearUserDataWatermark, getUserDataWatermark, isUserHydrationComplete } = await import('../auth/supabase');
+  clearUserDataWatermark(UID);
+  ls.setItem('ascend_guest_state_v2', '{}');
   const sharedBefore = shared();
   await hydrateUserSession(UID, EMAIL, null); // thrown away by the generation check
   assert(shared() === sharedBefore, 'D2 the thrown-away load leaves the baseline, cursors and full-pull time');
+  assert(
+    getUserDataWatermark(UID) === undefined && !isUserHydrationComplete(UID) && ls.getItem('ascend_guest_state_v2') === '{}',
+    'D2 the thrown-away load leaves the watermark, the loaded flag and the guest state'
+  );
   assert(JSON.stringify(tabSyncedHashes(UID)) === JSON.stringify(staleHashes), "D2 the thrown-away load leaves this tab's versions");
   const applied = await hydrateUserSession(UID, EMAIL, null);
   commitLoadedRows(UID, applied.tablePull, applied.state);
+  applied.commit();
+  assert(isUserHydrationComplete(UID) && ls.getItem('ascend_guest_state_v2') === null, 'D2 commit() marks the account loaded and removes the guest state');
   const st = applied.state;
   assert(
     st.libraryBooks.find((b) => b.id === 'b1')?.status === 'completed' &&
