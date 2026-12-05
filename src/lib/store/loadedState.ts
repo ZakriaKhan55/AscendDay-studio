@@ -430,8 +430,11 @@ export function sanitizeLoadedState(loaded: Partial<AppState>, profile: UserProf
       ...wg,
       reflections,
       goals: (wg.goals ?? [])
-        .filter((g: any) => !g || !g.id || (!activeDeletedEntityIdSet.has(g.id) && !deletedGoalIdSet.has(g.id)))
-        .map((g: any) => ({
+        // Stored goals may be partial (older copies); a null entry is dropped (it used to throw here).
+        .filter((g: Partial<WeeklyGoalItem> | null): g is Partial<WeeklyGoalItem> =>
+          Boolean(g) && (!g!.id || (!activeDeletedEntityIdSet.has(g!.id) && !deletedGoalIdSet.has(g!.id)))
+        )
+        .map((g) => ({
           id: g.id || uid(),
           title: g.title || g.text || 'Weekly Goal',
           targetDescription: g.targetDescription || '',
@@ -555,8 +558,8 @@ export function sanitizeLoadedState(loaded: Partial<AppState>, profile: UserProf
       )
       .map((c) => reconcileSharedChallengeLifecycle(c)),
     notifications: (st.notifications ?? [])
-      .filter((n: any) => !n.createdAt || n.createdAt >= new Date(trustedNowMs() - NOTIFICATION_MAX_AGE_DAYS * 24 * 60 * 60 * 1000).toISOString())
-      .filter((n: any) => !sanitizedDeletedEntityIds.includes(n.id))
+      .filter((n) => !n.createdAt || n.createdAt >= new Date(trustedNowMs() - NOTIFICATION_MAX_AGE_DAYS * 24 * 60 * 60 * 1000).toISOString())
+      .filter((n) => !sanitizedDeletedEntityIds.includes(n.id))
       .slice(0, NOTIFICATION_WINDOW),
     deletedEntityIds: sanitizedDeletedEntityIds.slice(-500),
     restoredEntityIds: (st.restoredEntityIds ?? []).slice(-500),

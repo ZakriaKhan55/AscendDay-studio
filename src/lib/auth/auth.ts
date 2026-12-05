@@ -1,4 +1,4 @@
-import { LeagueCompetitor, LeagueTieKeys, LeagueType, SeasonHistoryEntry, NotificationPreferenceKey } from '@/types';
+import { LeagueCompetitor, LeagueTieKeys, LeagueType, SeasonHistoryEntry, NotificationPreferenceKey, UserStats } from '@/types';
 import { newPasswordProblem } from './passwordRules';
 import { leagueNow, getSeasonNumber, getWeekPeriodId, getMonthPeriodId } from '../time/leagueTime';
 import { clearSyncStorage } from '../sync/outbox';
@@ -21,9 +21,28 @@ import { CaptchaRejectedError, isCaptchaRejection } from './captcha';
 import { TERMS_VERSION } from '../content/legal';
 import { googleDeleteReauthResult, parseGoogleDeleteMark, type GoogleDeleteMark, type GoogleDeleteReauthResult } from './googleDeleteReauth';
 
-let cachedProfiles: any[] = [];
+/** A member row from ascend_league_boards (the league member list), as auth.ts reads it. */
+export interface LeagueMemberRow {
+  id: string;
+  uid?: string | null;
+  username: string;
+  avatar?: string | null;
+  total_points?: number | null;
+  is_profile_public?: boolean | null;
+  active?: boolean | null;
+  season_points?: number;
+  season_history?: SeasonHistoryEntry[] | null;
+  first_active?: Partial<Record<LeagueType, number>> | null;
+  accept_partner_invites?: boolean | null;
+  acceptPartnerInvites?: boolean | null;
+}
 
-export function setCachedProfiles(profiles: any[]) {
+/** Published member stats (profiles.stats); older rows may lack fields or carry extra ones. */
+type PublishedStats = Partial<UserStats> & Record<string, unknown>;
+
+let cachedProfiles: LeagueMemberRow[] = [];
+
+export function setCachedProfiles(profiles: LeagueMemberRow[]) {
   cachedProfiles = profiles;
 }
 
@@ -74,7 +93,7 @@ export function getCachedTieKeys(
 }
 
 export function computeCompetitorLeaguePoints(
-  profile: any,
+  profile: LeagueMemberRow,
   type: LeagueType,
   now: Date
 ): number {
@@ -947,7 +966,7 @@ export async function updateProfileNotificationPreferences(
  * would read as real numbers (C4). Streak fields missing from older stats fall back to what an empty
  * history gives (0 days, no category, active).
  */
-export function toCompetitorStats(raw: any): LeagueCompetitor['stats'] {
+export function toCompetitorStats(raw: PublishedStats | null | undefined): LeagueCompetitor['stats'] {
   if (!raw) return undefined;
   const currentDays = raw.currentStreakDays ?? 0;
   const currentCategory = raw.currentStreakCategory ?? '';
@@ -966,7 +985,7 @@ export function toCompetitorStats(raw: any): LeagueCompetitor['stats'] {
 }
 
 /** A member's first activity in the board's current period (epoch ms), as ascend_league_boards sends it. */
-function firstActiveAtOf(profile: any, type: LeagueType): number | undefined {
+function firstActiveAtOf(profile: LeagueMemberRow | undefined, type: LeagueType): number | undefined {
   const at = profile?.first_active?.[type];
   return typeof at === 'number' ? at : undefined;
 }
@@ -984,7 +1003,7 @@ export function getRegisteredCompetitors(
   type: LeagueType,
   currentUserId: string | undefined,
   now: Date,
-  profilesOverride?: any[]
+  profilesOverride?: LeagueMemberRow[]
 ): LeagueCompetitor[] {
   const profiles = profilesOverride || cachedProfiles;
   const competitors: LeagueCompetitor[] = [];
@@ -996,7 +1015,7 @@ export function getRegisteredCompetitors(
 
     competitors.push({
       id: p.id,
-      uid: p.uid,
+      uid: p.uid ?? undefined,
       name: p.username || 'Member',
       avatar: p.avatar || '🧑',
       points: periodPoints,
@@ -1065,7 +1084,7 @@ export async function fetchProfileByUidFromSupabase(
       id: cachedMatch.id,
       username: cachedMatch.username,
       avatar: cachedMatch.avatar || '🧑',
-      uid: cachedMatch.uid,
+      uid: cachedMatch.uid ?? trimmed,
       accept_partner_invites: cachedMatch.accept_partner_invites ?? cachedMatch.acceptPartnerInvites ?? true,
       acceptPartnerInvites: cachedMatch.accept_partner_invites ?? cachedMatch.acceptPartnerInvites ?? true,
     };

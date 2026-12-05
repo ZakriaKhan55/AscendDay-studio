@@ -311,7 +311,7 @@ async function writeProfileFromState(userId: string, st: AppState): Promise<null
     seasonStartMs: getSeasonStart(leagueNow()).getTime(),
   });
 
-  const profilePayload: Record<string, any> = {
+  const profilePayload: Record<string, unknown> = {
     id: userId,
     username: st.currentUser.username,
     // No email: profiles_email_from_auth (20261017020000) sets it from auth.users on every write.
@@ -350,7 +350,9 @@ async function writeProfileFromState(userId: string, st: AppState): Promise<null
     console.error('Error upserting profile in Supabase:', profErr);
     throw new Error(profErr.message || "Couldn't save your profile. Try again.");
   }
-  if (profilePayload.device_timezone) markDeviceTimezoneSent(userId, profilePayload.device_timezone);
+  if (typeof profilePayload.device_timezone === 'string' && profilePayload.device_timezone) {
+    markDeviceTimezoneSent(userId, profilePayload.device_timezone);
+  }
   return null;
 }
 
@@ -583,9 +585,9 @@ const IDENTITY_PROFILE_COLUMNS = ['username', 'avatar'];
  * row does not exist yet), then the private ones with a plain update. A part identical to the one
  * this tab last wrote for the account is not sent again (the profile triggers cost a round trip each).
  */
-async function writeOwnProfile(userId: string, payload: Record<string, any>) {
-  const publicPart: Record<string, any> = {};
-  const privatePart: Record<string, any> = {};
+async function writeOwnProfile(userId: string, payload: Record<string, unknown>) {
+  const publicPart: Record<string, unknown> = {};
+  const privatePart: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(payload)) {
     (PRIVATE_PROFILE_COLUMNS.includes(key) ? privatePart : publicPart)[key] = value;
   }
@@ -794,8 +796,8 @@ async function upsertPlanRow(plan: ImprovementPlan): Promise<string | null> {
     }
 
     return planId;
-  } catch (e: any) {
-    console.warn(`[Supabase Sync Warning] Supabase plan sync error: ${e.message}`, e);
+  } catch (e) {
+    console.warn(`[Supabase Sync Warning] Supabase plan sync error: ${e instanceof Error ? e.message : String(e)}`, e);
     return null;
   }
 }
@@ -1312,9 +1314,9 @@ function mapSharedChallengeRow(row: any): SharedChallenge {
     durationDays: row.duration_days,
     jointStreak: row.joint_streak,
     totalJointDaysCompleted: row.total_joint_days_completed ?? 0,
-    user1Category: (row.user1_category as any) || 'habit',
+    user1Category: (row.user1_category as SharedChallenge['user1Category']) || 'habit',
     user1Target: row.user1_target || row.target_habit_name,
-    user2Category: (row.user2_category as any) || 'habit',
+    user2Category: (row.user2_category as SharedChallenge['user2Category']) || 'habit',
     user2Target: row.user2_target || row.target_habit_name,
     user1DoneDate: row.user1_done_date || undefined,
     user2DoneDate: row.user2_done_date || undefined,
@@ -1383,7 +1385,7 @@ export async function saveSharedChallengeSupabase(challenge: SharedChallenge): P
       stored: rpcData.challenge ? mapSharedChallengeRow(rpcData.challenge) : null,
       serverToday: typeof rpcData.today === 'string' ? rpcData.today : null,
     };
-  } catch (e: any) {
+  } catch (e) {
     console.error('saveSharedChallengeSupabase failed:', e);
     throw e;
   }
@@ -1455,7 +1457,7 @@ export async function deleteSharedChallengeSupabase(challengeId: string) {
       console.error('RPC delete_shared_challenge_atomic failed:', rpcErr || rpcData?.error);
       throw new Error(rpcData?.error || "Couldn't delete the pact. Try again.");
     }
-  } catch (e: any) {
+  } catch (e) {
     console.error('deleteSharedChallengeSupabase failed:', e);
     throw e;
   }
