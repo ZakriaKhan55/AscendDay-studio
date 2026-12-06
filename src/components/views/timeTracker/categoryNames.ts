@@ -19,7 +19,7 @@ function madeLabel(createdAt?: string): string {
   const d = new Date(createdAt);
   if (Number.isNaN(d.getTime())) return '';
   const sameYear = d.getFullYear() === trustedNow().getFullYear();
-  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(sameYear ? {} : { year: 'numeric' }) });
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(sameYear ? {} : { year: 'numeric' }) });
 }
 
 /**
