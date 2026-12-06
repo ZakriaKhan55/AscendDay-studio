@@ -56,7 +56,9 @@ export function computeHabitAwards(
     if (points <= 0) continue;
     const completion = habit.completions?.[day];
     if (completion?.done !== true) continue;
-    const checkedAt = completion.updatedAt || habit.updatedAt || habit.createdAt || '';
+    // SQL coalesce(ascend_instant(...)): the first of these that parses (an empty or bad one is skipped).
+    const checkedAt =
+      [completion.updatedAt, habit.updatedAt, habit.createdAt].find((v) => !!v && Number.isFinite(timeOf(v))) || '';
     const candidate = { habit, item: { id: habit.id, nominalPoints: points, updatedAt: checkedAt } };
     const existing = byName.get(habit.name);
     const earlier =

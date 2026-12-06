@@ -1,9 +1,14 @@
 // U14 (2026-11-12): the award mirrors share localDayOf / timeMsOr from dates.ts. Each mirror keeps
 // its own fallback for a time that does not parse: habit, reading, skill and workout sort it last
 // (Infinity), bad habits sort it first (0). Award results must stay exactly as before.
-import type { BadHabit, BadHabitLog, Habit, ReadingLog, Skill, SkillSessionLog, UserBook, WorkoutLog } from '@/types';
+// 2026-12-06 (final audit lib-features I-1..I-3), each as its live SQL:
+//   habit check time = the first of completion/habit updatedAt, createdAt that parses
+//   (coalesce(ascend_instant(...))); cap ties by id byte order (COLLATE "C"), unknown times last;
+//   weekly goal completion time = the epoch when nothing parses (coalesce(greatest(...), epoch)).
+import type { BadHabit, BadHabitLog, Habit, ReadingLog, Skill, SkillSessionLog, UserBook, WeeklyGoalItem, WorkoutLog } from '@/types';
 import { localDayOf, timeMsOr, todayKey } from '../time/dates';
 import { computeHabitAwards } from '../points/habitAwards';
+import { getWeeklyGoalCompletionTime, recomputeTodayPresetPoints } from '../points/pointsConfig';
 import { computeReadingDayAward } from '../points/readingAwards';
 import { computeSkillAwards } from '../points/skillAwards';
 import { computeWorkoutAwards } from '../points/workoutAwards';
@@ -43,9 +48,10 @@ const BAD = 'not a time';
     eq(localDayOf(v), oldLocalDayOf(v), `localDayOf ${JSON.stringify(v)}`);
 }
 
-// 2. Habit: of two checks of the same habit, a check time that does not parse counts as latest.
+// 2. Habit: a check time that does not parse falls back to the habit's updatedAt, then createdAt
+// (SQL coalesce of ascend_instant); only when none parses does the check count as latest.
 {
-  const habit = (id: string, checkedAt: string): Habit =>
+  const habit = (id: string, checkedAt: string, updatedAt = at(-1), createdAt = at(-100)): Habit =>
     ({
       id,
       name: 'Cold shower',
@@ -53,18 +59,47 @@ const BAD = 'not a time';
       points: 2,
       isPreset: true,
       category: 'Physical Health',
-      createdAt: at(-100),
-      updatedAt: at(-1),
+      createdAt,
+      updatedAt,
       completions: { [DAY]: { done: true, updatedAt: checkedAt } },
       createdAtPeriod: DAY,
       missedPeriods: [],
       consecutiveMisses: 0,
     }) as unknown as Habit;
-  const { allocation, entries } = computeHabitAwards([habit('a', BAD), habit('z', at(9))], DAY, START, NOW);
-  eq(allocation.z, 2, 'habit: the parsed check earns');
-  eq(allocation.a ?? 0, 0, 'habit: the unparsed check is a duplicate');
-  eq(entries.length, 1, 'habit: one row');
-  eq(entries[0]?.timestamp, at(9), 'habit: row at the parsed check');
+  // 'a' falls back to its updatedAt (yesterday 23:00), earlier than z's check: a is the earliest.
+  let r = computeHabitAwards([habit('a', BAD), habit('z', at(9))], DAY, START, NOW);
+  eq(r.allocation.a, 2, 'habit: a bad check time falls back to updatedAt, the earliest check earns');
+  eq(r.allocation.z ?? 0, 0, 'habit: the later check is a duplicate');
+  eq(r.entries.length, 1, 'habit: one row');
+  eq(r.entries[0]?.timestamp, new Date(START).toISOString(), 'habit: row at the day start (fallback time before it)');
+  // A bad updatedAt too: createdAt is used.
+  r = computeHabitAwards([habit('a', BAD, BAD), habit('z', at(9))], DAY, START, NOW);
+  eq(r.allocation.a, 2, 'habit: bad updatedAt too, createdAt is the check time');
+  // Nothing parses: the check counts as latest and its row is stamped now.
+  r = computeHabitAwards([habit('a', BAD, BAD, BAD), habit('z', at(9))], DAY, START, NOW);
+  eq(r.allocation.z, 2, 'habit: nothing parses, the parsed check earns');
+  eq(r.allocation.a ?? 0, 0, 'habit: nothing parses, that check is a duplicate');
+  r = computeHabitAwards([habit('a', BAD, BAD, BAD)], DAY, START, NOW);
+  eq(r.entries[0]?.timestamp, new Date(NOW).toISOString(), 'habit: nothing parses, row at now (SQL coalesce(checked_at, now()))');
+}
+
+// 7. Habit cap order: a tie breaks by id byte order (SQL COLLATE "C": 'B' < 'a'), unknown times last.
+{
+  const item = (id: string, updatedAt: string) => ({ id, nominalPoints: 10, updatedAt });
+  eq(recomputeTodayPresetPoints([item('a', at(9)), item('B', at(9))]).B, 10, 'cap tie: byte order puts B before a');
+  eq(recomputeTodayPresetPoints([item('a', at(9)), item('B', at(9))]).a, 0, 'cap tie: a after B gets nothing');
+  eq(recomputeTodayPresetPoints([item('z', BAD), item('y', BAD)]).y, 10, 'cap: two unknown times break by id too');
+  eq(recomputeTodayPresetPoints([item('a', BAD), item('z', at(9))]).z, 10, 'cap: an unknown time goes last');
+}
+
+// 8. Weekly goal completion time: the epoch when nothing parses, never NaN.
+{
+  const goal = (g: Partial<WeeklyGoalItem>) => g as WeeklyGoalItem;
+  eq(getWeeklyGoalCompletionTime(goal({ completedAt: BAD })), 0, 'goal: bad completedAt, no createdAt -> epoch');
+  eq(getWeeklyGoalCompletionTime(goal({ completedAt: BAD, createdAt: BAD, linkEditedAt: '' })), 0, 'goal: nothing parses -> epoch');
+  eq(getWeeklyGoalCompletionTime(goal({})), 0, 'goal: no times -> epoch');
+  eq(getWeeklyGoalCompletionTime(goal({ completedAt: BAD, createdAt: at(4) })), new Date(at(4)).getTime(), 'goal: bad completedAt -> createdAt');
+  eq(getWeeklyGoalCompletionTime(goal({ completedAt: at(9), createdAt: at(4), linkEditedAt: at(10) })), new Date(at(10)).getTime(), 'goal: latest of the three');
 }
 
 // 3. Reading: an unparsed log time goes after the parsed one in the cap order.

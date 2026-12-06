@@ -24,11 +24,10 @@ export function recomputeTodayPresetPoints(
   const sorted = [...items].sort((a, b) => {
     const timeA = new Date(a.updatedAt).getTime();
     const timeB = new Date(b.updatedAt).getTime();
-    if (isNaN(timeA) && isNaN(timeB)) return 0;
-    if (isNaN(timeA)) return 1;
-    if (isNaN(timeB)) return -1;
-    if (timeA !== timeB) return timeA - timeB;
-    return a.id.localeCompare(b.id);
+    // SQL: ORDER BY checked_at NULLS LAST, id COLLATE "C" (id byte order breaks every tie).
+    if (isNaN(timeA) !== isNaN(timeB)) return isNaN(timeA) ? 1 : -1;
+    if (!isNaN(timeA) && timeA !== timeB) return timeA - timeB;
+    return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
   });
 
   const allocation: Record<string, number> = {};
@@ -262,7 +261,8 @@ export function getWeeklyGoalCompletionTime(goal: WeeklyGoalItem): number {
   const ms = (value?: string) => (value ? new Date(value).getTime() : Number.NaN);
   const base = goal.completedAt ? ms(goal.completedAt) : goal.createdAt ? ms(goal.createdAt) : 0;
   const times = [base, ms(goal.createdAt), ms(goal.linkEditedAt)].filter(Number.isFinite);
-  return times.length > 0 ? Math.max(...times) : base;
+  // None parses: the epoch, as SQL's coalesce(greatest(...), epoch) (never NaN, which breaks a sort).
+  return times.length > 0 ? Math.max(...times) : 0;
 }
 
 /**
