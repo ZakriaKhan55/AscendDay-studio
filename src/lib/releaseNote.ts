@@ -48,12 +48,13 @@ export function releaseNoteGroups(note: ReleaseNote): { key: ReleaseNoteGroupKey
 }
 
 export const RELEASE_NOTE: ReleaseNote | null = {
-  id: 8,
-  releasedAt: '2026-11-25T17:59:00+05:00',
-  title: "What's new in 1.9.0",
-  new: [
-    'Install AscendDay as an app: open it in one tap from your home screen. Find it in Settings → App info.',
-    'On iPhone and iPad, the installed app can also send you reminders and partner nudges.',
+  id: 9,
+  releasedAt: '2026-12-06T14:10:00+05:00',
+  title: "What's new in 1.9.4",
+  improved: [
+    'The Habits circle counts the same habits due today as the Dashboard and Habits rings.',
+    'Smoother keyboard and screen reader use in dialogs, forms and the week strip.',
   ],
-  improved: ["Today's quote on the Dashboard now stands out, so it's easier to spot."],
+  changed: ['Evening check-in now lists only what is still open today. Weekly habits count on Sunday.'],
+  fixed: ['Turning push off now sticks, and signing out keeps unsynced changes.'],
 };
