@@ -69,12 +69,13 @@ const tab = (shiftKey = false) => {
     React.createElement(Dialog, { open, onClose: () => undefined, title: 'Under', children: React.createElement('p', null, 'x') });
   flushSync(() => root.render(dialog(true)));
   await wait();
-  const closeOverlay = openModalLayer(Symbol('overlay'));
+  const closeOverlay = openModalLayer(Symbol('overlay'), activeElement() as unknown as HTMLElement);
   overlayButton.focus();
   flushSync(() => root.render(dialog(false)));
   await wait(300);
   assert(activeElement() === overlayButton, `closing a dialog under the overlay keeps focus in the overlay (on ${describe(activeElement())})`);
-  closeOverlay();
+  const handedOver = closeOverlay();
+  assert(handedOver === (opener as unknown as HTMLElement), 'the overlay takes over the closed dialog\'s opener as its focus target');
   // Control: the same dialog closing as the top layer still returns focus to its opener.
   opener.focus();
   flushSync(() => root.render(dialog(true)));

@@ -133,7 +133,6 @@ export const Dialog: React.FC<DialogProps> = ({
   }
   const dialogId = dialogIdRef.current;
 
-  const previousActiveElement = React.useRef<HTMLElement | null>(null);
   const requestClose = dirty ? () => requestDiscard(onClose) : onClose;
   const onCloseRef = React.useRef(requestClose);
   onCloseRef.current = requestClose;
@@ -143,9 +142,7 @@ export const Dialog: React.FC<DialogProps> = ({
   React.useEffect(() => {
     if (!open) return;
 
-    const closeLayer = openModalLayer(dialogId);
-
-    previousActiveElement.current = document.activeElement as HTMLElement | null;
+    const closeLayer = openModalLayer(dialogId, document.activeElement as HTMLElement | null);
 
     focusInitial(false);
 
@@ -217,14 +214,9 @@ export const Dialog: React.FC<DialogProps> = ({
       panel?.removeEventListener('focusin', handleFocusIn);
       clearTimeout(focusTimer);
 
-      // Focus goes back to the opener only when this dialog was the top layer. Under a celebration
-      // overlay the opener sits behind it, so focus stays in the overlay.
-      const wasTop = isTopModalLayer(dialogId);
-      closeLayer();
-
-      if (wasTop && previousActiveElement.current && previousActiveElement.current.isConnected) {
-        previousActiveElement.current.focus();
-      }
+      // The layer stack says where focus goes: the opener when this dialog was on top; under a
+      // celebration overlay the overlay takes the opener over and returns focus there when it closes.
+      closeLayer()?.focus();
     };
   }, [open, dialogId, focusInitial]);
 

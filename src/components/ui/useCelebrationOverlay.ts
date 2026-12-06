@@ -29,9 +29,8 @@ export function useCelebrationOverlay(rootRef: RefObject<HTMLElement>, onClose: 
   closeRef.current = close;
 
   useEffect(() => {
-    const previousFocus = document.activeElement as HTMLElement | null;
     const layerId = Symbol();
-    const closeLayer = openModalLayer(layerId);
+    const closeLayer = openModalLayer(layerId, document.activeElement as HTMLElement | null);
     rootRef.current?.focus({ preventScroll: true });
     const onKey = (event: KeyboardEvent) => {
       // A dialog opened over the overlay handles its own keys.
@@ -56,10 +55,8 @@ export function useCelebrationOverlay(rootRef: RefObject<HTMLElement>, onClose: 
     return () => {
       window.removeEventListener('keydown', onKey, true);
       if (exitTimer.current) clearTimeout(exitTimer.current);
-      // Restore focus only when the overlay was the top layer, so a dialog above it keeps focus.
-      const wasTop = isTopModalLayer(layerId);
-      closeLayer();
-      if (wasTop && previousFocus?.isConnected) previousFocus.focus({ preventScroll: true });
+      // Focus is restored only when the overlay was the top layer, so a dialog above it keeps focus.
+      closeLayer()?.focus({ preventScroll: true });
     };
     // Once per overlay: it reads the latest close through closeRef.
     // eslint-disable-next-line react-hooks/exhaustive-deps
