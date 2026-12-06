@@ -1,10 +1,11 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useContext } from 'react';
 import { Mail, User, Check, LogIn, UserPlus, ArrowLeft, ArrowRight } from 'lucide-react';
 import { isUsernameAvailable, signUpUser, loginUser, signInAsGuest, upgradeAnonymousUser, requestPasswordReset, signInWithGoogle, takeGoogleSignInError, resendConfirmationEmail, EmailNotConfirmedError } from '@/lib/auth/auth';
 import { AppState, EMOJI_AVATARS } from '@/types';
 import { AscendLoadingIndicator } from './AscendLoadingIndicator';
 import { PasswordInput } from './PasswordInput';
 import { FieldErrorBubble, FieldMessage, Form, FormAlert, focusField, isFinePointer, useFormController } from './primitives';
+import { FormIssueContext } from './primitives/Field';
 import { PasswordStaircase } from './PasswordStaircase';
 import { newPasswordProblem } from '@/lib/auth/passwordRules';
 import { toUserMessage } from '@/lib/app/userMessage';
@@ -269,6 +270,17 @@ function FieldLabel({
   );
 }
 
+/**
+ * The bubble under the username field: the live check's problem while the form shows none, else the
+ * form's issue when it is about this field. While the form shows a problem on another field the live
+ * bubble waits, so only one bubble shows at a time.
+ */
+function UsernameMessage({ check }: { check: UsernameCheck }) {
+  const issue = useContext(FormIssueContext);
+  if (check.state === 'problem' && !issue) return <FieldErrorBubble message={check.message} />;
+  return <FieldMessage htmlFor="auth-username" />;
+}
+
 /** The focus line: grows from the left along the field's bottom edge. Sits inside a `relative group` wrapper. */
 function FocusLine() {
   return (
@@ -294,7 +306,6 @@ export function AuthPanel({ mode, onAuthSuccess, onDone, guestState, pageLinks, 
   // Sign-up only: "I'm 13 or older and I agree to the Terms and Privacy Policy".
   const [termsAccepted, setTermsAccepted] = useState(false);
 
-  // `checkedFor` is the trimmed username the result belongs to, so a result for an older value never counts as valid.
   const [errorMsg, setErrorMsg] = useState('');
   // "Continue with Google": its own error (also when Google sent the page back with one) and busy state.
   const [googleError, setGoogleError] = useState(() => takeGoogleSignInError() ?? '');
@@ -662,6 +673,9 @@ export function AuthPanel({ mode, onAuthSuccess, onDone, guestState, pageLinks, 
   const validateAuth = () => {
     if (mode === 'login' && !loginIdValid) return { message: 'Enter your email or username.', field: 'auth-email' };
     if ((mode === 'signup' || mode === 'upgrade') && !avatar) return { message: 'Pick an avatar.', field: 'auth-avatar' };
+    // The live check's problem comes first (the field is above the others), so submit never puts
+    // a second bubble on a later field while the username bubble is showing.
+    if (isNewAccount && usernameCheck.state === 'problem') return { message: usernameCheck.message, field: 'auth-username' };
     const passwordProblem = isNewAccount ? newPasswordProblem(password) : null;
     if (passwordProblem) return { message: `${passwordProblem}.`, field: 'auth-password' };
     if (isNewAccount && password !== confirmPassword) return { message: 'Passwords don’t match.', field: 'auth-confirm-password' };
@@ -711,7 +725,7 @@ export function AuthPanel({ mode, onAuthSuccess, onDone, guestState, pageLinks, 
     try {
       if (mode === 'upgrade') {
         if (username.trim()) {
-          const check = await isUsernameAvailable(username, guestState.currentUser?.id);
+          const check = await withTimeout(isUsernameAvailable(username, guestState.currentUser?.id));
           if (!check.available && username.trim() !== guestState.currentUser?.username) {
             if (stale()) return;
             showError(check.reason || 'Pick a valid username that isn’t taken.', 'auth-username');
@@ -731,7 +745,7 @@ export function AuthPanel({ mode, onAuthSuccess, onDone, guestState, pageLinks, 
         // USER_UPDATED re-loads the same account (store), so no page reload is needed.
         await finishWithSuccess('Progress saved', onDone);
       } else if (mode === 'signup') {
-        const check = await isUsernameAvailable(username);
+        const check = await withTimeout(isUsernameAvailable(username));
         if (!check.available) {
           if (stale()) return;
           showError(check.reason || 'Pick a valid username that isn’t taken.', 'auth-username');
@@ -1183,7 +1197,8 @@ export function AuthPanel({ mode, onAuthSuccess, onDone, guestState, pageLinks, 
                         className={`${INPUT_CLASS} input-has-icon pr-24`}
                       />
                       <FocusLine />
-                      {usernameCheck.state !== 'idle' && (
+                      {/* "Not available" only for a taken name; a format problem has just its bubble. */}
+                      {(usernameCheck.state === 'available' || (usernameCheck.state === 'problem' && usernameCheck.kind === 'taken')) && (
                         <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
                           {usernameCheck.state === 'available' ? (
                             <span className="badge-emerald text-micro font-medium flex items-center gap-1 px-2 py-0.5 rounded-lg">
@@ -1197,11 +1212,7 @@ export function AuthPanel({ mode, onAuthSuccess, onDone, guestState, pageLinks, 
                         </div>
                       )}
                     </div>
-                    {usernameCheck.state === 'problem' ? (
-                      <FieldErrorBubble message={usernameCheck.message} />
-                    ) : (
-                      <FieldMessage htmlFor="auth-username" />
-                    )}
+                    <UsernameMessage check={usernameCheck} />
                   </div>
                 </>
               )}

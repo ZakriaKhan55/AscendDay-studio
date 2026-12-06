@@ -2,8 +2,12 @@ import { useEffect, useState } from 'react';
 import { isUsernameAvailable } from '@/lib/auth/auth';
 import { USERNAME_TAKEN, usernameFormatProblem } from '@/lib/auth/usernameRules';
 
-/** What the line under a username field says: nothing yet, free, or why it can't be used. */
-export type UsernameCheck = { state: 'idle' } | { state: 'available' } | { state: 'problem'; message: string };
+/** What the line under a username field says: nothing yet, free, or why it can't be used (a badly
+ *  formed name, or one the server says is taken). */
+export type UsernameCheck =
+  | { state: 'idle' }
+  | { state: 'available' }
+  | { state: 'problem'; message: string; kind: 'format' | 'taken' };
 
 const IDLE: UsernameCheck = { state: 'idle' };
 /** Typing pause before the server is asked. */
@@ -42,7 +46,7 @@ export function useUsernameCheck(
     let cancelled = false;
     const timer = setTimeout(async () => {
       if (formatProblem) {
-        setAnswer({ key, check: { state: 'problem', message: formatProblem } });
+        setAnswer({ key, check: { state: 'problem', message: formatProblem, kind: 'format' } });
         return;
       }
       const result = await isUsernameAvailable(trimmed, userId).catch(() => ({ available: true, unknown: true, reason: undefined }));
@@ -51,7 +55,7 @@ export function useUsernameCheck(
         ? IDLE
         : result.available
           ? { state: 'available' }
-          : { state: 'problem', message: result.reason || USERNAME_TAKEN };
+          : { state: 'problem', message: result.reason || USERNAME_TAKEN, kind: 'taken' };
       setAnswer({ key, check });
     }, CHECK_DELAY_MS);
     return () => {
@@ -61,7 +65,7 @@ export function useUsernameCheck(
   }, [wait, formatProblem, trimmed, userId, key]);
 
   if (skip || !trimmed) return IDLE;
-  if (formatProblem && !formatAfterPause) return { state: 'problem', message: formatProblem };
+  if (formatProblem && !formatAfterPause) return { state: 'problem', message: formatProblem, kind: 'format' };
   return answeredFor === askKey && answer?.key === key ? answer.check : IDLE;
 }
 

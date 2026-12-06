@@ -2,7 +2,8 @@
 // progress, profile setup and Settings (full audit 2026-12-05, #16): the format rule shows at once
 // with no request; a new name shows nothing until its own answer lands (never the last name's
 // "Available."); a taken name shows the server's reason; `skip` and a server error answer idle;
-// `formatAfterPause` (sign-up) holds the format rule back until the typing pause.
+// `formatAfterPause` (sign-up) holds the format rule back until the typing pause. A problem says
+// whether it is the format rule or a taken name (final audit 2026-12-06 L3: only taken reads "Not available").
 // Rendered with react-dom in the harness DOM; the server's answers come from a held fetch stub.
 import { doc } from '../../../lib/__tests__/harness/dom';
 
@@ -36,8 +37,11 @@ const { useUsernameCheck, usernameCheckHint } = await import('../useUsernameChec
 const { USERNAME_TAKEN, USERNAME_FORMAT_RULE } = await import('@/lib/auth/usernameRules');
 
 let shown = '';
+let kind = '';
 function Probe({ name, skip, formatAfterPause }: { name: string; skip?: boolean; formatAfterPause?: boolean }) {
-  shown = usernameCheckHint(useUsernameCheck(name, { userId: 'u1', skip, formatAfterPause }), 'usual');
+  const check = useUsernameCheck(name, { userId: 'u1', skip, formatAfterPause });
+  shown = usernameCheckHint(check, 'usual');
+  kind = check.state === 'problem' ? check.kind : '';
   return null;
 }
 const root = createRoot((doc.createElement as () => Element)());
@@ -47,6 +51,7 @@ const render = (name: string, skip?: boolean, formatAfterPause?: boolean) =>
 // The format rule at once, and no request for it.
 render('ab');
 assert(shown === USERNAME_FORMAT_RULE, `format rule at once (${shown})`);
+assert(kind === 'format', `the format rule is a format problem (${kind})`);
 await wait(400);
 assert(held.length === 0, 'no request for a name that breaks the format rule');
 
@@ -65,6 +70,7 @@ await until(() => held.length === 1, 'a check for bob_x is on its way');
 assert(held[0].name === 'bob_x', `bob_x is asked trimmed (${held[0].name})`);
 held.shift()!.answer(200, false);
 await until(() => shown === USERNAME_TAKEN, `a taken name shows why (${shown})`);
+assert(kind === 'taken', `a taken name is a taken problem (${kind})`);
 
 // A late answer for a name that was replaced is never shown.
 render('carol');
@@ -109,6 +115,7 @@ render('ed', false, true);
 await wait(200);
 assert(shown === 'usual', `typing again restarts the pause (${shown})`);
 await until(() => shown === USERNAME_FORMAT_RULE, `the format rule shows after the pause (${shown})`);
+assert(kind === 'format', `the held-back rule is a format problem too (${kind})`);
 assert(held.length === 0, 'no request for a held-back format rule');
 // From a held-back rule to a good name: the old rule goes at once, the name waits for its own answer.
 render('eddie', false, true);
