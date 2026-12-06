@@ -246,11 +246,13 @@ export function ProfileSection({ store }: { store: AppStore }) {
               <button
                 key={emoji}
                 type="button"
-                disabled={avatarSaving}
+                // aria-disabled, not disabled: the pressed button keeps keyboard focus while it saves
+                // (handleSelectAvatar ignores presses during the save).
+                aria-disabled={avatarSaving || undefined}
                 onClick={() => handleSelectAvatar(emoji)}
                 className={cx(
                   'flex aspect-square min-h-11 w-full items-center justify-center rounded-xl text-xl transition-colors sm:min-h-10',
-                  'disabled:cursor-wait',
+                  'aria-disabled:cursor-wait',
                   selected ? 'bg-primary-500/15 ring-1 ring-primary-500/40' : 'hover:bg-overlay-subtle',
                   FOCUS_RING
                 )}
