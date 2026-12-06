@@ -6,7 +6,11 @@
 --   notifications_send_push      at most 10 pushes per recipient in 10 minutes
 -- Now each one writes a row to public.notification_send_log (server only: RLS on, no policies, no
 -- grants to anon/authenticated) when a send really happens and counts that log instead. Rows of the
--- last 24 hours of invite / nudge / challenge notices are copied in, so the caps carry over unchanged.
+-- last 24 hours of invite / nudge / challenge notices are copied in, and the pushes the old 10-minute
+-- cap let through (first 10 non-midnight notices per subscribed recipient in the last 10 minutes), so
+-- the caps carry over unchanged. The push cap takes a per-recipient advisory lock before its count and
+-- writes its log row only after net.http_post queued the request. A member's nudge reserves its daily
+-- key in the log (unique on recipient, kind, dedup_key), so clearing the notice does not reopen the day.
 -- ascend_purge_old_logs deletes log rows older than 2 days (the caps read 24 h at most).
 -- Also: the nudge dedup key day is the sender's local today on the server (ascend_user_timezone), not
 -- the client's payload.date. create_notification_atomic takes a per-sender advisory lock before its cap
@@ -24,12 +28,16 @@ CREATE TABLE IF NOT EXISTS public.notification_send_log (
   actor_id     uuid REFERENCES auth.users (id) ON DELETE CASCADE,
   recipient_id uuid NOT NULL REFERENCES auth.users (id) ON DELETE CASCADE,
   kind         text NOT NULL CHECK (kind IN ('partner_invite', 'partner_nudge', 'challenge_created', 'push')),
-  sent_at      timestamptz NOT NULL DEFAULT now()
+  sent_at      timestamptz NOT NULL DEFAULT now(),
+  dedup_key    text
 );
 
 CREATE INDEX IF NOT EXISTS notification_send_log_actor_idx ON public.notification_send_log (actor_id, kind, sent_at);
 CREATE INDEX IF NOT EXISTS notification_send_log_recipient_idx ON public.notification_send_log (recipient_id, kind, sent_at);
 CREATE INDEX IF NOT EXISTS notification_send_log_sent_at_idx ON public.notification_send_log (sent_at);
+-- One reservation per daily key (partner_nudge_<sender>_<local day>), whatever happens to the notice.
+CREATE UNIQUE INDEX IF NOT EXISTS notification_send_log_dedup_key_idx
+  ON public.notification_send_log (recipient_id, kind, dedup_key) WHERE dedup_key IS NOT NULL;
 
 ALTER TABLE public.notification_send_log ENABLE ROW LEVEL SECURITY;
 
@@ -37,15 +45,34 @@ REVOKE ALL ON TABLE public.notification_send_log FROM PUBLIC, anon, authenticate
 REVOKE ALL ON SEQUENCE public.notification_send_log_id_seq FROM PUBLIC, anon, authenticated;
 GRANT SELECT, INSERT, DELETE ON TABLE public.notification_send_log TO service_role;
 
--- Carry the last 24 hours over so no cap restarts at zero.
-INSERT INTO public.notification_send_log (actor_id, recipient_id, kind, sent_at)
-SELECT n.actor_id, n.recipient_id, n.type::text, n.created_at
+-- Carry the last 24 hours over so no cap restarts at zero. A nudge brings its daily key along.
+INSERT INTO public.notification_send_log (actor_id, recipient_id, kind, sent_at, dedup_key)
+SELECT n.actor_id, n.recipient_id, n.type::text, n.created_at,
+       CASE WHEN n.type = 'partner_nudge' THEN n.payload->>'dedupKey' END
 FROM public.notifications n
 WHERE n.type IN ('partner_invite', 'partner_nudge', 'challenge_created')
   AND n.actor_id IS NOT NULL
   AND n.created_at > now() - interval '24 hours'
   AND NOT EXISTS (SELECT 1 FROM public.notification_send_log l WHERE l.kind = n.type::text AND l.sent_at = n.created_at
-                  AND l.recipient_id = n.recipient_id AND l.actor_id = n.actor_id);
+                  AND l.recipient_id = n.recipient_id AND l.actor_id = n.actor_id)
+ON CONFLICT DO NOTHING;
+
+-- Pushes at cutover, from the old cap's inputs: it pushed a notice while at most 10 non-midnight
+-- notices (that one included) reached the subscribed recipient in 10 minutes, so the first 10 of the
+-- last 10 minutes per recipient count as sent pushes.
+INSERT INTO public.notification_send_log (actor_id, recipient_id, kind, sent_at)
+SELECT NULL, r.recipient_id, 'push', r.created_at
+FROM (
+  SELECT n.recipient_id, n.created_at,
+         row_number() OVER (PARTITION BY n.recipient_id ORDER BY n.created_at, n.id) AS rn
+  FROM public.notifications n
+  WHERE n.created_at > now() - interval '10 minutes'
+    AND n.type::text <> ALL (ARRAY['missed_habit', 'bad_habit_no_report', 'partner_missed_habit', 'missed_exercise_target'])
+    AND EXISTS (SELECT 1 FROM public.push_subscriptions ps WHERE ps.user_id = n.recipient_id)
+) r
+WHERE r.rn <= 10
+  AND NOT EXISTS (SELECT 1 FROM public.notification_send_log l WHERE l.kind = 'push'
+                  AND l.recipient_id = r.recipient_id AND l.sent_at = r.created_at);
 
 CREATE OR REPLACE FUNCTION public.send_partner_invite_atomic(p_invite_id uuid, p_from_user_id uuid, p_from_username text, p_from_avatar text, p_to_user_id uuid, p_to_username text)
  RETURNS jsonb
@@ -198,6 +225,7 @@ DECLARE
   v_notif_id UUID;
   v_dedup_key TEXT;
   v_inserted BOOLEAN := FALSE;
+  v_reserved BIGINT;
   v_notif_partner_activity BOOLEAN := TRUE;
   v_notif_daily_reminder BOOLEAN := TRUE;
   v_notif_sunday_planning BOOLEAN := TRUE;
@@ -351,6 +379,20 @@ BEGIN
       to_jsonb('partner_nudge_' || auth.uid()::text || '_' ||
         to_char(now() AT TIME ZONE public.ascend_user_timezone(auth.uid()), 'YYYY-MM-DD'))
     );
+    -- Reserve the day in the server-only log, not in the notice the recipient can clear. A second
+    -- call that day returns the notice if it is still there, else NULL, and writes nothing.
+    -- This row is also the nudge's entry for the 3-in-24-hours cap above.
+    INSERT INTO public.notification_send_log (actor_id, recipient_id, kind, dedup_key)
+    VALUES (v_actor_id, p_recipient_id, 'partner_nudge', p_payload->>'dedupKey')
+    ON CONFLICT (recipient_id, kind, dedup_key) WHERE dedup_key IS NOT NULL DO NOTHING
+    RETURNING id INTO v_reserved;
+    IF v_reserved IS NULL THEN
+      SELECT id INTO v_notif_id
+      FROM public.notifications
+      WHERE recipient_id = p_recipient_id AND payload->>'dedupKey' = p_payload->>'dedupKey'
+      LIMIT 1;
+      RETURN v_notif_id;
+    END IF;
   END IF;
 
   v_dedup_key := p_payload->>'dedupKey';
@@ -384,9 +426,9 @@ BEGIN
     v_inserted := TRUE;
   END IF;
 
-  -- A capped notice counts once a new row is written (a dedup match or a switched-off recipient writes
-  -- none, as before).
-  IF v_inserted AND auth.uid() IS NOT NULL AND p_type IN ('partner_nudge', 'challenge_created') THEN
+  -- A new-challenge notice counts once a new row is written (a dedup match or a switched-off recipient
+  -- writes none, as before). A member's nudge already counted with its day reservation above.
+  IF v_inserted AND auth.uid() IS NOT NULL AND p_type = 'challenge_created' THEN
     INSERT INTO public.notification_send_log (actor_id, recipient_id, kind)
     VALUES (v_actor_id, p_recipient_id, p_type);
   END IF;
@@ -412,22 +454,23 @@ BEGIN
     RETURN NULL;
   END IF;
 
-  -- Flood backstop (Security B1): once a recipient got 10 pushes in the last 10 minutes, further
-  -- notices stay in the app only. Counted from the server-only send log, so deleting or editing
-  -- notices does not reset it. The midnight types never reach this trigger (its WHEN clause).
-  IF (SELECT count(*) FROM (
-        SELECT 1 FROM public.notification_send_log l
-        WHERE l.recipient_id = NEW.recipient_id
-          AND l.kind = 'push'
-          AND l.sent_at > now() - interval '10 minutes'
-        LIMIT 10) recent) >= 10 THEN
-    RETURN NULL;
-  END IF;
-
-  INSERT INTO public.notification_send_log (actor_id, recipient_id, kind)
-  VALUES (NULL, NEW.recipient_id, 'push');
-
   BEGIN
+    -- Flood backstop (Security B1): once a recipient got 10 pushes in the last 10 minutes, further
+    -- notices stay in the app only. Counted from the server-only send log, so deleting or editing
+    -- notices does not reset it. The midnight types never reach this trigger (its WHEN clause).
+    -- The per-recipient lock makes notices from different senders at once count each other. It is
+    -- taken inside this block, so a lock error (a deadlock between two multi-recipient inserts)
+    -- drops only this push, never the notice.
+    PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext('push_cap:' || NEW.recipient_id::text));
+    IF (SELECT count(*) FROM (
+          SELECT 1 FROM public.notification_send_log l
+          WHERE l.recipient_id = NEW.recipient_id
+            AND l.kind = 'push'
+            AND l.sent_at > now() - interval '10 minutes'
+          LIMIT 10) recent) >= 10 THEN
+      RETURN NULL;
+    END IF;
+
     SELECT max(ds.decrypted_secret) FILTER (WHERE ds.name = 'ascend_push_url'),
            max(ds.decrypted_secret) FILTER (WHERE ds.name = 'ascend_push_secret')
       INTO v_url, v_secret
@@ -444,6 +487,10 @@ BEGIN
       headers := jsonb_build_object('Content-Type', 'application/json', 'x-ascend-push-secret', v_secret),
       timeout_milliseconds := 10000
     );
+    -- Counted only once the request is queued: missing secrets or an enqueue error use no slot, and
+    -- the queue entry and this row roll back together.
+    INSERT INTO public.notification_send_log (actor_id, recipient_id, kind)
+    VALUES (NULL, NEW.recipient_id, 'push');
   EXCEPTION WHEN OTHERS THEN
     -- A push is best effort: the in-app notification stands either way.
     RAISE WARNING 'notifications_send_push: %', SQLERRM;
