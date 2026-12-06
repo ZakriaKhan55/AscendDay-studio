@@ -62,7 +62,8 @@ export function WeekStrip({ timeTracker, today, selectedDateKey, onSelect }: Wee
               <button
                 type="button"
                 onClick={() => onSelect(dateKey)}
-                aria-current={isSelected ? 'date' : undefined}
+                aria-current={isToday ? 'date' : undefined}
+                aria-pressed={isSelected}
                 aria-label={label}
                 className={cx(
                   'flex min-h-14 w-full flex-col items-center justify-center gap-0.5 rounded-xl border px-0.5 py-1.5 transition-colors',
