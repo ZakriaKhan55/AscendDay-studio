@@ -13,7 +13,7 @@ import { formatClock } from '../focusSession';
 import { getBlockContextualMessage, getSkipToastMessage } from '../scheduleMessages';
 import { ActivityTile, SCHEDULE_ACTION as ACTION, StopScheduleButton, hhmm, type Theme } from './shared';
 import { TakeBreakDialog } from './TakeBreakDialog';
-import { blockName, blockRange, canonicalModule, moduleLabel } from '@/components/views/timeTracker/dayMeta';
+import { blockName, blockRange, canonicalModule, moduleLabel } from '@/lib/timeTracker/dayMeta';
 import { actionFeedback } from '@/lib/ui/actionFeedback';
 
 /** The block happening now: countdown to its end, break, skip, complete. */

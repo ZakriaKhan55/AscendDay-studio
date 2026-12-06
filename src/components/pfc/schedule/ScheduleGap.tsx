@@ -9,7 +9,7 @@ import { formatClock } from '../focusSession';
 import type { CurrentScheduleBlock } from '../scheduleBlocks';
 import { getEarlyCompletionContextualMessage, getSkipContextualMessage } from '../scheduleMessages';
 import { ActivityTile, ResolvedBlockBanner, StopScheduleButton, hhmm, type Theme } from './shared';
-import { blockName, blockRange } from '@/components/views/timeTracker/dayMeta';
+import { blockName, blockRange } from '@/lib/timeTracker/dayMeta';
 
 /** No block running: free time, a block finished or skipped early, or the day's blocks are done. */
 export function ScheduleGap({

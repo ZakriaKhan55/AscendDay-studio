@@ -1,5 +1,5 @@
 import { DEFAULT_TIME_TRACKER_ACTIVITIES } from '@/types';
-import { canonicalModule } from '@/components/views/timeTracker/dayMeta';
+import { canonicalModule } from '@/lib/timeTracker/dayMeta';
 
 /** Lines shown in Follow schedule for a block's activity: exact default activity, then its Ascend module, then a generic line. */
 type ActivityLike = { id?: string; name: string; ascendModule?: string } | null | undefined;

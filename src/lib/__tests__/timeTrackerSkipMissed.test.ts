@@ -1,7 +1,7 @@
 // 2026-11-16: "Skip missed" picks today's blocks that have ended without being done or skipped.
 // A block ending at 00:00 ends at midnight (1440), so it is never missed during the day.
 import type { TimeTrackerBlock } from '@/types';
-import { blockEndMinutes, isMissedBlock } from '@/components/views/timeTracker/dayMeta';
+import { blockEndMinutes, isMissedBlock } from '@/lib/timeTracker/dayMeta';
 
 function assert(condition: boolean, msg: string) {
   if (!condition) throw new Error(`Assertion failed: ${msg}`);

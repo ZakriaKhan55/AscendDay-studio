@@ -8,7 +8,7 @@ import { getSkipToastMessage } from '../scheduleMessages';
 import { cx } from '@/components/ui/primitives/shared';
 import { ActivityTile, SCHEDULE_ACTION, StopScheduleButton, type Theme } from './shared';
 import { actionFeedback } from '@/lib/ui/actionFeedback';
-import { blockName, blockRange } from '@/components/views/timeTracker/dayMeta';
+import { blockName, blockRange } from '@/lib/timeTracker/dayMeta';
 
 /** A block whose end has passed without being marked done or skipped: the schedule waits for an answer. */
 export function ScheduleOverdue({

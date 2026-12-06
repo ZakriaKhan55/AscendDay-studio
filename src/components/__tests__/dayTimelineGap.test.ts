@@ -5,7 +5,7 @@
 import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
 import type { TimeTrackerActivity, TimeTrackerBlock } from '@/types';
-import { plannableGap } from '../views/timeTracker/dayMeta';
+import { plannableGap } from '@/lib/timeTracker/dayMeta';
 import { DayTimeline } from '../views/timeTracker/DayTimeline';
 
 function assert(condition: boolean, msg: string) {

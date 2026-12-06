@@ -3,7 +3,7 @@
 // Recovery') read as their current section everywhere (labels, the category form, Follow schedule
 // lines), and a name that opens no section (old 'Journal') shows as Not linked in the form.
 import type { TimeTrackerActivity, TimeTrackerBlock } from '@/types';
-import { canonicalModule, launchModules, moduleLabel } from '../views/timeTracker/dayMeta';
+import { canonicalModule, launchModules, moduleLabel } from '@/lib/timeTracker/dayMeta';
 import { getBlockContextualMessage, getEarlyCompletionContextualMessage, getSkipContextualMessage } from '../pfc/scheduleMessages';
 import activityModalSrc from '../views/timeTracker/ActivityModal.tsx?raw';
 import activeBlockSrc from '../pfc/schedule/ScheduleActiveBlock.tsx?raw';

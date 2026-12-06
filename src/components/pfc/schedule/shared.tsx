@@ -3,7 +3,7 @@ import type { TimeTrackerActivity, TimeTrackerBlock } from '@/types';
 import { getActivityDisplayColor } from '@/lib/timeTracker/timeTracker';
 import { cx, TAP_TARGET_Y } from '@/components/ui/primitives/shared';
 import { ActivityIcon } from '@/components/views/timeTracker/ActivityIcon';
-import { blockName, blockRange } from '@/components/views/timeTracker/dayMeta';
+import { blockName, blockRange } from '@/lib/timeTracker/dayMeta';
 
 export type Theme = 'dark' | 'light';
 
