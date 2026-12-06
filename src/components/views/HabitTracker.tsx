@@ -54,6 +54,10 @@ export function HabitTracker({ store }: { store: AppStore }) {
   const done = habits.filter(isDone);
   // The ring counts what is due today, the same as the Dashboard ring (an open weekly habit waits until Sunday).
   const ring = habitsDoneToday(habits, isDone, today);
+  // The lead agrees with the ring: "To do" counts only what is due today. An open weekly habit stays
+  // in the To do list but is not due until Sunday, so it is named in the hint instead.
+  const openToday = ring.due - ring.done;
+  const openWeekly = toDo.length - openToday;
   const hasDailyHabits = habits.some(isDailyHabit);
   // Read once for every row's miss cost (the same value as the season league's points).
   const seasonPoints = getEffectiveSeasonPoints(store.state, leagueNow());
@@ -160,13 +164,15 @@ export function HabitTracker({ store }: { store: AppStore }) {
           }}
           lead={{
             label: 'To do',
-            value: <CountUp value={toDo.length} />,
+            value: <CountUp value={openToday} />,
             valueClassName: 'text-brand-text',
             hint:
               habits.length === 0
                 ? 'Add a habit to start.'
-                : toDo.length === 0
-                  ? 'All clear for today.'
+                : openToday === 0
+                  ? openWeekly > 0
+                    ? `All clear for today. ${openWeekly} weekly habit${openWeekly === 1 ? '' : 's'} left this week.`
+                    : 'All clear for today.'
                   : undefined,
           }}
           stats={[{ label: 'Habits', value: <CountUp value={habits.length} /> }]}
