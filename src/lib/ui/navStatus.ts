@@ -31,8 +31,14 @@ const RISK_HOUR = 20;
  * the 20:00 reminder lists exactly the pages this marks pending or risk, on the profile zone's day.
  * Change both together (src/lib/ui/__tests__/navReminderParity.test.ts checks the shared fixtures).
  */
-export function getNavStatuses(state: AppState, isHabitDone: (habit: Habit) => boolean, now: Date = trustedNow()): NavStatuses {
+export function getNavStatuses(
+  state: AppState,
+  isHabitDone: (habit: Habit, date: Date) => boolean,
+  now: Date = trustedNow()
+): NavStatuses {
   const today = todayKey(now);
+  // Done flags read on the same instant as `today`, so a caller's `now` decides both.
+  const habitDone = (habit: Habit) => isHabitDone(habit, now);
   const late = now.getHours() >= RISK_HOUR;
   const statuses: NavStatuses = {};
 
@@ -41,9 +47,9 @@ export function getNavStatuses(state: AppState, isHabitDone: (habit: Habit) => b
   // week. An open weekly habit earlier in the week holds up nothing today, so it is not counted here
   // (and the evening reminder does not list it). No habit due today (only weekly ones, none done, not
   // Sunday) -> no status, like the rings' 0/0.
-  const dueHabits = habitsDueToday(state.habits ?? [], isHabitDone, today);
+  const dueHabits = habitsDueToday(state.habits ?? [], habitDone, today);
   if (dueHabits.length > 0) {
-    const open = dueHabits.filter((h) => !isHabitDone(h));
+    const open = dueHabits.filter((h) => !habitDone(h));
     if (open.length === 0) {
       // Done shows the tick (no meta), like Journal/Exercise/Reading.
       statuses.habits = { tone: 'done', label: 'all habits done' };

@@ -275,4 +275,11 @@ eq(tt([]), undefined, 'no blocks today: no status');
   eq(journal([entry('j1', YESTERDAY)], AT_RISK)?.tone, 'risk', 'journal: risk from 20:00');
 }
 
+// I1 (2026-12-06): the done callback gets the same `now` the day comes from (not its own clock).
+{
+  const seen: number[] = [];
+  getNavStatuses(stateWith({ habits: [habit('h1'), habit('h2')] }), (_h, date) => (seen.push(date.getTime()), false), AT_RISK);
+  eq(seen.length > 0 && seen.every((t) => t === AT_RISK.getTime()), true, 'habits: isHabitDone called with the passed now');
+}
+
 console.log('navStatus recovery + exercise + habits (weekly due rule) + time tracker + pfc + journal: all assertions passed');
