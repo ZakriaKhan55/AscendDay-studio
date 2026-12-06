@@ -83,7 +83,7 @@ import { adoptTabState, applyRemoteChanges, commitLoadedRows, isOlderRowEvent, p
 import { SYNCED_COLLECTIONS, cacheWithHydratedCollections, itemsOf, rowIdOf, syncKeyOf, withHydratedPartnerData, withLivePartnerData } from '../sync/syncedCollections';
 import { applyConfirmedDrop, mergeAppState, mergeAppStateWithGuardResult, restoreDroppedItems, signInMergeBase } from './stateMerger';
 import { toUserMessage } from '../app/userMessage';
-import { disablePush } from '../app/push';
+import { disablePushBeforeSignOut } from '../app/push';
 import { keepIfUnchanged } from './stateEquality';
 import {
   applyTheme,
@@ -2379,9 +2379,7 @@ export function useAppState() {
       }
 
       // 3c. Stop pushes for this account on this device (the next person here must not get them).
-      await Promise.race([disablePush(), timeoutPromise]).catch((err) =>
-        console.warn('Failed to remove push subscription before logout:', err)
-      );
+      await disablePushBeforeSignOut(timeoutPromise);
 
       clearTimeout(dataTimer);
 

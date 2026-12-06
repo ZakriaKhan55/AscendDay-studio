@@ -266,3 +266,14 @@ export async function disablePush(): Promise<void> {
   if (error) throw error;
   if (!unsubscribed && !marked) throw new Error('Could not turn off notifications on this browser.');
 }
+
+/**
+ * Best-effort disablePush before a sign-out: a failure, or `deadline` rejecting first, is logged and
+ * the sign-out goes ahead (the owner then stays with its account, as disablePush explains).
+ * Every sign-out path runs this, so the next person on the device gets no pushes for this account.
+ */
+export async function disablePushBeforeSignOut(deadline: Promise<never>): Promise<void> {
+  await Promise.race([disablePush(), deadline]).catch((err) =>
+    console.warn('Failed to remove push subscription before logout:', err)
+  );
+}

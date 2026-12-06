@@ -6,7 +6,9 @@
 //   P2 the next start does not save it again and retries the unsubscribe.
 //   P3 turning push on again saves it and clears the mark.
 //   P4 the server removal fails: the owner stays (unchanged).
-import { disablePush, enablePush, getPushStatus, shouldOfferPush, syncPushSubscription } from '../app/push';
+//   P5 disablePushBeforeSignOut (every sign-out path, the loader buttons too): never throws, works
+//      when in time, and a deadline that hits first lets the sign-out go ahead.
+import { disablePush, disablePushBeforeSignOut, enablePush, getPushStatus, shouldOfferPush, syncPushSubscription } from '../app/push';
 import { supabase } from '../auth/supabase';
 
 function assert(condition: boolean, msg: string) {
@@ -95,6 +97,20 @@ async function main() {
   await disablePush().catch(() => (failed = true));
   assert(failed && store.get('ascend_push_owner') === 'account-b', 'P4: a failed server removal keeps the owner');
   assert(!store.has('ascend_push_turned_off'), 'P4: and does not mark it turned off');
+
+  // P5
+  const never = new Promise<never>(() => undefined);
+  await disablePushBeforeSignOut(never); // P4's failing rpc: logged, not thrown
+  assert(store.get('ascend_push_owner') === 'account-b', 'P5: a failed removal before sign-out keeps the owner, no throw');
+  rpcFails = false;
+  unsubscribeWorks = true;
+  await disablePushBeforeSignOut(never);
+  assert(!store.has('ascend_push_owner') && !subscribed, 'P5: in time, push is off and the owner cleared before sign-out');
+  subscribed = true;
+  store.set('ascend_push_owner', 'account-b');
+  (supabase as unknown as { rpc: () => Promise<{ error: unknown }> }).rpc = () => new Promise(() => undefined);
+  await disablePushBeforeSignOut(Promise.reject(new Error('deadline')));
+  assert(store.get('ascend_push_owner') === 'account-b', 'P5: a deadline that hits first resolves and keeps the owner');
 
   console.log('pushTurnedOff fixtures: all passed');
 }

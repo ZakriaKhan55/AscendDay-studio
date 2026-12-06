@@ -8,7 +8,7 @@ import { consumeSignOutByUser, logoutUser } from '@/lib/auth/auth';
 import type { View } from '@/lib/app/views';
 import { isSupabaseConfigured, storedAuthSession } from '@/lib/auth/supabase';
 import { reloadOnceForStaleChunk } from '@/lib/app/chunkReload';
-import { syncPushSubscription } from '@/lib/app/push';
+import { disablePushBeforeSignOut, syncPushSubscription } from '@/lib/app/push';
 import { noteAppOpen } from '@/lib/app/install';
 import { WEEK_PARAM } from '@/lib/time/weekParam';
 import { setPendingFeedbackStart } from '@/lib/app/feedback';
@@ -177,6 +177,21 @@ function App() {
   // offer a fresh try (a reload starts a new attempt) or, for a real account, signing in afresh.
   // A guest is never offered that: dropping its sign-in would lose the guest account.
   const bootOffline = store.storedSessionWait === 'failed';
+  // The loader's sign-out buttons: push off first (best effort, at most 5 s, like store.logout),
+  // so the next person on this device gets no pushes for this account; then the local sign-out.
+  // Device cache and outbox stay: they may hold unsent changes.
+  const [loaderSigningOut, setLoaderSigningOut] = useState(false);
+  const signOutFromLoader = useCallback(async () => {
+    setLoaderSigningOut(true);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const deadline = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error('Push removal timed out after 5s')), 5000);
+    });
+    await disablePushBeforeSignOut(deadline);
+    clearTimeout(timer);
+    await logoutUser({ scope: 'local' }).catch(() => undefined);
+    setLoaderSigningOut(false);
+  }, []);
   const authPageOffline = !bootOffline && authPageFailed && needsAuthPage && !AuthPageView;
   // The account's first load failed and this device has no copy of it: Retry runs the load again;
   // a real account can sign out (a guest never: that would lose the guest account).
@@ -185,7 +200,7 @@ function App() {
     <>
       <Button onClick={store.retryFirstLoad}>Retry</Button>
       {!storedAuthSession()?.isAnonymous && (
-        <Button variant="ghost" size="sm" onClick={() => logoutUser({ scope: 'local' }).catch(() => undefined)}>
+        <Button variant="ghost" size="sm" loading={loaderSigningOut} onClick={signOutFromLoader}>
           Sign out
         </Button>
       )}
@@ -196,7 +211,7 @@ function App() {
     <>
       <Button onClick={() => window.location.reload()}>Retry</Button>
       {!storedAuthSession()?.isAnonymous && (
-        <Button variant="ghost" size="sm" onClick={() => logoutUser({ scope: 'local' }).catch(() => undefined)}>
+        <Button variant="ghost" size="sm" loading={loaderSigningOut} onClick={signOutFromLoader}>
           Sign in with another account
         </Button>
       )}
