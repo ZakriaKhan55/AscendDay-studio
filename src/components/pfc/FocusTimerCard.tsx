@@ -1,8 +1,9 @@
 import { useEffect, useReducer, useState } from 'react';
 import { Bell, BellOff, Check, Coffee, Play, SkipForward, Square, X } from 'lucide-react';
 import type { AppStore } from '@/lib/store/store';
-import { Dialog, FieldErrorBubble, Input, NumberField, ProgressBar, Select } from '@/components/ui/primitives';
+import { Dialog, focusField, Input, NumberField, ProgressBar, Select } from '@/components/ui/primitives';
 import { cx } from '@/components/ui/primitives/shared';
+import { prefersReducedMotion } from '@/lib/ui/motion';
 import { trustedNowMs } from '@/lib/time/clock';
 import { FOCUS_DAILY_CAP, FOCUS_MIN_MINUTES, FOCUS_RULE_SHORT, focusDayGain, focusDayPoints, nextFocusReward, type FocusDayTally } from '@/lib/points/focusPoints';
 import { focusDayTally } from '@/lib/points/focusAwards';
@@ -206,6 +207,9 @@ function TimerDisplay({ session, readySeconds }: { session: FocusSession | null;
   );
 }
 
+const CUSTOM_FOCUS_FIELD = 'pfc-custom-focus-mins';
+const CUSTOM_BREAK_FIELD = 'pfc-custom-break-mins';
+
 function ManualTimer({ store }: { store: AppStore }) {
   const { session, notice, start, takeBreak, resume, complete, stop, clearNotice } = useFocusSession();
   const skills = store.state.skills;
@@ -219,7 +223,8 @@ function ManualTimer({ store }: { store: AppStore }) {
   // A custom session shorter than the minimum (started before it existed) is not offered again.
   const [customFocus, setCustomFocus] = useState(() => (preset.custom ? Math.max(FOCUS_MIN_MINUTES, preset.focus) : 25));
   const [customBreak, setCustomBreak] = useState(() => (preset.custom ? preset.brk : 5));
-  const [customError, setCustomError] = useState<string | null>(null);
+  // A custom length problem, shown on Start under the field it is about (design rules: Form errors).
+  const [customIssue, setCustomIssue] = useState<{ message: string; field: string } | null>(null);
   const [taskName, setTaskName] = useState(() => pendingTask() || 'Deep Focus');
   const [skillId, setSkillId] = useState('');
   // Both confirms belong to the session they were opened for: one that ends or another that starts closes them.
@@ -252,10 +257,17 @@ function ManualTimer({ store }: { store: AppStore }) {
   const handleStart = () => {
     const problem = preset.custom ? customLengthProblem(focusMinutes, breakMinutes) : null;
     if (problem) {
-      setCustomError(problem);
+      // The focus length is checked first; with a break that can't be wrong, a problem left is the break's.
+      const field = customLengthProblem(focusMinutes, 1) ? CUSTOM_FOCUS_FIELD : CUSTOM_BREAK_FIELD;
+      setCustomIssue({ message: problem, field });
+      const el = document.getElementById(field);
+      if (el) {
+        focusField(el, { preventScroll: true });
+        el.scrollIntoView({ block: 'center', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+      }
       return;
     }
-    setCustomError(null);
+    setCustomIssue(null);
     start({ taskName, skillId: skillId || undefined, focusMinutes, breakMinutes, isCustom: preset.custom });
     // Asked in the same tap, without holding up the start.
     if (permission === 'default') void requestNotificationPermission().then(setPermission);
@@ -289,7 +301,7 @@ function ManualTimer({ store }: { store: AppStore }) {
                 aria-pressed={active}
                 onClick={() => {
                   setPreset({ focus: p.focus, brk: p.break, custom: false });
-                  setCustomError(null);
+                  setCustomIssue(null);
                 }}
                 className={cx(
                   'min-h-11 min-w-0 rounded-xl border px-1 py-1.5 text-xs transition-colors flex flex-col items-center justify-center',
@@ -332,28 +344,28 @@ function ManualTimer({ store }: { store: AppStore }) {
         <div className="space-y-2 max-w-md mx-auto">
           <div className="grid grid-cols-2 gap-3">
             <NumberField
-              id="pfc-custom-focus-mins"
+              id={CUSTOM_FOCUS_FIELD}
               label="Focus (min)"
               min={FOCUS_MIN_MINUTES}
               max={CUSTOM_FOCUS_MAX}
               value={customFocus}
+              error={customIssue?.field === CUSTOM_FOCUS_FIELD ? customIssue.message : undefined}
               onValueChange={(v) => {
-                const m = Math.floor(v);
-                setCustomFocus(m);
-                setCustomError(customLengthProblem(m, customBreak));
+                setCustomFocus(Math.floor(v));
+                setCustomIssue((issue) => (issue?.field === CUSTOM_FOCUS_FIELD ? null : issue));
               }}
               className="tabular-nums"
             />
             <NumberField
-              id="pfc-custom-break-mins"
+              id={CUSTOM_BREAK_FIELD}
               label="Break (min)"
               min={1}
               max={CUSTOM_BREAK_MAX}
               value={customBreak}
+              error={customIssue?.field === CUSTOM_BREAK_FIELD ? customIssue.message : undefined}
               onValueChange={(v) => {
-                const b = Math.max(1, Math.floor(v));
-                setCustomBreak(b);
-                setCustomError(customLengthProblem(customFocus, b));
+                setCustomBreak(Math.max(1, Math.floor(v)));
+                setCustomIssue((issue) => (issue?.field === CUSTOM_BREAK_FIELD ? null : issue));
               }}
               className="tabular-nums"
             />
@@ -361,7 +373,6 @@ function ManualTimer({ store }: { store: AppStore }) {
           <p className="text-2xs text-content-muted">
             Focus {FOCUS_MIN_MINUTES} to {CUSTOM_FOCUS_MAX} min, break 1 to {CUSTOM_BREAK_MAX} min. {FOCUS_RULE_SHORT}.
           </p>
-          {customError && <FieldErrorBubble message={customError} attached={false} />}
         </div>
       )}
 
