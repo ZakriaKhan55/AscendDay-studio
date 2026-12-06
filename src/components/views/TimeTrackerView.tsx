@@ -178,7 +178,7 @@ export function TimeTrackerView({ store, onNavigate }: TimeTrackerViewProps) {
     }
     const blocks = (n: number) => `${n} block${n === 1 ? '' : 's'}`;
     if (mode === 'replace') showSuccessToast('Template applied', `${blocks(result.added)} planned.`);
-    else if (result.rejected > 0) showSuccessToast('Template added', `${result.added} added, ${result.rejected} left out (they overlap).`);
+    else if (result.rejected > 0) showSuccessToast('Template added', `${blocks(result.added)} added, ${result.rejected} left out (${result.rejected === 1 ? 'it overlaps' : 'they overlap'}).`);
     else showSuccessToast('Template added', `${blocks(result.added)} added.`);
   };
 
