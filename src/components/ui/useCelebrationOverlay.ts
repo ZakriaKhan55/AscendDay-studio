@@ -30,7 +30,7 @@ export function useCelebrationOverlay(rootRef: RefObject<HTMLElement>, onClose: 
 
   useEffect(() => {
     const layerId = Symbol();
-    const closeLayer = openModalLayer(layerId, document.activeElement as HTMLElement | null);
+    const closeLayer = openModalLayer(layerId, document.activeElement as HTMLElement | null, () => rootRef.current);
     rootRef.current?.focus({ preventScroll: true });
     const onKey = (event: KeyboardEvent) => {
       // A dialog opened over the overlay handles its own keys.

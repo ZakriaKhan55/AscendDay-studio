@@ -142,7 +142,7 @@ export const Dialog: React.FC<DialogProps> = ({
   React.useEffect(() => {
     if (!open) return;
 
-    const closeLayer = openModalLayer(dialogId, document.activeElement as HTMLElement | null);
+    const closeLayer = openModalLayer(dialogId, document.activeElement as HTMLElement | null, () => rootRef.current);
 
     focusInitial(false);
 

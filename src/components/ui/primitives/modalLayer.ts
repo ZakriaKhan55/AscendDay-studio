@@ -7,6 +7,8 @@ interface Layer {
   id: symbol;
   /** Where focus goes when this layer closes on top. */
   restoreTo: HTMLElement | null;
+  /** The layer's own element, read at close time. */
+  getRoot: () => HTMLElement | null;
 }
 
 const stack: Layer[] = [];
@@ -17,10 +19,14 @@ let previousOverflow = '';
  * Adds a modal on top and locks page scroll. `restoreTo` is the element focused before it opened.
  * The returned function removes it, unlocks, and returns the element to focus now: the layer's own
  * `restoreTo` when it was on top, else null. A layer closing under another hands its `restoreTo` to
- * the layer just above, whose own target was captured inside the closing layer.
+ * the layer just above only when that layer's own target sits inside the closing layer.
  */
-export function openModalLayer(id: symbol, restoreTo: HTMLElement | null = null): () => HTMLElement | null {
-  stack.push({ id, restoreTo });
+export function openModalLayer(
+  id: symbol,
+  restoreTo: HTMLElement | null = null,
+  getRoot: () => HTMLElement | null = () => null,
+): () => HTMLElement | null {
+  stack.push({ id, restoreTo, getRoot });
   if (lockCount === 0) {
     previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -35,7 +41,11 @@ export function openModalLayer(id: symbol, restoreTo: HTMLElement | null = null)
     if (idx !== -1) {
       const [layer] = stack.splice(idx, 1);
       if (idx === stack.length) focusNow = layer.restoreTo;
-      else stack[idx].restoreTo = layer.restoreTo;
+      else {
+        const above = stack[idx];
+        const root = layer.getRoot();
+        if (above.restoreTo && root?.contains(above.restoreTo)) above.restoreTo = layer.restoreTo;
+      }
     }
     lockCount--;
     if (lockCount === 0) document.body.style.overflow = previousOverflow;

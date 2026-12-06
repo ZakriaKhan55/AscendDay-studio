@@ -40,4 +40,22 @@ assert(isTopModalLayer(dialog) && body.style.overflow === 'hidden', 'dialog back
 closeA();
 assert(body.style.overflow === 'auto', 'page unlocked after both');
 
+
+// A lower layer closing under an upper one hands over its focus target only when the upper
+// layer's own target sits inside the closing layer; an unrelated target is kept.
+{
+  const inside = { isConnected: true } as unknown as HTMLElement;
+  const elsewhere = { isConnected: true } as unknown as HTMLElement;
+  const opener = { isConnected: true } as unknown as HTMLElement;
+  const lowerRoot = { contains: (el: unknown) => el === inside } as unknown as HTMLElement;
+  const closeLower = openModalLayer(Symbol('lower'), opener, () => lowerRoot);
+  const closeUpper = openModalLayer(Symbol('upper'), inside);
+  assert(closeLower() === null, 'a lower layer closing under another focuses nothing');
+  assert(closeUpper() === opener, 'the upper layer takes over the lower layer\'s opener');
+  const closeLower2 = openModalLayer(Symbol('lower'), opener, () => lowerRoot);
+  const closeUpper2 = openModalLayer(Symbol('upper'), elsewhere);
+  closeLower2();
+  assert(closeUpper2() === elsewhere, 'an upper target outside the closed layer is kept');
+}
+
 console.log('modalLayer: all passed');
