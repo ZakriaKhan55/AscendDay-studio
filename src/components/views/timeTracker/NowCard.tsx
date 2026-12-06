@@ -4,7 +4,7 @@ import { formatDurationHuman, formatTime12h, getActivityDisplayColor, minutesToT
 import { ProgressBar } from '@/components/ui/primitives';
 import { ActivityIcon } from './ActivityIcon';
 import { LiveCountdown } from './LiveCountdown';
-import { blockName, blockRange, launchModules, moduleLabel, plannableGap } from './dayMeta';
+import { blockName, blockRange, launchModules, moduleLabel, plannableGap } from '@/lib/timeTracker/dayMeta';
 
 interface NowCardProps {
   activeBlock: TimeTrackerBlock | null;

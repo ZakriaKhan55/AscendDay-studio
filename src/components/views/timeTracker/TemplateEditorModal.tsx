@@ -25,7 +25,7 @@ import { useUnsavedChanges } from '@/lib/ui/unsavedChanges';
 import { TAP_TARGET_Y } from '@/components/ui/primitives/shared';
 import { toUserMessage } from '@/lib/app/userMessage';
 import { nameTaken } from '@/lib/items/uniqueNames';
-import { blockName, blockRange } from './dayMeta';
+import { blockName, blockRange } from '@/lib/timeTracker/dayMeta';
 
 interface TemplateEditorModalProps {
   open: boolean;

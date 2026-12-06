@@ -28,7 +28,7 @@ import { View } from '@/components/AppShell';
 import { WeekStrip } from './WeekStrip';
 import { NowCard } from './NowCard';
 import { DayTimeline, type TimelineBlock } from './DayTimeline';
-import { blockName, blockRange, isMissedBlock, ledgerDayPoints, nextTierHint, useNowTick } from './dayMeta';
+import { blockName, blockRange, isMissedBlock, ledgerDayPoints, nextTierHint, useNowTick } from '@/lib/timeTracker/dayMeta';
 import { actionFeedback } from '@/lib/ui/actionFeedback';
 import { useOpenFor, useOpenForWith } from '@/lib/ui/useOpenFor';
 import { groupMinutes } from '@/lib/timeTracker/timeTrackerGroups';

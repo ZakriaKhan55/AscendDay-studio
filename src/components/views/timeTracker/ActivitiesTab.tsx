@@ -8,7 +8,7 @@ import { useToast } from '@/components/ui/Toast';
 import { Dialog, FieldGroup, Form, useFormController } from '@/components/ui/primitives';
 import { cx, FOCUS_RING, TAP_TARGET } from '@/components/ui/primitives/shared';
 import { toUserMessage } from '@/lib/app/userMessage';
-import { canonicalModule, moduleLabel } from './dayMeta';
+import { canonicalModule, moduleLabel } from '@/lib/timeTracker/dayMeta';
 import { categoryDisplayNames } from './categoryNames';
 import { LIST_ORDER_KEYS } from '@/lib/items/listOrder';
 import { LazyReorderList, ReorderButton } from '@/components/ui/Reorder';

@@ -9,7 +9,7 @@ import {
   timeStringToMinutes,
 } from '@/lib/timeTracker/timeTracker';
 import { cx, TAP_TARGET } from '@/components/ui/primitives/shared';
-import { blockEndMinutes as endOf, blockName, launchModules, moduleLabel, plannableGap } from './dayMeta';
+import { blockEndMinutes as endOf, blockName, launchModules, moduleLabel, plannableGap } from '@/lib/timeTracker/dayMeta';
 
 /** Free time this long or longer shows as a row you can tap to plan it. */
 const MIN_GAP_MINUTES = 15;

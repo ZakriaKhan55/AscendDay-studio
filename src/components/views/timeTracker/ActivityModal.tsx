@@ -14,7 +14,7 @@ import { AscendLoadingIndicator } from '@/components/ui/AscendLoadingIndicator';
 import { Shapes, Check } from 'lucide-react';
 import { toUserMessage } from '@/lib/app/userMessage';
 import { categoryNameTaken } from './categoryNames';
-import { canonicalModule, MODULE_LABELS, moduleLabel } from './dayMeta';
+import { canonicalModule, MODULE_LABELS, moduleLabel } from '@/lib/timeTracker/dayMeta';
 
 interface ActivityModalProps {
   open: boolean;
