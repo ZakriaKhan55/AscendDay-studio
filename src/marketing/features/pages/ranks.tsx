@@ -18,7 +18,7 @@ import { TIERS } from '@/lib/leagues/tiers';
 import { LINK_CLASS } from '../../components/MarketingLayout';
 import { featurePath } from '../catalog';
 import { Block, Cards, Note, Rules, type FeatureContent } from '../blocks';
-import { fmt, pts } from '../format';
+import { fmt, pts, times } from '../format';
 import { bandSentence, byRankSentence, missRun, negList, penaltyBand } from '../penaltyBands';
 
 /* /features/ranks (ranks, season points and streaks in one page). Sources: lib/tiers.ts TIERS,
@@ -39,7 +39,6 @@ const top = TIERS[TIERS.length - 1];
 const performer = TIERS.find((t) => t.name === 'Performer') ?? TIERS[0];
 const performerIndex = TIERS.indexOf(performer) + 1;
 const perDayForTop = Math.ceil(top.minPoints / seasonDays);
-const times = (n: number) => `${n}×`;
 
 export const ranks: FeatureContent = {
   intro: (
@@ -135,9 +134,9 @@ export const ranks: FeatureContent = {
           {penaltyBand.half.name} ({fmt(penaltyBand.half.minPoints)} season points) it costs half its points, rounded up:{' '}
           {negList(missRun(3, penaltyBand.seasonIn.half))}. From {penaltyBand.full.name} ({fmt(penaltyBand.full.minPoints)}) the full
           amount: {negList(missRun(3, penaltyBand.seasonIn.full))}. Above {first.name} and below {fmt(performer.minPoints)} season
-          points a repeated miss costs {times(getMissPenaltyMultiplier(2))} a first one (before rounding). From {performer.name}, rank{' '}
+          points a repeated miss costs {times(getMissPenaltyMultiplier(2))} as much as a first one (before rounding). From {performer.name}, rank{' '}
           {performerIndex}, a second miss in a row costs{' '}
-          {times(getMissPenaltyMultiplier(2, performer.minPoints))} and a third{' '}
+          {times(getMissPenaltyMultiplier(2, performer.minPoints))} as much and a third{' '}
           {times(getMissPenaltyMultiplier(3, performer.minPoints))}, so the higher ranks are harder to hold. The
           details are on the{' '}
           <a href={featurePath('habits')} className={LINK_CLASS}>
@@ -254,7 +253,7 @@ export const ranks: FeatureContent = {
     },
     {
       q: 'Do misses cost points at every rank?',
-      a: `Yes, but less at the start. ${byRankSentence} A ${first.name} can learn the app while losing only ${pts(missRun(3, penaltyBand.seasonIn.flat)[0])} for each missed library habit, bad-habit slip or day not logged; from ${penaltyBand.half.name} on, each costs more. Your rank follows your season points, so this changes as you climb or drop.`,
+      a: `Yes, but less at the start. ${byRankSentence} A ${first.name} can learn the app while losing only ${pts(missRun(3, penaltyBand.seasonIn.flat)[0])} for each missed library habit, bad-habit slip or day not logged; from ${penaltyBand.half.name} on, the cost follows the habit’s points and misses in a row, so it can be more than that. Your rank follows your season points, so this changes as you climb or drop.`,
     },
     {
       q: 'What happens to my points when the season ends?',

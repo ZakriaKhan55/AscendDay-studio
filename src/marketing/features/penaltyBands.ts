@@ -5,7 +5,7 @@ import { fmt } from './format';
 /**
  * The miss penalty by rank for the public pages, straight from lib/points/missPenalty.ts (SQL
  * ascend_miss_penalty) and lib/leagues/tiers.ts: a flat 1 point at Beginner (never more in a row),
- * half (rounded up) from Starter to Trainer, the full amount from Achiever.
+ * half the habit's points (rounded up) from Starter to Trainer, its full points from Achiever.
  */
 const { flat, half, full, escalate } = PENALTY_TIERS;
 /** "1 point". */
@@ -29,10 +29,10 @@ export const missRun = (base: number, season: number): number[] => [1, 2, 3].map
 /** "−1, −2, −2". */
 export const negList = (list: number[]) => list.map((n) => `−${n}`).join(', ');
 
-/** One plain sentence: "1 point at Beginner (never more in a row), half (rounded up) from Starter to Trainer, the full amount from Achiever." */
-export const bandSentence = `${flatPoints} at ${flat.name} (never more in a row), half (rounded up) from ${half.name} to ${lastHalf.name}, the full amount from ${full.name}`;
+/** One plain sentence: "1 point at Beginner (never more in a row), half the habit’s points (rounded up) from Starter to Trainer, its full points from Achiever." */
+export const bandSentence = `${flatPoints} at ${flat.name} (never more in a row), half the habit’s points (rounded up) from ${half.name} to ${lastHalf.name}, its full points from ${full.name}`;
 
-/** "By rank: 1 point at Beginner (never more in a row), half (rounded up) from Starter to Trainer, the full amount from Achiever." */
+/** "By rank: 1 point at Beginner (never more in a row), half the habit’s points (rounded up) from Starter to Trainer, its full points from Achiever." */
 export const byRankSentence = `By rank: ${bandSentence.charAt(0).toLowerCase()}${bandSentence.slice(1)}.`;
 
 /** Rules rows for a "By rank" table; `what` names the thing that is missed ("a miss", "a slip or a day not logged"). */

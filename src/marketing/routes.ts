@@ -52,8 +52,9 @@ const FEATURE_PAGES_UPDATED = '2026-11-30'; // 2026-11-30: hero line "Web or app
 /** A feature page whose own text changed after FEATURE_PAGES_UPDATED. */
 const FEATURE_UPDATED: Partial<Record<FeatureSlug, string>> = {
   exercise: '2026-12-05', // fits-if line: ranked against real people, not "with friends"; Works well with: Habits card (custom habit +1)
-  ranks: '2026-12-05', // FAQ: misses in a row climb faster from Performer; Rules row: daily custom habit +1
-  'bad-habits': '2026-12-05', // loss ranges read "−1 to −3"; Works well with: Habits card (custom habit +1)
+  habits: '2026-12-06', // "Where the points go": from Performer misses in a row climb faster; by rank: half the habit's points
+  ranks: '2026-12-06', // by rank: half the habit's points; FAQ: from Starter the cost follows the habit's points and misses in a row; ×N notation
+  'bad-habits': '2026-12-06', // By rank: half the habit's points, its full points from Achiever
   // 2026-12-05: Works well with: the Habits card now says a daily custom habit earns 1 point
   'accountability-partners': '2026-12-05',
   journal: '2026-12-05',

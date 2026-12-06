@@ -7,7 +7,7 @@ import { LINK_CLASS } from '../../components/MarketingLayout';
 import { SEASON_DAYS } from '../../site';
 import { featurePath } from '../catalog';
 import { Block, Cards, Note, Rules, Steps, type FeatureContent } from '../blocks';
-import { fmt, pts, range } from '../format';
+import { fmt, pts, range, times } from '../format';
 import { bandSentence, byRankSentence, missRun, negList, penaltyBand, penaltyBandRows } from '../penaltyBands';
 
 /* /features/habits. Sources: lib/presets.ts (library), lib/habitAwards.ts (custom points),
@@ -23,7 +23,6 @@ const rankIndex = TIERS.indexOf(performer) + 1;
 
 const below = (n: number) => getMissPenaltyMultiplier(n, 0);
 const above = (n: number) => getMissPenaltyMultiplier(n, performer.minPoints);
-const times = (m: number) => `×${m}`;
 
 /** A real two-point library habit for the worked example. */
 const example = library.find((h) => h.points === 2) ?? library[0];
@@ -190,7 +189,7 @@ export const habits: FeatureContent = {
               Habit points join everything else you earn in the season. Your season points decide your rank, from{' '}
               {TIERS[0].name} up to {TIERS[TIERS.length - 1].name} across {TIERS.length} ranks, and the same points place
               you in the weekly, monthly and {SEASON_DAYS}-day leagues. {performer.name} is rank {rankIndex} of {TIERS.length}, and from
-              there a missed habit costs more.
+              there the cost of misses in a row climbs faster.
             </p>
             <p>
               Because of the daily cap, a long list can’t buy a rank. A few habits done every day, plus your workouts,

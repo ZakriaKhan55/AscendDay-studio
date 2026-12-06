@@ -5,7 +5,7 @@ import { TIERS } from '@/lib/leagues/tiers';
 import { LINK_CLASS } from '../../components/MarketingLayout';
 import { featurePath } from '../catalog';
 import { Block, Cards, Note, Rules, Steps, type FeatureContent } from '../blocks';
-import { fmt, negRange, pts, range } from '../format';
+import { fmt, negRange, pts, range, times } from '../format';
 import { bandSentence, byRankSentence, missRun, negList, penaltyBand, penaltyBandRows } from '../penaltyBands';
 
 /* /features/bad-habits. Sources: lib/presets.ts PRESET_BAD_HABITS, lib/pointsConfig.ts
@@ -17,7 +17,6 @@ const resistRange = range(PRESET_BAD_HABITS.map((h) => h.points));
 /** "−1 to −3". */
 const resistLoss = negRange(PRESET_BAD_HABITS.map((h) => h.points));
 const performer = TIERS.find((t) => t.name === 'Performer') ?? TIERS[0];
-const times = (m: number) => `×${m}`;
 // A slip and a day not logged cost the same: the habit's resist value (x the miss multiplier).
 const example = PRESET_BAD_HABITS.find((h) => h.name === 'Doomscrolling') ?? PRESET_BAD_HABITS[0];
 const badRunFlat = missRun(example.points, penaltyBand.seasonIn.flat);

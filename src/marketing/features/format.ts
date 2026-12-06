@@ -17,6 +17,9 @@ export const negRange = (values: number[]) => {
 /** "1 point", "5 points", "1–3 points". */
 export const pts = (n: number | string) => `${n} ${n === 1 || n === '1' ? 'point' : 'points'}`;
 
+/** A multiplier: 2 → "×2", the one notation on every public page. */
+export const times = (m: number) => `×${m}`;
+
 /** 5000 → "5,000". */
 export const fmt = (n: number) => n.toLocaleString('en-US');
 
