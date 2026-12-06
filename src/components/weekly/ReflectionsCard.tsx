@@ -7,7 +7,7 @@ import { WEEKLY_REFLECTION_POINTS } from '@/lib/points/pointsConfig';
 import { isReflectionWindowOpen, reflectionWindow } from '@/lib/points/weeklyAwards';
 import { trustedNow } from '@/lib/time/clock';
 import { offsetWeekKey, parseDate, weekKey as weekKeyOf } from '@/lib/time/dates';
-import { EmptyState, Form, Textarea, useFocusOnRender, useFormController } from '@/components/ui/primitives';
+import { EmptyState, FieldErrorBubble, Form, Textarea, useFocusOnRender, useFormController } from '@/components/ui/primitives';
 import { TAP_TARGET_Y } from '@/components/ui/primitives/shared';
 import { ConfirmDeleteModal } from '@/components/ui/ConfirmDeleteModal';
 import { useToast } from '@/components/ui/Toast';
@@ -75,6 +75,12 @@ export function ReflectionsCard({
   const editForm = useUnsavedChanges(editing?.id ?? null, editContent, { key: 'weekly-reflection-edit', restore: setEditContent });
   const newIssues = useFormController();
   const editIssues = useFormController();
+  // The window can close (end of Monday) while an editor is open: Save turns off, the editor says why,
+  // and Cancel sends focus to the section heading, since Write and Edit are gone then.
+  const closedNote = !status.open ? (
+    <FieldErrorBubble message="The window closed at the end of Monday, so this can’t be saved." attached={false} />
+  ) : null;
+  const focusAfterClose = (openerId: string) => focusNext(status.open ? openerId : 'reflection-heading');
 
   const handleCreate = () => {
     if (!newContent.trim()) return;
@@ -121,7 +127,7 @@ export function ReflectionsCard({
     <section className="card space-y-4 p-5" aria-label="Weekly reflection">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="section-title">Reflection</h2>
+          <h2 id="reflection-heading" tabIndex={-1} className="section-title outline-none">Reflection</h2>
           <p className="mt-0.5 text-xs text-content-muted">
             Written from Friday 6 AM to the end of Monday. The first one earns {ptsText(WEEKLY_REFLECTION_POINTS.awarded, true)}.
           </p>
@@ -168,13 +174,14 @@ export function ReflectionsCard({
             maxLength={2000}
             required
           />
+          {closedNote}
           <div className="dialog-actions">
             <button
               type="button"
               onClick={() =>
                 newForm.confirmDiscard(() => {
                   setAdding(false);
-                  focusNext('write-reflection');
+                  focusAfterClose('write-reflection');
                 })
               }
               className="btn-secondary"
@@ -205,12 +212,13 @@ export function ReflectionsCard({
                   maxLength={2000}
                   required
                 />
+                {closedNote}
                 <div className="dialog-actions">
                   <button
                     type="button"
                     onClick={() =>
                       editForm.confirmDiscard(() => {
-                        focusNext(`edit-reflection-${ref.id}`);
+                        focusAfterClose(`edit-reflection-${ref.id}`);
                         setEditing(null);
                       })
                     }
