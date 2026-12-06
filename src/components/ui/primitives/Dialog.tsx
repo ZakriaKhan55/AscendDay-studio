@@ -217,9 +217,12 @@ export const Dialog: React.FC<DialogProps> = ({
       panel?.removeEventListener('focusin', handleFocusIn);
       clearTimeout(focusTimer);
 
+      // Focus goes back to the opener only when this dialog was the top layer. Under a celebration
+      // overlay the opener sits behind it, so focus stays in the overlay.
+      const wasTop = isTopModalLayer(dialogId);
       closeLayer();
 
-      if (previousActiveElement.current && previousActiveElement.current.isConnected) {
+      if (wasTop && previousActiveElement.current && previousActiveElement.current.isConnected) {
         previousActiveElement.current.focus();
       }
     };

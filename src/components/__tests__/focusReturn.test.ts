@@ -4,6 +4,7 @@
 //   CR-03-5  Notifications: when Mark all read removes the focused button, Tab comes back into
 //            the panel instead of leaving it;
 //   CR-03-6  Notifications: the release-notes dialog returns focus to the bell when it closes.
+//   CR 2026-12-06 a Dialog closing under a celebration overlay leaves focus in the overlay.
 import { activeElement, body, container, find, propsOf, textOf, type El } from './domTree';
 
 function assert(condition: boolean, msg: string) {
@@ -49,6 +50,38 @@ const tab = (shiftKey = false) => {
   flushSync(() => root.render(dialog(false, 'points')));
   await wait();
   assert(activeElement() === opener, `closing returns focus to the opener (on ${describe(activeElement())})`);
+  flushSync(() => root.unmount());
+  await wait(300);
+}
+
+// --- CR 2026-12-06: a Dialog closing under a higher modal layer (a celebration overlay) ---------
+// keeps focus where it is instead of sending it to its opener behind the overlay.
+{
+  const { openModalLayer } = await import('../ui/primitives/modalLayer');
+  const make = (t: string) => (document as unknown as { createElement: (t: string) => El }).createElement(t);
+  const opener = make('button');
+  const overlayButton = make('button');
+  (body as unknown as { appendChild: (c: El) => void }).appendChild(opener);
+  (body as unknown as { appendChild: (c: El) => void }).appendChild(overlayButton);
+  opener.focus();
+  const root = createRoot(container());
+  const dialog = (open: boolean) =>
+    React.createElement(Dialog, { open, onClose: () => undefined, title: 'Under', children: React.createElement('p', null, 'x') });
+  flushSync(() => root.render(dialog(true)));
+  await wait();
+  const closeOverlay = openModalLayer(Symbol('overlay'));
+  overlayButton.focus();
+  flushSync(() => root.render(dialog(false)));
+  await wait(300);
+  assert(activeElement() === overlayButton, `closing a dialog under the overlay keeps focus in the overlay (on ${describe(activeElement())})`);
+  closeOverlay();
+  // Control: the same dialog closing as the top layer still returns focus to its opener.
+  opener.focus();
+  flushSync(() => root.render(dialog(true)));
+  await wait();
+  flushSync(() => root.render(dialog(false)));
+  await wait(300);
+  assert(activeElement() === opener, `a top dialog still returns focus to its opener (on ${describe(activeElement())})`);
   flushSync(() => root.unmount());
   await wait(300);
 }

@@ -10,7 +10,7 @@ const EXIT_MS = 260;
  * under it ignores keys and closing that dialog never unlocks the page while the overlay is up.
  * Focus is held inside (Tab cycles the enabled buttons, the overlay itself when none is enabled
  * yet); Tab and Esc stop at the overlay, so no modal under it (a dialog, the notification panel,
- * the zone sheet) moves focus back behind it. Focus goes back where it was when the overlay leaves. `close` plays the exit fade first (none under reduced
+ * the zone sheet) moves focus back behind it. Focus goes back where it was when the overlay leaves, if it was the top layer then. `close` plays the exit fade first (none under reduced
  * motion); the fade's timer is dropped if the overlay unmounts during it.
  */
 export function useCelebrationOverlay(rootRef: RefObject<HTMLElement>, onClose: () => void, reduced: boolean) {
@@ -56,8 +56,10 @@ export function useCelebrationOverlay(rootRef: RefObject<HTMLElement>, onClose: 
     return () => {
       window.removeEventListener('keydown', onKey, true);
       if (exitTimer.current) clearTimeout(exitTimer.current);
+      // Restore focus only when the overlay was the top layer, so a dialog above it keeps focus.
+      const wasTop = isTopModalLayer(layerId);
       closeLayer();
-      if (previousFocus?.isConnected) previousFocus.focus({ preventScroll: true });
+      if (wasTop && previousFocus?.isConnected) previousFocus.focus({ preventScroll: true });
     };
     // Once per overlay: it reads the latest close through closeRef.
     // eslint-disable-next-line react-hooks/exhaustive-deps
