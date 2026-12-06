@@ -648,15 +648,16 @@ export function usePartnerActions(setState: StoreSetState, stateRef: { current: 
       }
       pendingPledgeRequests.add(challengeId);
 
-      const today = todayKey();
+      const now = trustedNow();
+      const today = todayKey(now);
+      // The latest state, not this render's copy: the tick and its rollback build on what is on screen now.
+      const latest = stateRef.current;
 
-      const idx = state.sharedChallenges.findIndex((c) => c.id === challengeId);
-      if (idx === -1) {
+      const target = (latest.sharedChallenges || []).find((c) => c.id === challengeId);
+      if (!target) {
         pendingPledgeRequests.delete(challengeId);
         return;
       }
-      const target = state.sharedChallenges[idx];
-      const previousChallenge = target;
       // A finished pact takes no more ticks.
       if (target.status !== 'active') {
         pendingPledgeRequests.delete(challengeId);
@@ -664,24 +665,25 @@ export function usePartnerActions(setState: StoreSetState, stateRef: { current: 
       }
 
       const challengePartnership =
-        (state.partnerships || []).find((p) => p.id === target.partnershipId) || state.partnership;
+        (latest.partnerships || []).find((p) => p.id === target.partnershipId) || latest.partnership;
 
       const isUser1 = challengePartnership
-        ? isPartnershipUser1(challengePartnership, state.currentUser?.id, state.username)
+        ? isPartnershipUser1(challengePartnership, latest.currentUser?.id, latest.username)
         : true;
 
       const myDoneDates = isUser1
         ? (target.user1DoneDates || (target.user1DoneDate ? [target.user1DoneDate] : []))
         : (target.user2DoneDates || (target.user2DoneDate ? [target.user2DoneDate] : []));
 
+      const wasDoneToday = myDoneDates.includes(today);
       let isDoneToday: boolean;
       if (typeof forcedState === 'boolean') {
         isDoneToday = forcedState;
       } else {
-        isDoneToday = !myDoneDates.includes(today);
+        isDoneToday = !wasDoneToday;
       }
 
-      const { updated } = applyPledgeToggle(target, isUser1, isDoneToday);
+      const { updated } = applyPledgeToggle(target, isUser1, isDoneToday, now);
 
       // Optimistically update local UI state targeting only this challenge
       setState((prev) => ({
@@ -696,19 +698,22 @@ export function usePartnerActions(setState: StoreSetState, stateRef: { current: 
         // The partner's notices come from the server (shared_challenges trigger).
       } catch (err: any) {
         console.error('Failed to log shared challenge day in Supabase:', err);
-        // Rollback only this specific challenge object by ID
+        // Roll back only my own tick for today, on the pact as it is now: a change made while the
+        // save ran (my goal relinked, a partner's tick) stays.
         setState((prev) => ({
           ...prev,
-          sharedChallenges: prev.sharedChallenges.map((c) => (c.id === challengeId ? previousChallenge : c)),
+          sharedChallenges: prev.sharedChallenges.map((c) =>
+            c.id === challengeId ? applyPledgeToggle(c, isUser1, wasDoneToday, now).updated : c
+          ),
         }));
         throw err;
       } finally {
         pendingPledgeRequests.delete(challengeId);
       }
     },
-    // False positive: setState/enqueuePersist/get are stable (useCallback with empty deps array)
+    // False positive: setState/trackPledgeWrite/settlePactSave are stable; the rest is read from stateRef.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [state.sharedChallenges, state.partnerships, state.partnership, state.currentUser, state.username]
+    []
   );
 
   // Points MY side of a running challenge at a new goal name (link to one of my habits / bad habits,
