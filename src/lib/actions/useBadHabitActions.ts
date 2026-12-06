@@ -70,7 +70,6 @@ export function useBadHabitActions(setState: StoreSetState, get: () => AppState,
       return {
         ...prev,
         badHabitLogs: awards.logs,
-        deletedEntityIds: (prev.deletedEntityIds || []).filter((id) => id !== `${badHabitId}_${date}`),
         ...awards.points,
         sharedChallenges: linked.challenges,
       };
