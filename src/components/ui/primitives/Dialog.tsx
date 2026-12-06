@@ -5,6 +5,7 @@ import { cx, FOCUS_RING, TRANSITION, TAP_TARGET } from './shared';
 import { prefersReducedMotion } from '@/lib/ui/motion';
 import { requestDiscard } from '@/lib/ui/unsavedChanges';
 import { focusField, isFinePointer, isTypingField } from './focus';
+import { isTopModalLayer, openModalLayer } from './modalLayer';
 
 export interface DialogProps {
   open: boolean;
@@ -38,10 +39,6 @@ export interface DialogProps {
 const EXIT_MS = 200;
 // Matches dialog-showcase-out (tailwind.config.js).
 const SHOWCASE_EXIT_MS = 280;
-
-const dialogStack: symbol[] = [];
-let lockCount = 0;
-let previousOverflow = '';
 
 const FIELD_SELECTOR =
   'input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled])';
@@ -146,20 +143,14 @@ export const Dialog: React.FC<DialogProps> = ({
   React.useEffect(() => {
     if (!open) return;
 
-    dialogStack.push(dialogId);
-
-    if (lockCount === 0) {
-      previousOverflow = document.body.style.overflow;
-      document.body.style.overflow = 'hidden';
-    }
-    lockCount++;
+    const closeLayer = openModalLayer(dialogId);
 
     previousActiveElement.current = document.activeElement as HTMLElement | null;
 
     focusInitial(false);
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (dialogStack[dialogStack.length - 1] !== dialogId) {
+      if (!isTopModalLayer(dialogId)) {
         return;
       }
 
@@ -226,15 +217,7 @@ export const Dialog: React.FC<DialogProps> = ({
       panel?.removeEventListener('focusin', handleFocusIn);
       clearTimeout(focusTimer);
 
-      const idx = dialogStack.indexOf(dialogId);
-      if (idx !== -1) {
-        dialogStack.splice(idx, 1);
-      }
-
-      lockCount--;
-      if (lockCount === 0) {
-        document.body.style.overflow = previousOverflow;
-      }
+      closeLayer();
 
       if (previousActiveElement.current && previousActiveElement.current.isConnected) {
         previousActiveElement.current.focus();

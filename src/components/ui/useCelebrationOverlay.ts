@@ -1,13 +1,16 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
+import { isTopModalLayer, openModalLayer } from './primitives/modalLayer';
 
 /** Length of the `.rankup-exit` fade (index.css). */
 const EXIT_MS = 260;
 
 /**
  * Dialog behaviour shared by the full-screen celebration overlays (RankUpCelebration,
- * LeagueResultsOverlay): page scroll locked, focus held inside (Tab cycles the enabled buttons, the
- * overlay itself when none is enabled yet), Esc closes before any dialog under it, and focus goes
- * back where it was when the overlay leaves. `close` plays the exit fade first (none under reduced
+ * LeagueResultsOverlay). The overlay joins Dialog's modal stack and shared scroll lock, so a dialog
+ * under it ignores keys and closing that dialog never unlocks the page while the overlay is up.
+ * Focus is held inside (Tab cycles the enabled buttons, the overlay itself when none is enabled
+ * yet); Tab and Esc stop at the overlay, so no modal under it (a dialog, the notification panel,
+ * the zone sheet) moves focus back behind it. Focus goes back where it was when the overlay leaves. `close` plays the exit fade first (none under reduced
  * motion); the fade's timer is dropped if the overlay unmounts during it.
  */
 export function useCelebrationOverlay(rootRef: RefObject<HTMLElement>, onClose: () => void, reduced: boolean) {
@@ -27,16 +30,19 @@ export function useCelebrationOverlay(rootRef: RefObject<HTMLElement>, onClose: 
 
   useEffect(() => {
     const previousFocus = document.activeElement as HTMLElement | null;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    const layerId = Symbol();
+    const closeLayer = openModalLayer(layerId);
     rootRef.current?.focus({ preventScroll: true });
     const onKey = (event: KeyboardEvent) => {
+      // A dialog opened over the overlay handles its own keys.
+      if (!isTopModalLayer(layerId)) return;
       if (event.key === 'Escape') {
         event.preventDefault();
         event.stopImmediatePropagation();
         closeRef.current();
       } else if (event.key === 'Tab') {
         event.preventDefault();
+        event.stopImmediatePropagation();
         const buttons = Array.from(rootRef.current?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)') ?? []);
         if (!buttons.length) return rootRef.current?.focus();
         const at = buttons.indexOf(document.activeElement as HTMLButtonElement);
@@ -50,7 +56,7 @@ export function useCelebrationOverlay(rootRef: RefObject<HTMLElement>, onClose: 
     return () => {
       window.removeEventListener('keydown', onKey, true);
       if (exitTimer.current) clearTimeout(exitTimer.current);
-      document.body.style.overflow = previousOverflow;
+      closeLayer();
       if (previousFocus?.isConnected) previousFocus.focus({ preventScroll: true });
     };
     // Once per overlay: it reads the latest close through closeRef.
