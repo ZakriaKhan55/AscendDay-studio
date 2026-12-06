@@ -32,7 +32,7 @@
     {
       "name": "Quick log",
       "short_name": "Quick log",
-      "description": "Tick today's habits and log the rest",
+      "description": "Tick today’s habits and log the rest",
       "url": "/dashboard?quick-log",
       "icons": [
         {
@@ -60,7 +60,7 @@
     {
       "name": "Weekly Goals",
       "short_name": "Weekly Goals",
-      "description": "See and update this week's goals",
+      "description": "See and update this week’s goals",
       "url": "/weekly-goals",
       "icons": [
         {
