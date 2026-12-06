@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { DecisionLog } from '@/types';
 import { Dialog, Form, Textarea } from '@/components/ui/primitives';
 import { useUnsavedChanges } from '@/lib/ui/unsavedChanges';
+import { DECISION_REFLECTION_MAX } from '@/lib/focus/pfcLogEdits';
 
 export function DecisionReflectDialog({
   decision,
@@ -51,7 +52,7 @@ export function DecisionReflectDialog({
           onChange={(e) => setText(e.target.value)}
           placeholder="How did it compare to what you expected?"
           className="min-h-[100px]"
-          maxLength={2000}
+          maxLength={DECISION_REFLECTION_MAX}
           required
         />
       </Form>

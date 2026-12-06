@@ -4,6 +4,7 @@ import type { AppStore } from '@/lib/store/store';
 import { Dialog, focusField, Input, NumberField, ProgressBar, Select } from '@/components/ui/primitives';
 import { cx } from '@/components/ui/primitives/shared';
 import { prefersReducedMotion } from '@/lib/ui/motion';
+import { FOCUS_TASK_MAX } from '@/lib/focus/pfcLogEdits';
 import { trustedNowMs } from '@/lib/time/clock';
 import { FOCUS_DAILY_CAP, FOCUS_MIN_MINUTES, FOCUS_RULE_SHORT, focusDayGain, focusDayPoints, nextFocusReward, type FocusDayTally } from '@/lib/points/focusPoints';
 import { focusDayTally } from '@/lib/points/focusAwards';
@@ -401,7 +402,7 @@ function ManualTimer({ store }: { store: AppStore }) {
             value={taskName}
             onChange={(e) => setTaskName(e.target.value)}
             placeholder="What are you working on?"
-            maxLength={120}
+            maxLength={FOCUS_TASK_MAX}
             autoComplete="off"
           />
           <Select id="pfc-tag-skill" label="Skill" optional value={skillId} onChange={(e) => setSkillId(e.target.value)}>

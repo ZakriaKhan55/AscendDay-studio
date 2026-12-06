@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Dialog, Form, Input, Select, Textarea } from '@/components/ui/primitives';
 import { useUnsavedChanges } from '@/lib/ui/unsavedChanges';
+import { EMOTION_CONTEXT_MAX } from '@/lib/focus/pfcLogEdits';
 import { COMMON_EMOTIONS } from './pfcLists';
 
 const OTHER = 'Other';
@@ -113,7 +114,7 @@ export function EmotionFormDialog({
           value={context}
           onChange={(e) => setContext(e.target.value)}
           placeholder="e.g. Work deadline, argument with a friend"
-          maxLength={1000}
+          maxLength={EMOTION_CONTEXT_MAX}
         />
       </Form>
     </Dialog>

@@ -3,6 +3,7 @@ import { Check } from 'lucide-react';
 import type { AppStore } from '@/lib/store/store';
 import { Dialog, Textarea } from '@/components/ui/primitives';
 import { useUnsavedChanges } from '@/lib/ui/unsavedChanges';
+import { FOCUS_REFLECTION_MAX } from '@/lib/focus/pfcLogEdits';
 import { useFocusSession } from './FocusSessionProvider';
 
 /** After a focus session ends: an optional note, saved on that session's own log. */
@@ -49,7 +50,7 @@ export function FocusReflectionDialog({ store }: { store: AppStore }) {
         onSubmitShortcut={save}
         placeholder="What did you get done? What got in the way?"
         className="min-h-24"
-        maxLength={2000}
+        maxLength={FOCUS_REFLECTION_MAX}
       />
     </Dialog>
   );

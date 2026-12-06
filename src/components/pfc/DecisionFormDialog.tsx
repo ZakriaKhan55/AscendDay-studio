@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { DecisionLog } from '@/types';
 import { Dialog, Form, Input, Textarea } from '@/components/ui/primitives';
 import { todayKey } from '@/lib/time/dates';
+import { DECISION_OUTCOME_MAX, DECISION_RATIONALE_MAX, DECISION_REFLECTION_MAX, DECISION_TITLE_MAX } from '@/lib/focus/pfcLogEdits';
 import { useUnsavedChanges } from '@/lib/ui/unsavedChanges';
 
 /**
@@ -92,7 +93,7 @@ export function DecisionFormDialog({
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           placeholder="e.g. Switch to a new project framework"
-          maxLength={150}
+          maxLength={DECISION_TITLE_MAX}
           autoComplete="off"
           required
         />
@@ -102,7 +103,7 @@ export function DecisionFormDialog({
           value={rationale}
           onChange={(e) => setRationale(e.target.value)}
           placeholder="What facts or assumptions led you here?"
-          maxLength={2000}
+          maxLength={DECISION_RATIONALE_MAX}
           required
         />
         <Input
@@ -112,7 +113,7 @@ export function DecisionFormDialog({
           value={outcome}
           onChange={(e) => setOutcome(e.target.value)}
           placeholder="What do you expect will happen?"
-          maxLength={300}
+          maxLength={DECISION_OUTCOME_MAX}
           autoComplete="off"
         />
         {!editing && (
@@ -134,7 +135,7 @@ export function DecisionFormDialog({
             onChange={(e) => setReflection(e.target.value)}
             placeholder="How did it compare to what you expected?"
             className="min-h-[100px]"
-            maxLength={2000}
+            maxLength={DECISION_REFLECTION_MAX}
             required
           />
         )}
