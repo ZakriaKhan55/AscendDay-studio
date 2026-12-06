@@ -336,7 +336,7 @@ export function ReadingHub({ store }: { store: AppStore }) {
                   <span className="figure text-xs text-content-muted">
                     {!chaptersOnlyWeek && (
                       <>
-                        <CountUp value={pagesThisWeek} /> pages
+                        <CountUp value={pagesThisWeek} /> {pagesThisWeek === 1 ? 'page' : 'pages'}
                       </>
                     )}
                     {chaptersThisWeek > 0 && (
