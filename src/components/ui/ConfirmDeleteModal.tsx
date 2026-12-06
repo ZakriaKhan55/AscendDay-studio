@@ -58,7 +58,7 @@ export function ConfirmDeleteModal({
       description={
         description || (
           <>
-            Delete {itemName ? <strong className="text-content-primary font-medium">"{itemName}"</strong> : 'this item'}? This can’t be undone.
+            Delete {itemName ? <strong className="text-content-primary font-medium">“{itemName}”</strong> : 'this item'}? This can’t be undone.
           </>
         )
       }

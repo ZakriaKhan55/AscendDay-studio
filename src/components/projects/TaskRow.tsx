@@ -187,7 +187,7 @@ export function TaskRow({
                 tone={locked ? 'neutral' : 'cyan'}
                 icon={locked ? <Lock size={10} className="shrink-0" /> : <FolderKanban size={10} className="shrink-0" />}
                 onClick={onOpenProject}
-                title={goalName ? `${projectName}, part of the goal "${goalName}"` : projectName}
+                title={goalName ? `${projectName}, part of the goal “${goalName}”` : projectName}
               >
                 {goalName ? `${projectName} · ${goalName}` : projectName}
               </Chip>

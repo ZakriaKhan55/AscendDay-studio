@@ -70,7 +70,7 @@ export function ProjectCard({
             </Chip>
           )}
           {goalName ? (
-            <Chip tone="purple" icon={<Target size={10} className="shrink-0" />} onClick={onOpenGoal} title={`Show the projects of "${goalName}"`}>
+            <Chip tone="purple" icon={<Target size={10} className="shrink-0" />} onClick={onOpenGoal} title={`Show the projects of “${goalName}”`}>
               {goalName}
             </Chip>
           ) : (
